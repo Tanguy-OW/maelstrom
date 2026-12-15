@@ -1,0 +1,284 @@
+extends SceneTree
+## Tests automatiques de la simulation, sans affichage.
+## Lancement : Godot --headless --path . -s res://tests/run_tests.gd
+
+var _failures: int = 0
+var _passed: int = 0
+var cfg: GameConfig
+
+
+func _init() -> void:
+	cfg = load("res://resources/game_config.tres") as GameConfig
+	_test_speed_is_bounded()
+	_test_cannon_cooldown()
+	_test_hull_never_negative_and_single_sink()
+	_test_fuzz_stays_in_arena()
+	_test_determinism()
+	_test_island_blocks_balls()
+	_test_rams_do_not_stick()
+	_test_wall_escape()
+	_test_ram_damage_threshold_and_immunity()
+	_test_targets_respawn()
+	print("")
+	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(cond: bool, label: String) -> void:
+	if cond:
+		_passed += 1
+		print("  ok    ", label)
+	else:
+		_failures += 1
+		print("  ÉCHEC ", label)
+
+
+func _new_sim(seed_value: int = 1) -> Simulation:
+	return Simulation.new(cfg, ArenaDef.bassin_essai(cfg), seed_value)
+
+
+func _cmd(move: Vector2, left := false, right := false) -> PlayerCommand:
+	var c := PlayerCommand.new()
+	c.move = move
+	c.fire_left = left
+	c.fire_right = right
+	return c
+
+
+func _place(s: ShipState, p: Vector2, heading: float) -> void:
+	s.pos = p
+	s.prev_pos = p
+	s.heading = heading
+	s.vel = Vector2.ZERO
+	s.invuln = 0.0
+
+
+func _events(sim: Simulation, type: String) -> int:
+	var n := 0
+	for e in sim.events:
+		if e["type"] == type:
+			n += 1
+	return n
+
+
+func _test_speed_is_bounded() -> void:
+	print("Vitesse")
+	var sim := _new_sim()
+	var s := sim.add_ship(0)
+	# Couloir dégagé (aucune cible, aucun îlot) pour mesurer la propulsion seule.
+	_place(s, Vector2(-25, 3), 0.0)
+	var max_speed := 0.0
+	var reached := -1
+	for i in 240:
+		sim.step({0: _cmd(Vector2.RIGHT)})
+		max_speed = maxf(max_speed, s.vel.length())
+		if reached < 0 and s.vel.length() >= cfg.ship_max_speed * 0.95:
+			reached = i
+	_check(max_speed <= cfg.ship_max_speed * 1.001, "vitesse jamais au-dessus du maximum (%.2f)" % max_speed)
+	_check(reached > 0 and reached < 60, "vitesse de pointe atteinte en moins d'une seconde (%d ticks)" % reached)
+	for i in 120:
+		sim.step({})
+	_check(s.vel.length() < 0.05, "le navire s'arrête seul sans commande")
+
+
+func _test_cannon_cooldown() -> void:
+	print("Recharge des bordées")
+	var sim := _new_sim()
+	var s := sim.add_ship(0)
+	_place(s, Vector2(0, -12), 0.0)
+	var shots := 0
+	var last_tick := -1000
+	var min_gap := 100000
+	for i in 600:
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+		for e in sim.events:
+			if e["type"] == "fire":
+				shots += 1
+				if last_tick > -1000:
+					min_gap = mini(min_gap, int(e["tick"]) - last_tick)
+				last_tick = int(e["tick"])
+	var expected := int(ceil(600.0 / (cfg.cannon_cooldown * 60.0)))
+	_check(shots == expected or shots == expected + 1, "nombre de bordées en 10 s cohérent avec la recharge (%d)" % shots)
+	_check(min_gap >= int(cfg.cannon_cooldown * 60.0) - 1, "jamais deux bordées plus rapprochées que la recharge (%d ticks)" % min_gap)
+
+
+func _test_hull_never_negative_and_single_sink() -> void:
+	print("Coque et naufrage")
+	var sim := _new_sim()
+	var shooter := sim.add_ship(0)
+	var target := sim.add_ship(1)
+	# Le tireur regarde vers l'est : son flanc bâbord vise le nord, où attend la cible.
+	_place(shooter, Vector2(0, 2), 0.0)
+	_place(target, Vector2(0, -4), 0.0)
+	var negative := false
+	var sinks := 0
+	var damage_after_sink := false
+	for i in 900:
+		_place(shooter, Vector2(0, 2), 0.0)
+		if target.alive:
+			_place(target, Vector2(0, -4), 0.0)
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+		if target.hull < 0.0:
+			negative = true
+		var sunk_now := _events(sim, "sunk")
+		sinks += sunk_now
+		if sinks > 0 and sunk_now == 0 and not target.alive:
+			for e in sim.events:
+				if e["type"] == "damage" and e["target"] == 1:
+					damage_after_sink = true
+		if sinks > 0 and target.alive:
+			break
+	_check(not negative, "la coque n'est jamais négative")
+	_check(sinks == 1, "un seul naufrage par vie (%d)" % sinks)
+	_check(not damage_after_sink, "aucun dégât sur un navire déjà coulé")
+	_check(target.alive and target.hull == cfg.ship_hull, "retour au départ avec la coque pleine")
+
+
+func _fuzz_commands(rng: RandomNumberGenerator, slots: int) -> Dictionary:
+	var out := {}
+	for slot in slots:
+		var c := PlayerCommand.new()
+		c.move = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+		c.fire_left = rng.randf() < 0.3
+		c.fire_right = rng.randf() < 0.3
+		out[slot] = c
+	return out
+
+
+func _test_fuzz_stays_in_arena() -> void:
+	print("Quatre navires au hasard pendant 5 minutes")
+	var sim := _new_sim(7)
+	for slot in 4:
+		sim.add_ship(slot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var held := {}
+	var outside := 0
+	var inside_rock := 0
+	var b := sim.bounds()
+	for i in 18000:
+		if i % 30 == 0:
+			held = _fuzz_commands(rng, 4)
+		sim.step(held)
+		for s in sim.ships:
+			if not s.alive:
+				continue
+			for p in [s.stern_point(cfg.ship_half_length), s.pos, s.bow_point(cfg.ship_half_length)]:
+				if not b.grow(0.05).has_point(p):
+					outside += 1
+				for rect in sim.arena.islands:
+					if rect.grow(-0.3).has_point(p):
+						inside_rock += 1
+	_check(outside == 0, "aucun navire hors de l'arène (%d)" % outside)
+	_check(inside_rock == 0, "aucun navire enfoncé dans un îlot (%d)" % inside_rock)
+	_check(sim.balls.size() < 60, "nombre de boulets borné (%d)" % sim.balls.size())
+
+
+func _run_fuzz(seed_value: int, ticks: int) -> int:
+	var sim := _new_sim(seed_value)
+	for slot in 4:
+		sim.add_ship(slot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var held := {}
+	for i in ticks:
+		if i % 20 == 0:
+			held = _fuzz_commands(rng, 4)
+		sim.step(held)
+	return sim.state_hash()
+
+
+func _test_determinism() -> void:
+	print("Reproductibilité")
+	var h1 := _run_fuzz(42, 3600)
+	var h2 := _run_fuzz(42, 3600)
+	var h3 := _run_fuzz(43, 3600)
+	_check(h1 == h2, "même graine et mêmes commandes : même partie")
+	_check(h1 != h3, "autre graine : dispersion des tirs différente")
+
+
+func _test_island_blocks_balls() -> void:
+	print("Les îlots arrêtent les boulets")
+	var sim := _new_sim()
+	var shooter := sim.add_ship(0)
+	var target := sim.add_ship(1)
+	# Îlot de -16 à -6 en x, de -10 à -4 en y. Tireur au sud, cible au nord.
+	for i in 300:
+		_place(shooter, Vector2(-11, -1), 0.0)
+		_place(target, Vector2(-11, -12.5), 0.0)
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+	_check(target.hull == cfg.ship_hull, "aucun dégât à travers l'îlot (coque %.0f)" % target.hull)
+
+
+func _test_rams_do_not_stick() -> void:
+	print("Collisions sans blocage")
+	var sim := _new_sim()
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	_place(a, Vector2(-8, 0), 0.0)
+	_place(b, Vector2(8, 0), PI)
+	for i in 180:
+		sim.step({0: _cmd(Vector2.RIGHT), 1: _cmd(Vector2.LEFT)})
+	var stuck_dist := a.pos.distance_to(b.pos)
+	_check(stuck_dist >= cfg.ship_radius * 2.0 - 0.05, "les coques ne se traversent pas (%.2f)" % stuck_dist)
+	for i in 120:
+		sim.step({0: _cmd(Vector2.UP), 1: _cmd(Vector2.DOWN)})
+	_check(a.pos.distance_to(b.pos) > 8.0, "ils se séparent dès qu'ils changent de cap (%.1f)" % a.pos.distance_to(b.pos))
+
+
+func _test_wall_escape() -> void:
+	print("Sortir d'un coin")
+	var sim := _new_sim()
+	var s := sim.add_ship(0)
+	_place(s, Vector2(-29, -15), PI * 1.25)
+	for i in 120:
+		sim.step({0: _cmd(Vector2(-1, -1).normalized())})
+	var corner := s.pos
+	for i in 180:
+		sim.step({0: _cmd(Vector2(1, 1).normalized())})
+	_check(s.pos.distance_to(corner) > 10.0, "on quitte un coin en moins de 3 s (%.1f)" % s.pos.distance_to(corner))
+
+
+func _test_ram_damage_threshold_and_immunity() -> void:
+	print("Éperonnage")
+	var sim := _new_sim()
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	# Contact lent : aucun dégât.
+	_place(a, Vector2(-3, 0), 0.0)
+	_place(b, Vector2(3, 0), PI)
+	a.vel = Vector2(1.5, 0)
+	b.vel = Vector2(-1.5, 0)
+	for i in 90:
+		sim.step({})
+	_check(a.hull == cfg.ship_hull and b.hull == cfg.ship_hull, "un contact lent ne fait aucun dégât")
+	# Choc frontal à pleine vitesse : dégâts plafonnés, une seule fois.
+	sim = _new_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-3, 0), 0.0)
+	_place(b, Vector2(3, 0), PI)
+	a.vel = Vector2(10, 0)
+	b.vel = Vector2(-10, 0)
+	var rams := 0
+	for i in 30:
+		sim.step({0: _cmd(Vector2.RIGHT), 1: _cmd(Vector2.LEFT)})
+		rams += _events(sim, "ram")
+	var lost := cfg.ship_hull - a.hull
+	_check(lost > 0.0 and lost <= cfg.ram_damage_max * 1.001, "choc violent : dégâts entre 0 et %d (%.1f)" % [int(cfg.ram_damage_max), lost])
+	_check(rams == 1, "un seul éperonnage compté pendant la protection (%d)" % rams)
+
+
+func _test_targets_respawn() -> void:
+	print("Cibles d'entraînement")
+	var sim := _new_sim()
+	var shooter := sim.add_ship(0)
+	var destroyed := 0
+	var back := 0
+	for i in 900:
+		_place(shooter, Vector2(-8, 10), 0.0)
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+		destroyed += _events(sim, "target_destroyed")
+		back += _events(sim, "target_back")
+	_check(destroyed >= 1, "une cible touchée finit détruite (%d)" % destroyed)
+	_check(back >= 1, "elle revient à sa place (%d)" % back)
