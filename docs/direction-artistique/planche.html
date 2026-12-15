@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maelstrom, planche de style</title>
+<meta name="claude:search" content="Planche de style d'un party game de combat naval à quatre joueurs : un port de pirates miniature fait de jouets en bois peints. Elle présente la direction artistique, la palette, les navires, les capitaines figurines, les accessoires, les effets, la mascotte et l'interface, avec des images de référence. On la lit comme une bible visuelle ou un moodboard avant de produire les modèles 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ead8,#14262c);--ink:light-dark(#22211d,#efe6d4);--soft:light-dark(#5b5649,#b9b2a2);--card:light-dark(#fffaf0,#1c3239);--line:light-dark(#dccfb6,#2c4750);--sea:#173f4c;--sand:#d8bc84;--accent:#d9483b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block;border-radius:14px}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,58px);font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:600}
+h3{font-size:21px;font-weight:600}
+p{margin:0 0 .8em;max-width:68ch}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sea);color:#f4ecdc}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero p{color:#d9d0bd;font-size:18px}
+.hero .lede{font-size:21px;color:#f4ecdc;font-weight:600}
+.tag{display:inline-block;background:#f4ecdc;color:var(--sea);font-weight:700;border-radius:99px;padding:4px 14px;margin-bottom:16px;font-size:15px}
+nav.scroll{display:flex;gap:8px;padding:14px max(5vw,16px);background:var(--sand);overflow-x:auto}
+nav a{flex:none;color:#2a251b;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:99px;background:#f3e6c8;min-height:44px;display:flex;align-items:center}
+nav a:focus-visible,nav a:hover{background:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.cap{font-size:14px;color:var(--soft);margin-top:8px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:24px}
+.rule{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line)}
+.rule b{font-family:Fredoka,sans-serif;font-size:42px;color:var(--accent);line-height:1;display:block;margin-bottom:6px}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:12px;margin-top:20px}
+.sw div{border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.sw i{display:block;height:84px}
+.sw span{display:block;padding:8px 10px;font-size:14px;line-height:1.35}
+.sw small{color:var(--soft);font-size:13px}
+.sec{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.sec.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.sec.rev figure{order:2}
+figure{margin:0}
+ul{padding-left:1.1em;margin:0}
+li{margin-bottom:.45em}
+.alt{background:var(--card)}
+.dodont{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:20px}
+.dodont div{border-radius:16px;padding:20px 22px;border:2px solid var(--line)}
+.dodont .yes{border-color:#3e9a5e}.dodont .no{border-color:#d9483b}
+.dodont h3{margin-bottom:10px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step.pick{border:2px solid var(--accent)}
+.step em{font-style:normal;font-weight:700;color:var(--accent)}
+.ask{background:var(--sea);color:#f4ecdc}
+.ask li{color:#e5dcc9}
+.ask strong{color:#fff}
+@media(max-width:780px){.hero .wrap,.two,.sec,.sec.rev,.dodont{grid-template-columns:minmax(0,1fr)}.sec.rev figure{order:0}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <span class="tag">Planche de style · proposition</span>
+   <h1>Maelstrom, le port-jouet</h1>
+   <p class="lede">Une bataille de jouets en bois peints sur une maquette de port pirate, éclairée par un soleil de fin d'après-midi.</p>
+   <p>On garde la 3D stylisée et la vue de dessus. On ne cherche pas le réalisme : on cherche le caractère, la générosité et l'humour d'une boîte de jouets qui part en vrille.</p>
+  </div>
+  <figure><img src="img/1-key-art.jpg" alt="Vue d'ensemble du port-jouet : quatre galions colorés s'affrontent dans une baie, une explosion au centre, un canard géant à chapeau de pirate sur la plage."><figcaption class="cap" style="color:#bcb39f">Image d'intention générée par IA : elle fixe l'ambiance, ce n'est pas un modèle final.</figcaption></figure>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#regles">Les règles</a><a href="#palette">Palette</a><a href="#navires">Navires</a><a href="#capitaines">Capitaines</a><a href="#accessoires">Chaloupe et grappin</a><a href="#effets">Effets</a><a href="#interface">Mascotte et interface</a><a href="#production">Production</a><a href="#decisions">À trancher</a>
+</nav>
+
+<section class="band">
+ <div class="wrap two">
+  <figure><img src="img/0-aujourdhui.jpg" alt="Capture du jeu aujourd'hui : bassin avec terrain modelé, modèles génériques."><figcaption class="cap">Aujourd'hui : bon terrain, bonne lumière, mais des modèles génériques sans caractère.</figcaption></figure>
+  <figure><img src="img/1-key-art.jpg" alt="Image cible du port-jouet."><figcaption class="cap">La cible : mêmes formes de carte, mais tout devient jouet peint, trapu et drôle.</figcaption></figure>
+ </div>
+</section>
+
+<section class="band alt" id="regles">
+ <div class="wrap">
+  <h2>Cinq règles pour tout ce qu'on dessine</h2>
+  <p>Chaque modèle, effet ou écran se vérifie avec ces cinq règles. Si l'une manque, on reprend.</p>
+  <div class="rules">
+   <div class="rule"><b>1</b><h3>Du bois peint</h3>Tout a l'air d'un jouet tourné ou taillé : arêtes adoucies, peinture mate, veinage discret, petits éclats. Rien de brillant, rien en plastique.</div>
+   <div class="rule"><b>2</b><h3>Trapu et exagéré</h3>Coques courtes et larges, canons énormes, voiles gonflées, têtes rondes. On lit chaque silhouette au premier coup d'œil, même minuscule.</div>
+   <div class="rule"><b>3</b><h3>Palette naturelle</h3>Mer profonde, sable chaud, herbe sauge, bois patiné. Jamais de néon. Seules les quatre couleurs des joueurs sont franches.</div>
+   <div class="rule"><b>4</b><h3>Soleil de fin de journée</h3>Lumière chaude et rasante, longues ombres bleutées, fin contour sombre. C'est elle qui donne l'effet « maquette ».</div>
+   <div class="rule"><b>5</b><h3>Chaos généreux</h3>Explosions rondes et dodues, planches et tonneaux qui volent, naufrages comiques. Spectaculaire, mais le navire de chacun reste lisible.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="palette">
+ <div class="wrap">
+  <h2>La palette</h2>
+  <p>Le décor reste en retrait, les joueurs ressortent. Les teintes du décor sont déjà appliquées dans le jeu actuel.</p>
+  <div class="sw" id="sw"></div>
+ </div>
+</section>
+
+<section class="band alt" id="navires">
+ <div class="wrap sec">
+  <figure><img src="img/2-navires.jpg" alt="Quatre galions-jouets trapus, rouge, bleu, jaune et vert, chacun avec un emblème sur la voile et une forme dorée en haut du mât."></figure>
+  <div>
+   <h2>Les navires</h2>
+   <ul>
+    <li><strong>Une coque de jouet de bain</strong> : courte, large, bord épais, liseré à la couleur du joueur.</li>
+    <li><strong>Trois canons énormes par côté</strong>, bien visibles : on comprend d'où partent les bordées.</li>
+    <li><strong>Grandes voiles à la couleur du joueur</strong>, avec son emblème peint : rond, triangle, carré, anneau.</li>
+    <li><strong>La même forme en laiton au sommet du mât</strong>, pour les daltoniens et pour la vue de loin.</li>
+    <li>Une seule famille de navires : les joueurs se distinguent par la couleur et l'emblème, pas par la forme.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="capitaines">
+ <div class="wrap sec rev">
+  <figure><img src="img/3-capitaines.jpg" alt="Quatre figurines pirates en bois : rouge à grosse moustache, bleu à bandeau sur l'œil, jaune au sourire édenté, vert au monocle avec un perroquet."></figure>
+  <div>
+   <h2>Les capitaines</h2>
+   <p>Des figurines en bois tournées, comme des quilles : un corps cylindrique, une grosse tête ronde et un visage peint en trois traits. Simples à modéliser, drôles et lisibles en tout petit.</p>
+   <ul>
+    <li><strong>Rouge</strong> : moustache démesurée, tricorne à tête de mort.</li>
+    <li><strong>Bleu</strong> : bandeau sur l'œil, grand bicorne à plume.</li>
+    <li><strong>Jaune</strong> : sourire édenté, bandana à pois, boucle d'oreille.</li>
+    <li><strong>Vert</strong> : monocle et perroquet perché sur le chapeau.</li>
+   </ul>
+   <p>On les voit dans les cartouches, sur le pont, dans la chaloupe, et en grand sur l'écran de victoire.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="accessoires">
+ <div class="wrap sec">
+  <figure><img src="img/4-chaloupe-grappin.jpg" alt="Planche d'accessoires : chaloupe avec un marin qui rame, grappin tendu entre deux navires, barils de poudre à mèche, caisses flottantes, bitte d'amarrage."></figure>
+  <div>
+   <h2>La chaloupe, le grappin et les barils</h2>
+   <ul>
+    <li><strong>La chaloupe</strong> est la mécanique signature : une barque minuscule avec son capitaine qui rame comme un forcené. Elle doit faire rire à l'œil, pas inspirer la pitié.</li>
+    <li><strong>Le grappin</strong> est une corde épaisse et bien tendue entre deux coques : on voit tout de suite qui tire qui.</li>
+    <li><strong>Les barils de poudre</strong> se reconnaissent de loin : cerclage rouge et mèche allumée.</li>
+    <li><strong>Caisses et tonneaux flottants</strong> : ce sont les débris des naufrages et les cibles d'entraînement.</li>
+    <li><strong>Les bittes d'amarrage</strong> : du bois et de la corde enroulée, posés sur les quais.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="effets">
+ <div class="wrap sec rev">
+  <figure><img src="img/5-effets.jpg" alt="Planche d'effets : bordée avec fumée ronde, impact en boule de feu avec planches projetées, grande gerbe d'eau, naufrage voiles déchirées."></figure>
+  <div>
+   <h2>Les effets</h2>
+   <ul>
+    <li><strong>Fumée en boules de coton</strong>, blanche au tir, noire à l'impact.</li>
+    <li><strong>Boules de feu dodues</strong> en orange et jaune, sans étincelles réalistes.</li>
+    <li><strong>Gerbes d'eau sculptées</strong>, comme une colonne de plâtre blanc couronnée d'écume.</li>
+    <li><strong>Naufrage comique</strong> : le navire pique du nez, les voiles se déchirent, les tonneaux sautent.</li>
+    <li>Les effets restent sous les couleurs des joueurs : la fumée n'efface jamais un navire plus d'une demi-seconde.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="interface">
+ <div class="wrap sec">
+  <figure><img src="img/6-mascotte-hud.jpg" alt="À gauche, un canard géant en caoutchouc peint, avec tricorne et bandeau, sur une dune. À droite, quatre cartouches de joueurs en planches de bois peintes, avec médaillon du capitaine, coque en planches, canons et grappin."></figure>
+  <div>
+   <h2>La mascotte et l'interface</h2>
+   <p><strong>Le canard du port</strong> : un canard de bain géant, peinture écaillée, tricorne et bandeau sur l'œil. Il trône sur la plage de chaque arène, et pourquoi pas sur l'écran-titre.</p>
+   <p><strong>Les cartouches</strong> deviennent de petits panneaux en bois peint :</p>
+   <ul>
+    <li>le médaillon du capitaine ;</li>
+    <li>la coque en cinq planches, qui sautent une à une sous les dégâts ;</li>
+    <li>deux petits canons, qui se remplissent pendant la recharge ;</li>
+    <li>le grappin.</li>
+   </ul>
+   <p>Pas de chiffres, pas de jauges de débogage.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>À faire, à éviter</h2>
+  <div class="dodont">
+   <div class="yes"><h3>À faire</h3><ul><li>Formes rondes, épaisses, exagérées</li><li>Peinture mate, usure légère</li><li>Ombres longues et bleutées</li><li>Couleurs franches réservées aux joueurs</li><li>Humour dans les détails : moustaches, perroquet, canard</li></ul></div>
+   <div class="no"><h3>À éviter</h3><ul><li>Néon, cyan lumineux, couleurs fluo</li><li>Plastique brillant, reflets métalliques</li><li>Réalisme, textures photo</li><li>Détails fins illisibles en vue de dessus</li><li>Ressembler à un jeu existant</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="production">
+ <div class="wrap">
+  <h2>Comment produire les vrais modèles</h2>
+  <p>Ces images fixent l'intention. Pour passer aux modèles jouables, trois voies, qui se combinent.</p>
+  <div class="steps">
+   <div class="step pick"><h3>A. Je les modélise moi-même</h3><p><em>Recommandé pour commencer.</em> Navires, capitaines, chaloupe, barils et bittes sont faits de formes tournées et arrondies : je peux les construire directement dans le jeu, à la couleur exacte de la palette. C'est gratuit, rapide à itérer et cohérent d'emblée.</p></div>
+   <div class="step"><h3>B. Génération 3D à partir des images</h3><p>Des services transforment une image en modèle 3D. C'est utile pour les pièces complexes comme le canard, le fort ou les épaves. Le résultat demande une retouche et le service est payant.</p></div>
+   <div class="step"><h3>C. Un graphiste 3D</h3><p>C'est la vraie direction artistique, pour la version publique. On lui confie cette planche telle quelle comme cahier des charges, une fois le jeu validé par les tests.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band ask" id="decisions">
+ <div class="wrap">
+  <h2>À trancher par Tanguy</h2>
+  <ul>
+   <li><strong>La direction « port-jouet »</strong> : est-ce la bonne ? Ou faut-il plus de folie, ou au contraire plus de sobriété ?</li>
+   <li><strong>Les capitaines</strong> : garde-t-on ces quatre personnalités ? Et quels noms leur donne-t-on ?</li>
+   <li><strong>Le canard</strong> devient-il la mascotte officielle du jeu ?</li>
+   <li><strong>La production</strong> : je commence par la voie A, navires et capitaines modélisés dans le jeu ?</li>
+  </ul>
+ </div>
+</section>
+
+<script>
+{
+ const c=[["#173f4c","Mer profonde","décor"],["#2f6f73","Lagon","décor"],["#d8bc84","Sable","décor"],["#6d8048","Herbe sauge","décor"],["#8a5a35","Bois patiné","décor"],["#a59d8c","Pierre du fort","décor"],["#e8e4d8","Écume","décor"],["#d9483b","Rouge","joueur"],["#3b7dd8","Bleu","joueur"],["#e8b82e","Jaune","joueur"],["#3e9a5e","Vert","joueur"]];
+ document.getElementById('sw').innerHTML=c.map(([h,n,k])=>`<div><i style="background:${h}"></i><span>${n}<br><small>${k} · ${h}</small></span></div>`).join('');
+}
+</script>
+</body>
+</html>
