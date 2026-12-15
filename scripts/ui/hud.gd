@@ -109,10 +109,10 @@ func _make_card(parent: Control, slot: int) -> Dictionary:
 	var left := _bar(Color("f4ead2"), 10)
 	var right := _bar(Color("f4ead2"), 10)
 	left.fill_mode = ProgressBar.FILL_END_TO_BEGIN
-	cannons.add_child(_label("◀", 16, Color(1, 1, 1, 0.8)))
+	cannons.add_child(_label("<", 18, Color(1, 1, 1, 0.8)))
 	cannons.add_child(left)
 	cannons.add_child(right)
-	cannons.add_child(_label("▶", 16, Color(1, 1, 1, 0.8)))
+	cannons.add_child(_label(">", 18, Color(1, 1, 1, 0.8)))
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bars.add_child(cannons)

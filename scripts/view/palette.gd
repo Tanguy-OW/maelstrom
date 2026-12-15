@@ -6,7 +6,6 @@ extends RefCounted
 const PLAYER_COLORS: Array[Color] = [Color("e5484d"), Color("3e8ef7"), Color("f5c518"), Color("30a46c")]
 const PLAYER_NAMES: Array[String] = ["Rouge", "Bleu", "Jaune", "Vert"]
 const FIGUREHEADS: Array[String] = ["boule", "pointe", "cube", "anneau"]
-const FIGUREHEAD_SYMBOLS: Array[String] = ["●", "▲", "■", "◯"]
 
 const WOOD := Color("8a5a35")
 const WOOD_DARK := Color("5c3a22")
@@ -22,7 +21,7 @@ static func color(slot: int) -> Color:
 
 
 static func player_label(slot: int) -> String:
-	return "%s %s" % [PLAYER_NAMES[slot], FIGUREHEAD_SYMBOLS[slot]]
+	return "%s · %s" % [PLAYER_NAMES[slot], FIGUREHEADS[slot]]
 
 
 static func mat(c: Color, roughness: float = 0.85) -> StandardMaterial3D:

@@ -4,7 +4,7 @@ Référence : `docs/BIBLE.md` (le jeu) et `docs/PROMPT-ETAPE-1.md` (le périmèt
 
 | Sous-étape | Contenu | État |
 |---|---|---|
-| 1a | Bassin d'essai en greybox, navires, bordées, arcs de tir, cibles, collisions, 4 manettes + clavier, pause, lanceur `Jouer.command`, tests automatiques, essai d'export web | **Jouable**, test humain en attente ; export web en attente des modèles d'export |
+| 1a | Bassin d'essai en greybox, navires, bordées, arcs de tir, cibles, collisions, 4 manettes + clavier, pause, lanceur `Jouer.command`, tests automatiques, essai d'export web | **Jouable**, test humain en attente ; export web et appli Mac vérifiés (manettes web non testées) |
 | 1b | Barils, courant, bittes d'amarrage, grappin, événements avec auteur | À faire |
 | 1c | Chaloupe, abordage (bac à sable sans score) | À faire |
 | 1d | Rounds, Dernière chance, sabotage, tempête, partie au meilleur de cinq | À faire |

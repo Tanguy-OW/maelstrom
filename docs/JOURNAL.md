@@ -21,3 +21,18 @@
 **Commandes réellement exécutées**
 - `Godot --headless --path . -s res://tests/run_tests.gd` → 23 réussis, 0 échoué.
 - `tests/capture.sh captures/1a-demo.png` → jeu lancé avec quatre navires automatiques, capture enregistrée.
+
+## 15 décembre 2026 — essai d'export (fin de 1a)
+
+Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (archive de 1,28 Go depuis la page GitHub de Godot). Seuls les modèles Web et macOS sont installés (environ 220 Mo), l'archive a été supprimée.
+
+**Version web** (`build/web`, environ 40 Mo, mono-thread : compatible avec un hébergement statique de type GitHub Pages)
+- Vérifié dans le navigateur intégré (Chromium, WebGL 2) : le jeu se lance sans erreur, l'arène s'affiche comme sur Mac, un joueur clavier rejoint et pilote.
+- Corrigé : les symboles ● ▲ ■ ◯ ◀ ▶ s'affichaient en carrés vides, faute de police. Remplacés par des mots (« Rouge · boule ») et < >.
+- **Non vérifié** : les manettes dans le navigateur (l'API des manettes est bien présente, mais aucune manette n'était branchée pour l'essai), les performances sur une machine modeste, Safari et Firefox. Dans un navigateur, une manette n'apparaît qu'après un premier appui sur l'un de ses boutons.
+- Rien n'a été publié en ligne.
+
+**Application Mac autonome** (`build/mac/Maelstrom.app`, 162 Mo, Intel et Apple Silicon ; `build/Maelstrom-1a-mac.zip` pour l'envoi)
+- Vérifié : elle se lance sur ce Mac sans Godot.
+- Signature « ad hoc » seulement, sans notarisation Apple : sur le Mac d'un testeur, il faudra faire clic droit > Ouvrir la première fois (ou Réglages Système > Confidentialité > « Ouvrir quand même »). Une notarisation demanderait un compte développeur Apple payant.
+- Réglage ajouté : compression de textures ETC2/ASTC, exigée par Godot pour l'export Mac universel.
