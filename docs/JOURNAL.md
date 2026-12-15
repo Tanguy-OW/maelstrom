@@ -64,3 +64,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Cartouches redessinés : médaillon couleur + symbole, coque en cinq segments, deux canons qui se remplissent, grappin grisé.
 - Perfs : ~95 images/s sur le Mac de travail ; ~38 images/s dans le panneau navigateur intégré (à mesurer sur une machine modeste).
 - Manque, faute de modèles : portraits de capitaines, squelettes, animaux, voiles déchirées, équipages animés. À traiter avec la vraie direction artistique.
+
+## 15 décembre 2026 — terrain et lumière (choix de Tanguy : « Terrain et lumière d'abord »)
+
+- **Terrain modelé** (`arena_terrain.gd`) : une seule surface calculée à partir des obstacles ; le rivage (hauteur 0) suit exactement les collisions. Profils par zone : plage en pente douce qui passe à l'herbe, falaises abruptes qui s'abaissent vers la plage, îles bombées sable puis herbe, bancs de sable sous les épaves. Couleurs par sommet (sable mouillé, sable, herbe, roche sur les pentes). Le quai, la jetée et les bastions restent en maçonnerie.
+- **Lumière de fin d'après-midi** : soleil chaud et rasant, ombres longues et adoucies, ambiance bleutée.
+- **Ombrage en aplats** (toon) et **fin contour sombre** sur tous les modèles : aspect « jouet », meilleure lecture des navires.
+- Perfs : ~115 images/s sur le Mac de travail, 60 images/s dans le navigateur intégré (plafond de l'écran).
+- Restent génériques : les modèles Kenney (palmiers vert menthe, rochers), la statue et le canard en formes simples. Prochaine marche : planche de style et modèles faits pour nous.

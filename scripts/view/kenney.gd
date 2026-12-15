@@ -9,6 +9,10 @@ const SAIL_STRIP := Rect2i(288, 380, 34, 132)
 
 static var _scenes: Dictionary = {}
 static var _sail_textures: Dictionary = {}
+static var _styled: Dictionary = {}
+static var _outline: StandardMaterial3D
+## Épaisseur du contour, en unités du modèle (avant mise à l'échelle).
+const OUTLINE := 0.05
 
 
 static func instance(model: String) -> Node3D:
@@ -17,8 +21,38 @@ static func instance(model: String) -> Node3D:
 	var scene: PackedScene = _scenes[model]
 	var node: Node3D = scene.instantiate()
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var m := mi as MeshInstance3D
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat != null:
+				m.set_surface_override_material(i, stylize(mat))
 	return node
+
+
+## Style commun à tous les modèles : ombrage en aplats (façon dessin animé)
+## et fin contour sombre, pour l'aspect « jouet » et la lisibilité.
+static func stylize(mat: StandardMaterial3D) -> StandardMaterial3D:
+	if _styled.has(mat):
+		return _styled[mat]
+	var copy := mat.duplicate() as StandardMaterial3D
+	copy.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	copy.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	copy.roughness = 0.7
+	copy.next_pass = outline_material()
+	_styled[mat] = copy
+	return copy
+
+
+static func outline_material() -> StandardMaterial3D:
+	if _outline == null:
+		_outline = StandardMaterial3D.new()
+		_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_outline.albedo_color = Color(0.13, 0.09, 0.07)
+		_outline.cull_mode = BaseMaterial3D.CULL_FRONT
+		_outline.grow = true
+		_outline.grow_amount = OUTLINE
+	return _outline
 
 
 ## Un modèle posé au sol : position (x, y du plan), échelle, rotation (radians).
@@ -39,7 +73,9 @@ static func tint_sails(node: Node3D, color: Color) -> void:
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		for i in m.mesh.get_surface_count():
-			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			var mat := m.get_surface_override_material(i) as StandardMaterial3D
+			if mat == null:
+				mat = m.mesh.surface_get_material(i) as StandardMaterial3D
 			if mat == null or mat.albedo_texture == null:
 				continue
 			var copy := mat.duplicate() as StandardMaterial3D

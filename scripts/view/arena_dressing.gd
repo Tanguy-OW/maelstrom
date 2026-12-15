@@ -16,10 +16,19 @@ const GRASS := Color("56683f")
 const GRASS_DARK := Color("4f8a3a")
 const CLIFF := Color("8c7a66")
 
+static var _arena: ArenaDef
+
+
+## Pose un modèle sur le terrain, à la hauteur du sol (plus un éventuel décalage).
+static func _on(root: Node3D, model: String, p: Vector2, sc: float = 1.0, rot: float = 0.0, lift: float = 0.0) -> Node3D:
+	return Kenney.place(root, model, p, sc, rot, ArenaTerrain.height(_arena, p) + lift)
+
 
 static func build(root: Node3D, arena: ArenaDef) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	_arena = arena
+	ArenaTerrain.build(root, arena)
 	_build_land(root, arena, rng)
 	for i in arena.islands.size():
 		var kind := arena.rect_kinds[i] if i < arena.rect_kinds.size() else ""
@@ -62,53 +71,54 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 		Kenney.place(root, "crate-bottles" if rng.randf() < 0.5 else "crate", p, 0.75, rng.randf() * TAU, 0.9)
 
 	# Sud : plage de sable, taverne, navire mis au sec, chasse au trésor, canard géant.
-	_slab(root, Rect2(-hw - depth, hh, arena.size.x + 2 * depth, depth), 0.25, BEACH_WET, BEACH)
-	_slab(root, Rect2(-hw - depth, hh + 4.0, arena.size.x + 2 * depth, depth), 0.45, BEACH, BEACH.lightened(0.08))
 	x = -hw - 6.0
 	while x <= hw + 6.0:
 		if absf(x) > 5.0:
 			var palm := "palm-detailed-bend" if rng.randf() < 0.5 else "palm-detailed-straight"
-			Kenney.place(root, palm, Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.6, 0.8), rng.randf() * TAU, 0.45)
-			Kenney.place(root, "grass-plant", Vector2(x + rng.randf_range(-2, 2), hh + 5.0 + rng.randf_range(0, 2)), 1.0, rng.randf() * TAU, 0.45)
+			_on(root, palm, Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.6, 0.8), rng.randf() * TAU)
+			_on(root, "grass-plant", Vector2(x + rng.randf_range(-2, 2), hh + 5.0 + rng.randf_range(0, 2)), 1.0, rng.randf() * TAU)
 		x += rng.randf_range(3.5, 5.0)
 	# Taverne de plage.
 	var tav := Vector2(-27.0, hh + 4.4)
-	Kenney.place(root, "structure", tav, 0.9, 0.0, 0.45)
-	Kenney.place(root, "structure-roof", tav, 0.9, 0.0, 0.45 + 2.2 * 0.9)
-	Kenney.place(root, "barrel", tav + Vector2(1.9, -0.6), 0.55, 0.3, 0.45)
-	Kenney.place(root, "barrel", tav + Vector2(2.4, 0.2), 0.55, 1.3, 0.45)
-	Kenney.place(root, "crate-bottles", tav + Vector2(-1.9, -0.4), 0.7, 0.5, 0.45)
-	Kenney.place(root, "bottle-large", tav + Vector2(1.6, -1.6), 0.8, 0.0, 0.45)
+	_on(root, "structure", tav, 0.9, 0.0)
+	_on(root, "structure-roof", tav, 0.9, 0.0, 2.2 * 0.9)
+	_on(root, "barrel", tav + Vector2(1.9, -0.6), 0.55, 0.3)
+	_on(root, "barrel", tav + Vector2(2.4, 0.2), 0.55, 1.3)
+	_on(root, "crate-bottles", tav + Vector2(-1.9, -0.4), 0.7, 0.5)
+	_on(root, "bottle-large", tav + Vector2(1.6, -1.6), 0.8, 0.0)
 	# Navire pirate mis au sec, couché sur le flanc.
-	var careen := Kenney.place(root, "ship-pirate-large", Vector2(20.0, hh + 4.6), 0.36, PI * 0.5 + 0.15, 0.2)
+	var careen := _on(root, "ship-pirate-large", Vector2(20.0, hh + 4.6), 0.36, PI * 0.5 + 0.15)
 	careen.rotation.z = 0.32
 	# Chasse au trésor : trou, pelle, coffre, drapeau.
 	var dig := Vector2(12.0, hh + 2.6)
-	Kenney.place(root, "hole", dig, 0.6, 0.0, 0.27)
-	Kenney.place(root, "chest", dig + Vector2(1.3, 0.2), 0.6, 0.6, 0.27)
-	var shovel := Kenney.place(root, "tool-shovel", dig + Vector2(-1.0, -0.3), 0.6, 0.4, 0.27)
+	_on(root, "hole", dig, 0.6, 0.0)
+	_on(root, "chest", dig + Vector2(1.3, 0.2), 0.6, 0.6)
+	var shovel := _on(root, "tool-shovel", dig + Vector2(-1.0, -0.3), 0.6, 0.4)
 	shovel.rotation.z = 0.5
-	Kenney.place(root, "flag-pirate", dig + Vector2(0.3, 1.2), 0.6, 0.0, 0.27)
+	_on(root, "flag-pirate", dig + Vector2(0.3, 1.2), 0.6, 0.0)
 	# Barques échouées.
-	Kenney.place(root, "boat-row-small", Vector2(-10, hh + 1.8), 0.7, 0.4, 0.25)
-	Kenney.place(root, "boat-row-large", Vector2(-30, hh + 2.2), 0.6, -0.5, 0.25)
+	_on(root, "boat-row-small", Vector2(-10, hh + 1.8), 0.7, 0.4)
+	_on(root, "boat-row-large", Vector2(-30, hh + 2.2), 0.6, -0.5)
 	# Le canard géant du port : la mascotte du bassin.
-	_duck(root, Vector2(5.0, hh + 2.4), 1.1)
+	_duck(root, Vector2(5.0, hh + 2.6), 1.1, ArenaTerrain.height(arena, Vector2(5.0, hh + 2.6)))
 
+	# Au-delà du terrain modelé : un sol simple, pour les écrans très hauts ou très larges.
+	var far_grass := ArenaTerrain.GRASS * 0.95
+	_slab(root, Rect2(-hw - 60.0, hh + 14.5, arena.size.x + 120.0, 60.0), 0.75, far_grass, far_grass)
+	_slab(root, Rect2(-hw - 60.0, -hh, 46.5, arena.size.y + 15.0), 1.9, far_grass, far_grass)
+	_slab(root, Rect2(hw + 13.5, -hh, 46.5, arena.size.y + 15.0), 1.9, far_grass, far_grass)
 	# Est et ouest : falaises herbeuses, gros rochers, palmiers.
 	for side in [-1.0, 1.0]:
-		var r := Rect2(-hw - depth if side < 0 else hw, -hh, depth, arena.size.y)
-		_slab(root, r, 1.2, CLIFF, GRASS)
 		var y := -hh + 1.5
 		while y <= hh - 1.5:
 			var model: String = ["rocks-b", "rocks-c", "rocks-a"][rng.randi() % 3]
-			Kenney.place(root, model, Vector2(side * (hw + 0.9 + rng.randf_range(0.0, 0.6)), y), rng.randf_range(0.45, 0.6), rng.randf() * TAU, 0.0)
+			_on(root, model, Vector2(side * (hw + 1.6 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(0.4, 0.55), rng.randf() * TAU, -0.4)
 			y += rng.randf_range(2.6, 3.6)
 		for k in 6:
 			var p := Vector2(side * (hw + 4.0 + rng.randf_range(0, 6)), rng.randf_range(-hh + 2, hh - 2))
 			if rng.randf() < 0.5:
-				Kenney.place(root, "patch-grass-foliage", p, rng.randf_range(0.6, 0.9), rng.randf() * TAU, 1.2)
-			Kenney.place(root, "palm-detailed-straight", p + Vector2(0.8, 0.4), rng.randf_range(0.6, 0.8), rng.randf() * TAU, 1.2)
+				_on(root, "patch-grass-foliage", p, rng.randf_range(0.6, 0.9), rng.randf() * TAU)
+			_on(root, "palm-detailed-straight", p + Vector2(0.8, 0.4), rng.randf_range(0.6, 0.8), rng.randf() * TAU)
 
 
 static func _build_rect(root: Node3D, r: Rect2, kind: String) -> void:
@@ -141,32 +151,27 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 	var hw := arena.size.x * 0.5
 	match kind:
 		"ilot", "ilot_tour":
-			_mound(root, p, r, BEACH, 0.7)
-			Kenney.place(root, "patch-sand-foliage", p, (2.0 * r) / 7.0, rng.randf() * TAU, 0.42)
+			for k in 3:
+				_on(root, "grass-plant", p + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r)) * 0.45, 0.9, rng.randf() * TAU, 0.0)
 			if kind == "ilot_tour":
-				Kenney.place(root, "tower-complete-small", p, 0.55, rng.randf() * TAU, 0.4)
-				Kenney.place(root, "flag-pirate-high", p + Vector2(1.3, 0.6), 0.6, 0.0, 0.4)
+				_on(root, "tower-complete-small", p, 0.55, rng.randf() * TAU, 0.0)
+				_on(root, "flag-pirate-high", p + Vector2(1.3, 0.6), 0.6, 0.0, 0.0)
 			elif r > 2.5:
-				Kenney.place(root, "palm-detailed-bend", p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.65, rng.randf() * TAU, 0.4)
-				Kenney.place(root, "chest", p + Vector2(0.9, 0.9), 0.5, rng.randf() * TAU, 0.45)
+				_on(root, "palm-detailed-bend", p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.65, rng.randf() * TAU, 0.0)
+				_on(root, "chest", p + Vector2(0.9, 0.9), 0.5, rng.randf() * TAU, 0.0)
 			else:
-				Kenney.place(root, "rocks-sand-c", p, r * 0.32, rng.randf() * TAU, 0.2)
+				_on(root, "rocks-sand-c", p, r * 0.32, rng.randf() * TAU, 0.0)
 		"recif":
-			_mound(root, p, r, CLIFF.darkened(0.25), 0.3)
-			Kenney.place(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, -0.15)
+			_on(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, -0.15)
 		"falaise":
-			_mound(root, p, r, CLIFF, 0.5)
-			Kenney.place(root, "rocks-sand-b", p, (2.0 * r) / 4.4, rng.randf() * TAU, -0.2)
+			_on(root, "rocks-sand-b", p, (2.0 * r) / 4.4, rng.randf() * TAU, -0.2)
 		"cote":
 			if absf(p.x) >= hw - 0.1:
 				# Est et ouest : avancée rocheuse de la falaise.
-				_mound(root, p, r, CLIFF, 1.0)
-				Kenney.place(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, 0.0)
+				_on(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, 0.0)
 			elif p.y > 0.0:
 				# Sud : dune de sable avec un palmier.
-				_mound(root, p, r, BEACH, 0.35)
-				Kenney.place(root, "patch-sand-foliage", p, (2.0 * r) / 6.5, rng.randf() * TAU, 0.3)
-				Kenney.place(root, "palm-detailed-bend", p + Vector2(0.0, 0.6), 0.6, rng.randf() * TAU, 0.3)
+				_on(root, "palm-detailed-bend", p + Vector2(0.0, 0.6), 0.6, rng.randf() * TAU, 0.0)
 			else:
 				# Nord : bastion du fort, avec son canon.
 				_mound(root, p, r, PAVING_SIDE, 0.9, PAVING)
@@ -186,7 +191,6 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			var mid := p.lerp(stern, 0.45)
 			var wreck := Kenney.place(root, "ship-wreck", mid, 0.62, atan2(axis.x, axis.y), -0.9)
 			wreck.rotation.z = 0.18
-			_mound(root, p, r * 0.9, Palette.WOOD_DARK.darkened(0.3), 0.1)
 		_:
 			pass
 
@@ -215,12 +219,12 @@ static func _captain_statue(root: Node3D, p: Vector2, s: float) -> void:
 
 
 ## Le canard géant du port, en plastique jaune, avec un chapeau de pirate.
-static func _duck(root: Node3D, p: Vector2, s: float) -> void:
+static func _duck(root: Node3D, p: Vector2, s: float, ground: float = 0.0) -> void:
 	var yellow := Palette.mat(Color("ffd23f"), 0.35)
 	var orange := Palette.mat(Color("ff8a1f"), 0.4)
 	var black := Palette.mat(Color("202020"), 0.5)
 	var n := Node3D.new()
-	n.position = Vector3(p.x, 0.45, p.y)
+	n.position = Vector3(p.x, ground - 0.1, p.y)
 	n.scale = Vector3.ONE * s
 	n.rotation.y = 0.5
 	root.add_child(n)

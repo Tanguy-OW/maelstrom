@@ -206,27 +206,30 @@ func _prune(d: Dictionary, seen: Dictionary) -> void:
 # --- Décor -------------------------------------------------------------------
 
 func _build_environment() -> void:
+	# Lumière de fin d'après-midi : soleil chaud et rasant, ombres bleutées.
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("2b3f45")
+	env.background_color = Color("33454a")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("d8ecf0")
-	env.ambient_light_energy = 0.28
+	env.ambient_light_color = Color("8fa9c4")
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
+	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.78
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 0.85
+	env.adjustment_contrast = 1.06
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_energy = 0.72
-	sun.light_color = Color("fff3dc")
+	sun.rotation_degrees = Vector3(-38, -58, 0)
+	sun.light_energy = 0.9
+	sun.light_color = Color("ffdcae")
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.75
-	sun.directional_shadow_max_distance = 120.0
+	sun.shadow_opacity = 0.65
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL

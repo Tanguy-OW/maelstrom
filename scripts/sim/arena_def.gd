@@ -63,6 +63,9 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.add_rock(-32.5, -2.0, 1.8, "cote")
 	a.add_rock(-32.6, 5.8, 2.0, "cote")
 	a.add_rock(-32.4, 11.0, 1.6, "cote")
+	a.add_rock(-32.7, -15.5, 1.5, "cote")
+	a.add_rock(-31.9, 2.0, 1.0, "cote")
+	a.add_rock(16.0, 18.7, 1.4, "cote")
 	# Départs dans les coins, le long des quais, sans personne dans l'axe des canons.
 	a.spawns = [Vector2(-w + 5.0, -h + 5.0), Vector2(w - 5.0, h - 5.0), Vector2(w - 5.0, -h + 5.0), Vector2(-w + 5.0, h - 5.0)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
