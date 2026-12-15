@@ -14,7 +14,7 @@ extends Resource
 @export var ship_lateral_grip: float = 5.0
 ## Demi-longueur du segment central de la coque (capsule).
 @export var ship_half_length: float = 1.0
-@export var ship_radius: float = 0.6
+@export var ship_radius: float = 0.68
 @export var ship_hull: float = 100.0
 @export var ship_respawn_delay: float = 3.0
 @export var spawn_invulnerability: float = 2.0

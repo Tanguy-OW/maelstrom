@@ -5,10 +5,12 @@ extends Node3D
 ## Repère local : la proue regarde vers +X, bâbord est vers -Z.
 
 const ARC_DEPTH := 3.2
+const MODEL_SCALE := 0.31
 
 var slot: int = 0
 var _cfg: GameConfig
 var _body: Node3D
+var _ring: MeshInstance3D
 var _arc_left: MeshInstance3D
 var _arc_right: MeshInstance3D
 var _arc_mat_left: StandardMaterial3D
@@ -27,38 +29,30 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	var col := Palette.color(slot)
 	_body = Node3D.new()
 	add_child(_body)
-	# Coque trapue, proue en losange, liston aux couleurs du joueur.
-	_box(_body, Vector3(2.5, 0.7, 1.25), Vector3(-0.15, 0.2, 0), Palette.mat(Palette.WOOD))
-	var bow := _box(_body, Vector3(0.9, 0.68, 0.9), Vector3(1.05, 0.2, 0), Palette.mat(Palette.WOOD))
-	bow.rotation.y = PI * 0.25
-	_box(_body, Vector3(2.55, 0.12, 1.32), Vector3(-0.15, 0.5, 0), Palette.mat(col))
-	_box(_body, Vector3(0.5, 0.5, 1.0), Vector3(-1.15, 0.75, 0), Palette.mat(Palette.WOOD_DARK))
-	# Mât et voile rapiécée.
-	var mast := MeshInstance3D.new()
-	var mast_mesh := CylinderMesh.new()
-	mast_mesh.top_radius = 0.07
-	mast_mesh.bottom_radius = 0.09
-	mast_mesh.height = 2.4
-	mast.mesh = mast_mesh
-	mast.material_override = Palette.mat(Palette.WOOD_DARK)
-	mast.position = Vector3(0.05, 1.6, 0)
-	_body.add_child(mast)
-	_box(_body, Vector3(0.1, 1.35, 1.6), Vector3(0.1, 1.75, 0), Palette.mat(col.lightened(0.15)))
-	_box(_body, Vector3(0.11, 0.35, 0.5), Vector3(0.1, 1.45, 0.4), Palette.mat(col.darkened(0.25)))
-	# Canons : trois de chaque côté, comme les boulets.
-	for side in [-1.0, 1.0]:
-		for i in 3:
-			var c := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.1
-			cm.bottom_radius = 0.12
-			cm.height = 0.4
-			c.mesh = cm
-			c.material_override = Palette.mat(Palette.IRON, 0.5)
-			c.rotation.x = PI * 0.5
-			c.position = Vector3(-0.8 + i * 0.8, 0.45, side * 0.7)
-			_body.add_child(c)
-	_body.add_child(_figurehead(slot))
+	# Navire du pack Kenney, proue tournée vers +X, voiles aux couleurs du joueur.
+	var model := Kenney.instance("ship-medium")
+	model.rotation.y = PI * 0.5
+	model.scale = Vector3.ONE * MODEL_SCALE
+	model.position.y = -0.25
+	Kenney.tint_sails(model, col)
+	_body.add_child(model)
+	# Marque de laiton en haut du mât : la forme du joueur, visible de dessus.
+	var mark := _figurehead(slot)
+	mark.position = Vector3(0.0, 3.35, 0.0)
+	mark.scale = Vector3.ONE * 1.3
+	_body.add_child(mark)
+	# Anneau de couleur sur l'eau : on retrouve son navire d'un coup d'œil.
+	_ring = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.75
+	torus.outer_radius = 1.95
+	torus.rings = 32
+	_ring.mesh = torus
+	_ring.scale = Vector3(1.0, 0.05, 0.62)
+	_ring.position.y = 0.05
+	_ring.material_override = Palette.flat(Color(col, 0.75))
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ring)
 	# Arcs de tir.
 	_arc_mat_left = Palette.flat(Color(col, 0.45))
 	_arc_mat_right = Palette.flat(Color(col, 0.45))
@@ -85,12 +79,14 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_body.visible = _sink_time < 1.8
 		_arc_left.visible = false
 		_arc_right.visible = false
+		_ring.visible = false
 		_wake.emitting = false
 		_smoke.emitting = false
 		return
 	if _sink_time > 0.0:
 		_sink_time = 0.0
 		_body.position.y = 0.0
+	_ring.visible = true
 	# Roulis : on penche vers l'extérieur du virage, plus le recul des canons.
 	var turn := wrapf(s.heading - s.prev_heading, -PI, PI) * 60.0
 	_roll = lerpf(_roll, clampf(turn * 0.1, -0.22, 0.22), 0.12)
@@ -172,7 +168,6 @@ func _figurehead(p_slot: int) -> MeshInstance3D:
 			mi.mesh = m
 			mi.rotation.z = PI * 0.5
 	mi.material_override = Palette.mat(Palette.BRASS, 0.35)
-	mi.position = Vector3(1.75, 0.75, 0)
 	return mi
 
 
@@ -192,7 +187,7 @@ func _make_wake() -> CPUParticles3D:
 	p.amount = 48
 	p.lifetime = 1.4
 	p.local_coords = false
-	p.position = Vector3(-1.4, 0.05, 0)
+	p.position = Vector3(-1.7, 0.05, 0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.35
 	p.direction = Vector3(-1, 0, 0)
@@ -210,8 +205,11 @@ func _make_wake() -> CPUParticles3D:
 	ramp.set_color(0, Color(1, 1, 1, 0.75))
 	ramp.set_color(1, Color(1, 1, 1, 0.0))
 	p.color_ramp = ramp
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(0.45, 0.45)
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.24
+	mesh.height = 0.08
+	mesh.radial_segments = 10
+	mesh.rings = 2
 	var m := Palette.flat(Color.WHITE)
 	m.vertex_color_use_as_albedo = true
 	mesh.material = m

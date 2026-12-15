@@ -17,13 +17,17 @@ Le jeu s'ouvre en grand. Plein écran : **Cmd + F** (ou F11).
 
 ## Ce qu'il faut essayer (10 minutes)
 1. **Dix virages** : larges, serrés, demi-tours. Le navire glisse-t-il un peu, sans être une savonnette ?
-2. **Toucher une bouée** des deux côtés. Deux bordées la font sauter, elle revient 3 secondes plus tard.
+2. **Toucher une caisse flottante** des deux côtés. Deux bordées la font sauter, elle revient 3 secondes plus tard.
 3. **Se percuter à deux** : de face, de côté, doucement puis à fond. Reste-t-on coincé ?
 4. **Couler quelqu'un** : environ cinq bonnes bordées. On réapparaît à son coin, en clignotant (protégé 2 secondes).
-5. **Se coincer dans un angle** ou contre un îlot, puis en sortir.
+5. **Se coincer dans un angle**, contre un îlot ou une épave, puis en sortir.
+6. **Passer dans les chenaux** entre les épaves et les îlots : y a-t-il assez de place pour manœuvrer et se cacher ?
 
 ## La question qui compte
 **En moins d'une minute, sans explication, est-ce qu'on sait piloter, s'aligner et toucher ?**
 Si oui, on passe à 1b (barils, courant, grappin). Si non, dites-moi ce qui bloque : virage trop lent, navire trop rapide, tirs trop durs à placer, éventails pas assez clairs…
 
 Tous les réglages (vitesses, recharge, dégâts) sont dans un seul fichier, je peux les ajuster en une minute.
+
+
+Modèles 3D de travail : « Pirate Kit » de Kenney (www.kenney.nl), domaine public.

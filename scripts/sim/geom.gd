@@ -112,3 +112,33 @@ static func segment_rect_t(a: Vector2, b: Vector2, rect: Rect2) -> float:
 				if t < t1:
 					t1 = t
 	return t0
+
+
+## Déplacement qui sort un cercle (c, r) d'un disque plein (centre, rayon).
+static func circle_out_of_circle(c: Vector2, r: float, center: Vector2, radius: float) -> Vector2:
+	var d := c - center
+	var dist := d.length()
+	var min_d := r + radius
+	if dist >= min_d:
+		return Vector2.ZERO
+	if dist < 1e-6:
+		return Vector2(min_d, 0.0)
+	return d / dist * (min_d - dist)
+
+
+## Premier instant (0 à 1) où le segment [a,b] touche le disque, ou -1.
+static func segment_circle_t(a: Vector2, b: Vector2, center: Vector2, radius: float) -> float:
+	var d := b - a
+	var f := a - center
+	var c := f.dot(f) - radius * radius
+	if c <= 0.0:
+		return 0.0
+	var aa := d.dot(d)
+	if aa < 1e-12:
+		return -1.0
+	var bb := 2.0 * f.dot(d)
+	var disc := bb * bb - 4.0 * aa * c
+	if disc < 0.0:
+		return -1.0
+	var t := (-bb - sqrt(disc)) / (2.0 * aa)
+	return t if t >= 0.0 and t <= 1.0 else -1.0

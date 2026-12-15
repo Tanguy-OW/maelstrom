@@ -36,3 +36,19 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Vérifié : elle se lance sur ce Mac sans Godot.
 - Signature « ad hoc » seulement, sans notarisation Apple : sur le Mac d'un testeur, il faudra faire clic droit > Ouvrir la première fois (ou Réglages Système > Confidentialité > « Ouvrir quand même »). Une notarisation demanderait un compte développeur Apple payant.
 - Réglage ajouté : compression de textures ETC2/ASTC, exigée par Godot pour l'export Mac universel.
+
+## 15 décembre 2026 — habillage et arène type (retour de Tanguy : « graphismes et cartes trop simplistes »)
+
+**Arbitrages de Tanguy** : utiliser un pack gratuit et soigner la mise en scène ; construire une arène type exemplaire avant d'en faire d'autres.
+
+**Fait**
+- **Pack « Pirate Kit » de Kenney** (70 modèles 3D, licence CC0 / domaine public, crédit facultatif) dans `assets/kenney_pirate/`, licence jointe. Modèles de travail, à remplacer par notre direction artistique.
+- **Navires** : modèle `ship-medium` réduit à 3,2 unités ; voiles recolorées à la couleur du joueur (bande blanche de la palette repeinte à la volée) ; marque de laiton en haut du mât (boule, pointe, cube, anneau) pour les daltoniens ; anneau de couleur sur l'eau. Rayon de collision porté à 0,68 pour coller à la coque visible.
+- **Bassin redessiné** : obstacles ronds en plus des rectangles, ce qui permet des côtes irrégulières. Fort et remparts au nord, plage et palmiers au sud, rivages rocheux à l'est et à l'ouest ; deux îlots à tour de guet faits de quatre disques chacun ; deux épaves échouées qui créent des chenaux ; deux récifs près du centre ; quatre avancées rocheuses ; jetée de pierre et ponton de bois. Tout reste symétrique par rapport au centre (testé).
+- **Ce qu'on voit est ce qui bloque** : chaque décor suit exactement son disque ou son rectangle de collision.
+- **Eau** : hauts-fonds clairs et liseré d'écume le long de toutes les côtes, calculés à partir d'une carte des distances au rivage.
+- **Caméra** inclinée à 50° au lieu de 60° : on voit le relief (tours, palmiers, épaves) sans perdre la lecture du bassin. Cibles d'entraînement : caisses flottantes.
+
+**Vérifié** : 27 tests réussis (dont plan de l'arène, symétrie, départs dégagés, tir bloqué par un îlot et touché sans obstacle) ; jeu lancé avec quatre navires automatiques ; version web relancée dans le navigateur (voiles colorées comprises, aucune erreur) ; application Mac reconstruite.
+
+**À surveiller au test** : les navires sont petits à l'écran (arène de 64 × 36 entièrement visible). Si on les juge trop petits, deux leviers : réduire l'arène ou grossir les navires.

@@ -19,6 +19,13 @@ func setup(cfg: GameConfig) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	# Bandeau sombre derrière le titre et l'aide (ils passent au-dessus des remparts).
+	var band := ColorRect.new()
+	band.color = Color(0.05, 0.07, 0.09, 0.55)
+	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	band.custom_minimum_size = Vector2(0, 52)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
 	# Titre et aide
 	var title := _label("BASSIN D'ESSAI  ·  entraînement libre", 22, Color("f4ead2"))
 	title.position = Vector2(24, 14)

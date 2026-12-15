@@ -9,6 +9,7 @@ var cfg: GameConfig
 
 func _init() -> void:
 	cfg = load("res://resources/game_config.tres") as GameConfig
+	_test_arena_layout()
 	_test_speed_is_bounded()
 	_test_cannon_cooldown()
 	_test_hull_never_negative_and_single_sink()
@@ -66,10 +67,10 @@ func _test_speed_is_bounded() -> void:
 	var sim := _new_sim()
 	var s := sim.add_ship(0)
 	# Couloir dégagé (aucune cible, aucun îlot) pour mesurer la propulsion seule.
-	_place(s, Vector2(-25, 3), 0.0)
+	_place(s, Vector2(-28, -15), 0.0)
 	var max_speed := 0.0
 	var reached := -1
-	for i in 240:
+	for i in 90:
 		sim.step({0: _cmd(Vector2.RIGHT)})
 		max_speed = maxf(max_speed, s.vel.length())
 		if reached < 0 and s.vel.length() >= cfg.ship_max_speed * 0.95:
@@ -169,6 +170,9 @@ func _test_fuzz_stays_in_arena() -> void:
 				for rect in sim.arena.islands:
 					if rect.grow(-0.3).has_point(p):
 						inside_rock += 1
+				for rock in sim.arena.rocks:
+					if p.distance_to(Vector2(rock.x, rock.y)) < rock.z - 0.3:
+						inside_rock += 1
 	_check(outside == 0, "aucun navire hors de l'arène (%d)" % outside)
 	_check(inside_rock == 0, "aucun navire enfoncé dans un îlot (%d)" % inside_rock)
 	_check(sim.balls.size() < 60, "nombre de boulets borné (%d)" % sim.balls.size())
@@ -202,12 +206,21 @@ func _test_island_blocks_balls() -> void:
 	var sim := _new_sim()
 	var shooter := sim.add_ship(0)
 	var target := sim.add_ship(1)
-	# Îlot de -16 à -6 en x, de -10 à -4 en y. Tireur au sud, cible au nord.
+	# L'îlot de l'ouest est entre le tireur (au sud) et la cible (au nord), à portée.
 	for i in 300:
-		_place(shooter, Vector2(-11, -1), 0.0)
-		_place(target, Vector2(-11, -12.5), 0.0)
+		_place(shooter, Vector2(-11, 0.5), 0.0)
+		_place(target, Vector2(-11, -11.2), 0.0)
 		sim.step({0: _cmd(Vector2.ZERO, true, false)})
 	_check(target.hull == cfg.ship_hull, "aucun dégât à travers l'îlot (coque %.0f)" % target.hull)
+	# Contrôle : même distance, sans obstacle, la cible est touchée.
+	sim = _new_sim()
+	shooter = sim.add_ship(0)
+	target = sim.add_ship(1)
+	for i in 300:
+		_place(shooter, Vector2(-22, 10.0), 0.0)
+		_place(target, Vector2(-22, -1.7), 0.0)
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+	_check(target.hull < cfg.ship_hull, "à la même distance sans obstacle, la cible est touchée (coque %.0f)" % target.hull)
 
 
 func _test_rams_do_not_stick() -> void:
@@ -282,3 +295,37 @@ func _test_targets_respawn() -> void:
 		back += _events(sim, "target_back")
 	_check(destroyed >= 1, "une cible touchée finit détruite (%d)" % destroyed)
 	_check(back >= 1, "elle revient à sa place (%d)" % back)
+
+
+func _blocked(arena: ArenaDef, p: Vector2, clearance: float) -> bool:
+	for rect in arena.islands:
+		if rect.grow(clearance).has_point(p):
+			return true
+	for rock in arena.rocks:
+		if p.distance_to(Vector2(rock.x, rock.y)) < rock.z + clearance:
+			return true
+	var half := arena.size * 0.5
+	return absf(p.x) > half.x - clearance or absf(p.y) > half.y - clearance
+
+
+func _test_arena_layout() -> void:
+	print("Plan de l'arène")
+	var arena := ArenaDef.bassin_essai(cfg)
+	var bad_spawns := 0
+	for p in arena.spawns:
+		if _blocked(arena, p, 3.0):
+			bad_spawns += 1
+	_check(bad_spawns == 0, "départs dégagés sur 3 unités")
+	var bad_targets := 0
+	for p in arena.target_spots:
+		if _blocked(arena, p, cfg.target_radius + 0.8):
+			bad_targets += 1
+	_check(bad_targets == 0, "caisses posées en eau libre")
+	var sym := true
+	for rock in arena.rocks:
+		var found := false
+		for other in arena.rocks:
+			if Vector2(other.x, other.y).distance_to(Vector2(-rock.x, -rock.y)) < 0.01 and absf(other.z - rock.z) < 0.01:
+				found = true
+		sym = sym and found
+	_check(sym, "obstacles symétriques par rapport au centre")

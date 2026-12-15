@@ -257,6 +257,11 @@ func _move_balls() -> void:
 			if t3 >= 0.0 and t3 < best_t:
 				best_t = t3
 				hit_kind = "rock"
+		for rock in arena.rocks:
+			var t4 := Geom.segment_circle_t(a, e, Vector2(rock.x, rock.y), rock.z + cfg.ball_radius)
+			if t4 >= 0.0 and t4 < best_t:
+				best_t = t4
+				hit_kind = "rock"
 		if best_t <= 1.0:
 			var p := a.lerp(e, best_t)
 			match hit_kind:
@@ -385,6 +390,10 @@ func _collide_ship_world(s: ShipState) -> void:
 		for rect in arena.islands:
 			push += Geom.circle_out_of_rect(q + push, cfg.ship_radius, rect)
 		total += push
+	for rock in arena.rocks:
+		var center := Vector2(rock.x, rock.y)
+		var on_axis := Geom.closest_on_segment(center, s.pos + total - fwd * hl, s.pos + total + fwd * hl)
+		total += Geom.circle_out_of_circle(on_axis, cfg.ship_radius, center, rock.z)
 	if total == Vector2.ZERO:
 		return
 	s.pos += total
@@ -402,6 +411,8 @@ func _collide_floater_world(f: FloaterState) -> void:
 	var push := Geom.circle_into_bounds(f.pos, cfg.target_radius, _bounds)
 	for rect in arena.islands:
 		push += Geom.circle_out_of_rect(f.pos + push, cfg.target_radius, rect)
+	for rock in arena.rocks:
+		push += Geom.circle_out_of_circle(f.pos + push, cfg.target_radius, Vector2(rock.x, rock.y), rock.z)
 	if push == Vector2.ZERO:
 		return
 	f.pos += push

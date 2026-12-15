@@ -5,20 +5,34 @@ extends Node3D
 
 const WATER_SHADER := """
 shader_type spatial;
-uniform vec3 deep : source_color = vec3(0.02, 0.22, 0.33);
-uniform vec3 shallow : source_color = vec3(0.07, 0.45, 0.52);
+uniform vec3 deep : source_color = vec3(0.02, 0.24, 0.36);
+uniform vec3 mid : source_color = vec3(0.05, 0.42, 0.52);
+uniform vec3 shallow : source_color = vec3(0.16, 0.56, 0.58);
+uniform sampler2D shore : filter_linear, repeat_disable;
+uniform vec4 shore_rect;
+uniform float shore_range = 6.0;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	vec2 suv = (wpos.xz - shore_rect.xy) / shore_rect.zw;
+	float d = texture(shore, suv).r * shore_range;
 	float a = sin(wpos.x * 0.33 + TIME * 0.7) * 0.5 + 0.5;
 	float b = sin(wpos.z * 0.47 - TIME * 0.55 + wpos.x * 0.21) * 0.5 + 0.5;
-	float c = sin((wpos.x + wpos.z) * 0.9 + TIME * 1.3) * 0.5 + 0.5;
+	float c = sin((wpos.x - wpos.z) * 0.9 + TIME * 1.3) * 0.5 + 0.5;
 	float n = a * b;
-	vec3 col = mix(deep, shallow, 0.38 + 0.28 * n + 0.06 * c);
-	col += vec3(0.16) * smoothstep(0.9, 1.0, n * (0.8 + 0.2 * c));
+	vec3 col = mix(deep, mid, 0.45 + 0.4 * n + 0.08 * c);
+	// Hauts-fonds clairs le long des côtes.
+	float near_k = 1.0 - smoothstep(0.0, 2.6, d);
+	col = mix(col, shallow, near_k * near_k * 0.55);
+	// Écume : un liseré au ras de la côte et des vaguelettes qui s'en éloignent.
+	float edge = 1.0 - smoothstep(0.02, 0.32, d);
+	float rip = smoothstep(0.7, 1.0, sin(d * 6.0 - TIME * 2.0 + n * 2.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.3, 1.6, d));
+	// Reflets au large.
+	float glint = smoothstep(0.92, 1.0, n * (0.8 + 0.2 * c)) * (1.0 - near_k);
+	col = mix(col, vec3(0.97, 0.98, 1.0), clamp(edge * 0.8 + rip * 0.25 + glint * 0.25, 0.0, 1.0));
 	ALBEDO = col;
-	ROUGHNESS = 0.3;
-	SPECULAR = 0.35;
+	ROUGHNESS = 0.25;
+	SPECULAR = 0.4;
 }
 """
 
@@ -32,6 +46,7 @@ var _floaters: Dictionary = {}
 var _ball_mesh: SphereMesh
 var _ball_mat: StandardMaterial3D
 var _arena_root: Node3D
+const CAMERA_PITCH := 50.0
 
 
 func setup(p_sim: Simulation) -> void:
@@ -154,26 +169,29 @@ func _prune(d: Dictionary, seen: Dictionary) -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("2f4b52")
+	env.background_color = Color("2b3f45")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("cfe6ea")
-	env.ambient_light_energy = 0.3
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color("d8ecf0")
+	env.ambient_light_energy = 0.28
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, -32, 0)
-	sun.light_energy = 0.85
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_energy = 0.72
 	sun.light_color = Color("fff3dc")
 	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.75
+	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.near = 1.0
 	camera.far = 200.0
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0, 60.0 * sin(deg_to_rad(60.0)), 60.0 * cos(deg_to_rad(60.0))), Vector3.ZERO)
+	camera.look_at_from_position(Vector3(0, 60.0 * sin(deg_to_rad(CAMERA_PITCH)), 60.0 * cos(deg_to_rad(CAMERA_PITCH))), Vector3.ZERO)
 	camera.current = true
 
 
@@ -184,133 +202,42 @@ func _fit_camera() -> void:
 		return
 	var aspect := vp.x / vp.y
 	var hud_share := 0.16
-	var depth_on_screen := (sim.arena.size.y + 5.0) * sin(deg_to_rad(60.0)) + 2.0
-	var needed_v := depth_on_screen / (1.0 - hud_share)
+	var top_share := 0.06
+	# Profondeur visible : le bassin, plus les remparts du fort au nord.
+	var depth_on_screen := (sim.arena.size.y + 6.0) * sin(deg_to_rad(CAMERA_PITCH)) + 4.0
+	var needed_v := depth_on_screen / (1.0 - hud_share - top_share)
 	var needed_h := (sim.arena.size.x + 5.0) / aspect
 	camera.size = maxf(needed_v, needed_h)
-	camera.v_offset = -camera.size * hud_share * 0.5
+	camera.v_offset = -camera.size * (hud_share - top_share) * 0.5 - 1.2
 
 
 func _build_arena() -> void:
 	_arena_root = Node3D.new()
 	add_child(_arena_root)
 	var size := sim.arena.size
-	# Eau
 	var water := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = size + Vector2(30, 30)
-	pm.subdivide_width = 1
-	pm.subdivide_depth = 1
+	pm.size = size + Vector2(40, 40)
 	water.mesh = pm
 	var sm := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = WATER_SHADER
 	sm.shader = sh
+	var field := ArenaDressing.shore_field(sim.arena)
+	var area: Rect2 = field[1]
+	sm.set_shader_parameter("shore", field[0])
+	sm.set_shader_parameter("shore_rect", Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
+	sm.set_shader_parameter("shore_range", ArenaDressing.SHORE_RANGE)
 	water.material_override = sm
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arena_root.add_child(water)
-	# Quais tout autour
-	var t := 14.0
-	var hw := size.x * 0.5
-	var hh := size.y * 0.5
-	var quay := Palette.mat(Palette.STONE)
-	var top := Palette.mat(Palette.STONE_TOP)
-	for r in [Rect2(-hw - t, -hh - t, size.x + 2 * t, t), Rect2(-hw - t, hh, size.x + 2 * t, t), Rect2(-hw - t, -hh, t, size.y), Rect2(hw, -hh, t, size.y)]:
-		_block(r, 1.0, quay, top)
-	# Îlots et jetées
-	for i in sim.arena.islands.size():
-		var rect := sim.arena.islands[i]
-		if i < 2:
-			_block(rect, 1.4, Palette.mat(Palette.STONE), Palette.mat(Palette.SAND))
-			_decorate_island(rect)
-		else:
-			_block(rect, 0.9, Palette.mat(Palette.WOOD_DARK), Palette.mat(Palette.WOOD))
-
-
-func _block(r: Rect2, height: float, side_mat: Material, top_mat: Material) -> void:
-	var c := r.get_center()
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(r.size.x, height, r.size.y)
-	body.mesh = bm
-	body.material_override = side_mat
-	body.position = Vector3(c.x, height * 0.5 - 0.3, c.y)
-	_arena_root.add_child(body)
-	var cap := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(r.size.x - 0.3, 0.12, r.size.y - 0.3)
-	cap.mesh = cm
-	cap.material_override = top_mat
-	cap.position = Vector3(c.x, height - 0.24, c.y)
-	_arena_root.add_child(cap)
-
-
-func _decorate_island(r: Rect2) -> void:
-	var c := r.get_center()
-	var crate := Palette.mat(Palette.WOOD)
-	var offsets: Array[Vector2] = [Vector2(-2.5, -1.0), Vector2(-1.7, -1.3), Vector2(2.6, 1.2), Vector2(1.5, 0.6)]
-	for o in offsets:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.8, 0.8, 0.8)
-		mi.mesh = bm
-		mi.material_override = crate
-		mi.position = Vector3(c.x + o.x, 1.5, c.y + o.y)
-		mi.rotation.y = o.x * 0.7
-		_arena_root.add_child(mi)
-	# Une grue tordue, pour le vieux port.
-	var pole := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.15
-	cyl.bottom_radius = 0.2
-	cyl.height = 3.0
-	pole.mesh = cyl
-	pole.material_override = Palette.mat(Color("6d4a2c"))
-	pole.position = Vector3(c.x, 2.6, c.y)
-	pole.rotation.z = 0.12
-	_arena_root.add_child(pole)
-	var arm := MeshInstance3D.new()
-	var am := BoxMesh.new()
-	am.size = Vector3(3.2, 0.2, 0.2)
-	arm.mesh = am
-	arm.material_override = Palette.mat(Color("6d4a2c"))
-	arm.position = Vector3(c.x + 1.2, 4.0, c.y)
-	_arena_root.add_child(arm)
+	ArenaDressing.build(_arena_root, sim.arena)
 
 
 func _make_buoy() -> Node3D:
 	var root := Node3D.new()
-	var base := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.85
-	cm.height = 0.9
-	base.mesh = cm
-	base.material_override = Palette.mat(Color("f2efe6"))
-	base.position.y = 0.3
-	root.add_child(base)
-	var band := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.62
-	bm.bottom_radius = 0.72
-	bm.height = 0.3
-	band.mesh = bm
-	band.material_override = Palette.mat(Color("d9534f"))
-	band.position.y = 0.35
-	root.add_child(band)
-	var mast := MeshInstance3D.new()
-	var mm := CylinderMesh.new()
-	mm.top_radius = 0.05
-	mm.bottom_radius = 0.05
-	mm.height = 1.2
-	mast.mesh = mm
-	mast.material_override = Palette.mat(Palette.IRON)
-	mast.position.y = 1.3
-	root.add_child(mast)
-	var flag := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.5, 0.35, 0.04)
-	flag.mesh = fm
-	flag.material_override = Palette.mat(Color("d9534f"))
-	flag.position = Vector3(0.27, 1.7, 0)
-	root.add_child(flag)
+	var crate := Kenney.instance("crate")
+	crate.scale = Vector3.ONE * 1.35
+	crate.position.y = -0.25
+	root.add_child(crate)
 	return root
