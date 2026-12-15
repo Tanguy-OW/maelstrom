@@ -5,7 +5,7 @@ extends Node3D
 ## Repère local : la proue regarde vers +X, bâbord est vers -Z.
 
 const ARC_DEPTH := 3.2
-const MODEL_SCALE := 0.31
+const MODEL_SCALE := Vector3(0.43, 0.44, 0.37)
 
 var slot: int = 0
 var _cfg: GameConfig
@@ -17,6 +17,8 @@ var _arc_mat_left: StandardMaterial3D
 var _arc_mat_right: StandardMaterial3D
 var _smoke: CPUParticles3D
 var _wake: CPUParticles3D
+var _bow: CPUParticles3D
+var _fire: CPUParticles3D
 var _roll: float = 0.0
 var _kick: float = 0.0
 var _sink_time: float = 0.0
@@ -32,25 +34,25 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	# Navire du pack Kenney, proue tournée vers +X, voiles aux couleurs du joueur.
 	var model := Kenney.instance("ship-medium")
 	model.rotation.y = PI * 0.5
-	model.scale = Vector3.ONE * MODEL_SCALE
+	model.scale = MODEL_SCALE
 	model.position.y = -0.25
 	Kenney.tint_sails(model, col)
 	_body.add_child(model)
 	# Marque de laiton en haut du mât : la forme du joueur, visible de dessus.
 	var mark := _figurehead(slot)
-	mark.position = Vector3(0.0, 3.35, 0.0)
-	mark.scale = Vector3.ONE * 1.3
+	mark.position = Vector3(0.0, 4.6, 0.0)
+	mark.scale = Vector3.ONE * 1.9
 	_body.add_child(mark)
 	# Anneau de couleur sur l'eau : on retrouve son navire d'un coup d'œil.
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 1.75
-	torus.outer_radius = 1.95
+	torus.inner_radius = 2.05
+	torus.outer_radius = 2.4
 	torus.rings = 32
 	_ring.mesh = torus
 	_ring.scale = Vector3(1.0, 0.05, 0.62)
 	_ring.position.y = 0.05
-	_ring.material_override = Palette.flat(Color(col, 0.75))
+	_ring.material_override = Palette.flat(Color(col, 0.85))
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
 	# Arcs de tir.
@@ -62,6 +64,25 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	add_child(_arc_right)
 	_wake = _make_wake()
 	add_child(_wake)
+	_bow = _make_wake()
+	_bow.position = Vector3(1.9, 0.05, 0)
+	_bow.amount = 40
+	_bow.lifetime = 0.8
+	_bow.direction = Vector3(-0.3, 0, 1)
+	_bow.spread = 180.0
+	_bow.initial_velocity_min = 0.8
+	_bow.initial_velocity_max = 1.6
+	add_child(_bow)
+	_fire = _make_smoke()
+	_fire.position = Vector3(0.4, 0.9, 0.2)
+	var fire_ramp := Gradient.new()
+	fire_ramp.set_color(0, Color(1.0, 0.85, 0.3, 0.95))
+	fire_ramp.add_point(0.35, Color(1.0, 0.4, 0.1, 0.85))
+	fire_ramp.set_color(fire_ramp.get_point_count() - 1, Color(0.2, 0.2, 0.2, 0.0))
+	_fire.color_ramp = fire_ramp
+	_fire.lifetime = 0.7
+	_fire.amount = 30
+	_body.add_child(_fire)
 	_smoke = _make_smoke()
 	_body.add_child(_smoke)
 
@@ -75,13 +96,17 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	if not s.alive:
 		_sink_time += delta
 		_body.position.y = -_sink_time * 1.4
-		_body.rotation.x = minf(_sink_time * 0.6, 0.9)
-		_body.visible = _sink_time < 1.8
+		# Le navire pique du nez et se couche avant de disparaître.
+		_body.rotation.z = minf(_sink_time * 0.9, 1.1)
+		_body.rotation.x = minf(_sink_time * 0.5, 0.6)
+		_body.visible = _sink_time < 2.4
 		_arc_left.visible = false
 		_arc_right.visible = false
 		_ring.visible = false
 		_wake.emitting = false
+		_bow.emitting = false
 		_smoke.emitting = false
+		_fire.emitting = false
 		return
 	if _sink_time > 0.0:
 		_sink_time = 0.0
@@ -99,8 +124,10 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_update_arc(_arc_left, _arc_mat_left, 1.0 - s.cd_left / _cfg.cannon_cooldown)
 	_update_arc(_arc_right, _arc_mat_right, 1.0 - s.cd_right / _cfg.cannon_cooldown)
 	var speed := s.vel.length()
-	_wake.emitting = speed > 1.5
-	_smoke.emitting = s.hull < _cfg.ship_hull * 0.5
+	_wake.emitting = speed > 1.0
+	_bow.emitting = speed > 4.0
+	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
+	_fire.emitting = s.hull < _cfg.ship_hull * 0.3
 
 
 ## side = -1 bâbord, 1 tribord : petit coup de roulis quand on tire.
@@ -184,25 +211,25 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> MeshInsta
 
 func _make_wake() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 48
-	p.lifetime = 1.4
+	p.amount = 90
+	p.lifetime = 1.8
 	p.local_coords = false
-	p.position = Vector3(-1.7, 0.05, 0)
+	p.position = Vector3(-2.0, 0.05, 0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.35
+	p.emission_sphere_radius = 0.55
 	p.direction = Vector3(-1, 0, 0)
-	p.spread = 25.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 0.8
+	p.spread = 35.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.2
 	p.gravity = Vector3.ZERO
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
 	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.6))
-	curve.add_point(Vector2(1, 1.6))
+	curve.add_point(Vector2(0, 0.8))
+	curve.add_point(Vector2(1, 2.4))
 	p.scale_amount_curve = curve
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0.75))
+	ramp.set_color(0, Color(1, 1, 1, 0.9))
 	ramp.set_color(1, Color(1, 1, 1, 0.0))
 	p.color_ramp = ramp
 	var mesh := SphereMesh.new()

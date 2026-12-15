@@ -5,34 +5,58 @@ extends Node3D
 
 const WATER_SHADER := """
 shader_type spatial;
-uniform vec3 deep : source_color = vec3(0.02, 0.24, 0.36);
-uniform vec3 mid : source_color = vec3(0.05, 0.42, 0.52);
-uniform vec3 shallow : source_color = vec3(0.16, 0.56, 0.58);
+render_mode specular_schlick_ggx;
+uniform vec3 deep : source_color = vec3(0.07, 0.22, 0.32);
+uniform vec3 mid : source_color = vec3(0.11, 0.34, 0.44);
+uniform vec3 lagoon : source_color = vec3(0.27, 0.53, 0.52);
+uniform vec3 sand_floor : source_color = vec3(0.52, 0.62, 0.52);
 uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec4 shore_rect;
 uniform float shore_range = 6.0;
 varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+// Bruit lu dans une texture précalculée : léger, même sur une petite machine.
+float fbm(vec2 p) { return texture(noise_tex, p * 0.12).r; }
+float noise(vec2 p) { return texture(noise_tex, p * 0.31 + vec2(0.37, 0.71)).r; }
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
-	vec2 suv = (wpos.xz - shore_rect.xy) / shore_rect.zw;
+	vec2 p = wpos.xz;
+	vec2 suv = (p - shore_rect.xy) / shore_rect.zw;
 	float d = texture(shore, suv).r * shore_range;
-	float a = sin(wpos.x * 0.33 + TIME * 0.7) * 0.5 + 0.5;
-	float b = sin(wpos.z * 0.47 - TIME * 0.55 + wpos.x * 0.21) * 0.5 + 0.5;
-	float c = sin((wpos.x - wpos.z) * 0.9 + TIME * 1.3) * 0.5 + 0.5;
-	float n = a * b;
-	vec3 col = mix(deep, mid, 0.45 + 0.4 * n + 0.08 * c);
-	// Hauts-fonds clairs le long des côtes.
-	float near_k = 1.0 - smoothstep(0.0, 2.6, d);
-	col = mix(col, shallow, near_k * near_k * 0.55);
-	// Écume : un liseré au ras de la côte et des vaguelettes qui s'en éloignent.
-	float edge = 1.0 - smoothstep(0.02, 0.32, d);
-	float rip = smoothstep(0.7, 1.0, sin(d * 6.0 - TIME * 2.0 + n * 2.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.3, 1.6, d));
-	// Reflets au large.
-	float glint = smoothstep(0.92, 1.0, n * (0.8 + 0.2 * c)) * (1.0 - near_k);
-	col = mix(col, vec3(0.97, 0.98, 1.0), clamp(edge * 0.8 + rip * 0.25 + glint * 0.25, 0.0, 1.0));
+	// Grandes nappes de couleur qui dérivent lentement.
+	float big = fbm(p * 0.07 + vec2(TIME * 0.015, -TIME * 0.01));
+	vec3 col = mix(deep, mid, smoothstep(0.25, 0.75, big));
+	// Lagon turquoise près des côtes, fond de sable au ras du rivage.
+	float lag = 1.0 - smoothstep(0.0, 3.5, d + (big - 0.5) * 1.5);
+	col = mix(col, lagoon, lag * 0.55);
+	col = mix(col, sand_floor, (1.0 - smoothstep(0.0, 0.9, d)) * 0.4);
+	// Petites vagues stylisées : des crêtes claires qui avancent.
+	vec2 q = p * vec2(0.55, 0.9) + vec2(TIME * 0.35, TIME * 0.12);
+	float w = fbm(q + fbm(p * 0.2 + TIME * 0.05) * 1.2);
+	float crest = smoothstep(0.7, 0.74, w) * (1.0 - smoothstep(0.74, 0.8, w));
+	col = mix(col, vec3(0.62, 0.74, 0.76), crest * 0.15 * (1.0 - lag * 0.8));
+	// Écume irrégulière autour des côtes, qui respire.
+	float foam_n = fbm(p * 0.9 + vec2(TIME * 0.2, TIME * 0.13));
+	float foam_line = 1.0 - smoothstep(0.0, 0.12 + foam_n * 0.3 + 0.06 * sin(TIME * 1.6 + foam_n * 6.0), d);
+	float foam_bits = smoothstep(0.7, 0.76, foam_n) * (1.0 - smoothstep(0.2, 0.8 + foam_n * 0.5, d));
+	float foam = clamp(foam_line + foam_bits * 0.45, 0.0, 1.0);
+	col = mix(col, vec3(0.86, 0.88, 0.85), foam * 0.85);
+	// Reflets du soleil, scintillants.
+	float sp = noise(p * 3.0 + vec2(TIME * 0.9, TIME * 0.4)) * noise(p * 2.3 - vec2(TIME * 0.6, 0.0));
+	col += vec3(1.0, 0.96, 0.85) * smoothstep(0.55, 0.75, sp) * 0.18 * (1.0 - lag);
 	ALBEDO = col;
-	ROUGHNESS = 0.25;
-	SPECULAR = 0.4;
+	ROUGHNESS = 0.35;
+	SPECULAR = 0.3;
+	// Relief des vagues dans la lumière.
+	float e = 0.15;
+	float hx = fbm(q + vec2(e, 0.0)) - w;
+	float hz = fbm(q + vec2(0.0, e)) - w;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-hx * 1.8, 1.0, -hz * 1.8)), 0.0)).xyz);
 }
 """
 
@@ -74,6 +98,21 @@ func reset(p_sim: Simulation) -> void:
 		for k in d.keys():
 			d[k].queue_free()
 		d.clear()
+
+
+var _base_h_offset: float = 0.0
+var _shake_time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	if fx == null or camera == null:
+		return
+	# Secousse de caméra : courte, qui s'éteint vite.
+	_shake_time += delta
+	fx.shake = maxf(0.0, fx.shake - delta * 2.5)
+	var k := fx.shake * fx.shake
+	camera.h_offset = _base_h_offset + sin(_shake_time * 47.0) * k * 0.5
+	camera.rotation.z = sin(_shake_time * 39.0) * k * 0.012
 
 
 func sync(frac: float, delta: float) -> void:
@@ -174,7 +213,10 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color("d8ecf0")
 	env.ambient_light_energy = 0.28
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 0.92
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.78
+	env.adjustment_contrast = 1.04
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -196,19 +238,36 @@ func _build_environment() -> void:
 
 
 ## Cadre toute l'arène, quai compris, en laissant une bande en bas pour les cartouches.
+## Gros plan (captures) : centre la caméra sur un point du bassin.
+var _focus_size: float = 0.0
+var _focus_point: Vector2 = Vector2.ZERO
+
+
+func focus_on(p: Vector2, view_size: float) -> void:
+	_focus_point = p
+	_focus_size = view_size
+	_fit_camera()
+
+
 func _fit_camera() -> void:
+	if _focus_size > 0.0:
+		var target := Vector3(_focus_point.x, 0.0, _focus_point.y)
+		camera.look_at_from_position(target + Vector3(0, 60.0 * sin(deg_to_rad(CAMERA_PITCH)), 60.0 * cos(deg_to_rad(CAMERA_PITCH))), target)
+		camera.size = _focus_size
+		camera.v_offset = 0.0
+		return
 	var vp := get_viewport().get_visible_rect().size
 	if vp.y <= 0.0:
 		return
 	var aspect := vp.x / vp.y
-	var hud_share := 0.16
-	var top_share := 0.06
-	# Profondeur visible : le bassin, plus les remparts du fort au nord.
-	var depth_on_screen := (sim.arena.size.y + 6.0) * sin(deg_to_rad(CAMERA_PITCH)) + 4.0
+	var hud_share := 0.105
+	var top_share := 0.09
+	# On cadre le bassin au plus près : la terre ne sert que de bordure.
+	var depth_on_screen := (sim.arena.size.y + 3.0) * sin(deg_to_rad(CAMERA_PITCH)) + 3.0
 	var needed_v := depth_on_screen / (1.0 - hud_share - top_share)
-	var needed_h := (sim.arena.size.x + 5.0) / aspect
+	var needed_h := (sim.arena.size.x + 2.0) / aspect
 	camera.size = maxf(needed_v, needed_h)
-	camera.v_offset = -camera.size * (hud_share - top_share) * 0.5 - 1.2
+	camera.v_offset = -camera.size * (hud_share - top_share) * 0.5 - 0.6
 
 
 func _build_arena() -> void:
@@ -228,6 +287,18 @@ func _build_arena() -> void:
 	sm.set_shader_parameter("shore", field[0])
 	sm.set_shader_parameter("shore_rect", Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
 	sm.set_shader_parameter("shore_range", ArenaDressing.SHORE_RANGE)
+	var nt := NoiseTexture2D.new()
+	var fnl := FastNoiseLite.new()
+	fnl.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fnl.frequency = 0.012
+	fnl.fractal_octaves = 4
+	nt.noise = fnl
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	nt.generate_mipmaps = true
+	nt.normalize = true
+	sm.set_shader_parameter("noise_tex", nt)
 	water.material_override = sm
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arena_root.add_child(water)

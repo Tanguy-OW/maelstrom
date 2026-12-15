@@ -52,3 +52,15 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 **Vérifié** : 27 tests réussis (dont plan de l'arène, symétrie, départs dégagés, tir bloqué par un îlot et touché sans obstacle) ; jeu lancé avec quatre navires automatiques ; version web relancée dans le navigateur (voiles colorées comprises, aucune erreur) ; application Mac reconstruite.
 
 **À surveiller au test** : les navires sont petits à l'écran (arène de 64 × 36 entièrement visible). Si on les juge trop petits, deux leviers : réduire l'arène ou grossir les navires.
+
+## 15 décembre 2026 — passe « party game » après la revue visuelle de GPT (6/10)
+
+- Eau : bleu profond, lagon discret près des côtes, petites vagues, écume fine et irrégulière ; bruit lu dans une texture précalculée (le bruit calculé à la volée faisait tomber le jeu à quelques images par seconde).
+- Tanguy : « le côté néon est affligeant » → palette désaturée (réglage global de saturation 0,78), lagon et écume ternis, herbe et sable moins vifs. Règle retenue : jamais de couleurs fluo, sauf les couleurs des joueurs.
+- Navires agrandis à l'écran d'environ 25 % (plus trapus), collisions inchangées ; voiles plus franches, symbole de mât plus gros, anneau plus épais.
+- Rectangle cassé : avancées de côte en collision (dunes au sud, bastions à canon au nord, rochers à l'est et à l'ouest), toujours symétriques ; caméra resserrée sur le bassin.
+- Personnalité : statue du Capitaine au bout de la jetée, canard géant à chapeau de pirate sur la plage, taverne, chasse au trésor, navire mis au sec, tours à drapeau pirate, canons sur le quai.
+- Spectacle : éclair, boule de feu, grosse fumée, planches projetées en cloche, tonneaux et caisses qui flottent après un naufrage, navire qui se couche, feu à bord sous 30 % de coque, secousse de caméra.
+- Cartouches redessinés : médaillon couleur + symbole, coque en cinq segments, deux canons qui se remplissent, grappin grisé.
+- Perfs : ~95 images/s sur le Mac de travail ; ~38 images/s dans le panneau navigateur intégré (à mesurer sur une machine modeste).
+- Manque, faute de modèles : portraits de capitaines, squelettes, animaux, voiles déchirées, équipages animés. À traiter avec la vraie direction artistique.

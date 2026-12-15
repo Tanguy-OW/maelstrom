@@ -21,6 +21,9 @@ var _demo: DemoDriver = null
 var _capture_path: String = ""
 var _capture_frames: int = 300
 var _frame_count: int = 0
+## Gros plan pour les captures : x, y du bassin et taille de la vue (0 = vue normale).
+var _focus: Vector3 = Vector3.ZERO
+var _window_size: Vector2i = Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -46,6 +49,12 @@ func _ready() -> void:
 	router.pause_requested.connect(func() -> void: set_paused(not paused))
 	router.device_lost.connect(_on_device_lost)
 	router.device_back.connect(_on_device_back)
+	if _window_size != Vector2i.ZERO:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(_window_size)
+	if _focus.z > 0.0:
+		view.focus_on(Vector2(_focus.x, _focus.y), _focus.z)
+		hud.visible = false
 	if _demo != null:
 		for slot in 4:
 			router.reserve(slot, "demo")
@@ -113,6 +122,12 @@ func _parse_args() -> void:
 			_capture_path = arg.substr(10)
 		elif arg.begins_with("--frames="):
 			_capture_frames = int(arg.substr(9))
+		elif arg.begins_with("--focus="):
+			var parts := arg.substr(8).split(",")
+			_focus = Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
+		elif arg.begins_with("--window="):
+			var wh := arg.substr(9).split("x")
+			_window_size = Vector2i(int(wh[0]), int(wh[1]))
 
 
 func _capture() -> void:

@@ -66,7 +66,8 @@ static func _sail_texture(color: Color) -> Texture2D:
 			# Seulement le blanc-lavande des voiles (gris clair, légèrement bleuté).
 			if c.v > 0.6 and c.s < 0.15:
 				var shade := clampf(c.v / 0.97, 0.0, 1.0)
-				img.set_pixel(x, y, Color(color.r * shade, color.g * shade, color.b * shade, c.a).lerp(Color(1, 1, 1, c.a), 0.12))
+				var vivid := Color.from_hsv(color.h, minf(1.0, color.s * 1.1), minf(1.0, color.v * 1.08))
+				img.set_pixel(x, y, Color(vivid.r * shade, vivid.g * shade, vivid.b * shade, c.a))
 	var tex := ImageTexture.create_from_image(img)
 	_sail_textures[key] = tex
 	return tex

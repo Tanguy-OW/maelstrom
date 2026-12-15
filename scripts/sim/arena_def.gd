@@ -54,6 +54,15 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	# Avancées rocheuses le long des bords.
 	a.add_rock(-20.0, 18.5, 2.2, "falaise")
 	a.add_rock(-32.5, -9.0, 2.4, "falaise")
+	# Côtes irrégulières : des avancées le long des bords cassent le rectangle.
+	# Au sud ce sont des dunes, au nord (leur reflet) des bastions du fort,
+	# à l'ouest et à l'est des rochers.
+	a.add_rock(-10.0, 18.6, 2.0, "cote")
+	a.add_rock(8.0, 18.4, 1.8, "cote")
+	a.add_rock(22.0, 18.6, 2.2, "cote")
+	a.add_rock(-32.5, -2.0, 1.8, "cote")
+	a.add_rock(-32.6, 5.8, 2.0, "cote")
+	a.add_rock(-32.4, 11.0, 1.6, "cote")
 	# Départs dans les coins, le long des quais, sans personne dans l'axe des canons.
 	a.spawns = [Vector2(-w + 5.0, -h + 5.0), Vector2(w - 5.0, h - 5.0), Vector2(w - 5.0, -h + 5.0), Vector2(-w + 5.0, h - 5.0)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]

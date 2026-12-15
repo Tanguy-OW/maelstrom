@@ -6,6 +6,8 @@ extends Node3D
 var _sphere: SphereMesh
 var _ring: TorusMesh
 var _column: CylinderMesh
+## Secousse demandée à la caméra (lue par WorldView).
+var shake: float = 0.0
 
 
 func _ready() -> void:
@@ -30,12 +32,17 @@ func splash(p: Vector2, size: float = 1.0) -> void:
 
 
 func hit(p: Vector2) -> void:
-	var at := Vector3(p.x, 0.7, p.y)
-	_puff(_sphere, at, Color(1.0, 0.72, 0.25, 0.95), 0.3, 1.6, 0.25, 0.3)
-	_puff(_sphere, at, Color(0.35, 0.3, 0.28, 0.7), 0.5, 2.2, 0.7, 1.2)
-	for i in 4:
-		var dir := Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized()
-		_debris(at, dir)
+	var at := Vector3(p.x, 0.8, p.y)
+	# Éclair blanc, boule de feu, puis gros nuages de fumée cartoon.
+	_puff(_sphere, at, Color(1.0, 1.0, 0.9, 1.0), 0.4, 1.4, 0.08, 0.0)
+	_puff(_sphere, at, Color(1.0, 0.78, 0.2, 0.95), 0.5, 2.4, 0.3, 0.5)
+	_puff(_sphere, at + Vector3(0.3, 0.2, 0.2), Color(1.0, 0.45, 0.12, 0.9), 0.4, 1.9, 0.35, 0.7)
+	for i in 3:
+		var off := Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.6, 0.6))
+		_puff(_sphere, at + off, Color(0.32, 0.3, 0.3, 0.75), 0.5, randf_range(2.0, 2.8), randf_range(0.8, 1.1), 1.6)
+	for i in 7:
+		_debris(at, Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized())
+	shake = maxf(shake, 0.25)
 
 
 func impact(p: Vector2) -> void:
@@ -52,9 +59,20 @@ func muzzle(p: Vector2, dir: Vector2) -> void:
 
 
 func sink(p: Vector2) -> void:
-	splash(p, 2.0)
-	_puff(_sphere, Vector3(p.x, 0.5, p.y), Color(1.0, 0.6, 0.2, 0.9), 0.5, 3.0, 0.35, 0.5)
-	_puff(_sphere, Vector3(p.x, 1.0, p.y), Color(0.3, 0.28, 0.27, 0.8), 1.0, 3.5, 1.2, 2.0)
+	var at := Vector3(p.x, 0.6, p.y)
+	splash(p, 2.6)
+	_puff(_sphere, at, Color(1.0, 1.0, 0.9, 1.0), 0.8, 3.0, 0.1, 0.0)
+	_puff(_sphere, at, Color(1.0, 0.7, 0.18, 0.95), 1.0, 4.6, 0.45, 1.0)
+	_puff(_sphere, at + Vector3(0.6, 0.3, -0.4), Color(1.0, 0.4, 0.1, 0.9), 0.8, 3.6, 0.5, 1.2)
+	for i in 6:
+		var off := Vector3(randf_range(-1.5, 1.5), 0.5, randf_range(-1.5, 1.5))
+		_puff(_sphere, at + off, Color(0.28, 0.26, 0.26, 0.8), 0.8, randf_range(3.0, 4.2), randf_range(1.3, 1.8), 3.0)
+	for i in 16:
+		_debris(at, Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized(), 2.2)
+	# Tonneaux et caisses projetés, qui flottent un moment sur l'épave.
+	for i in 4:
+		_flotsam(p, "barrel" if i % 2 == 0 else "crate")
+	shake = maxf(shake, 0.8)
 
 
 func pop(p: Vector2, c: Color) -> void:
@@ -78,16 +96,48 @@ func _puff(mesh: Mesh, at: Vector3, c: Color, from: float, to: float, dur: float
 	tw.chain().tween_callback(mi.queue_free)
 
 
-func _debris(at: Vector3, dir: Vector3) -> void:
+## Planche projetée en cloche, qui retombe dans l'eau avec un petit plouf.
+func _debris(at: Vector3, dir: Vector3, power: float = 1.0) -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.18, 0.08, 0.3)
+	bm.size = Vector3(0.16, 0.08, randf_range(0.35, 0.7))
 	mi.mesh = bm
-	mi.material_override = Palette.mat(Palette.WOOD)
+	mi.material_override = Palette.mat(Palette.WOOD if randf() < 0.7 else Palette.WOOD_DARK)
 	add_child(mi)
 	mi.position = at
-	var dur := 0.6
+	var dur := randf_range(0.6, 0.9) * sqrt(power)
+	var dist := randf_range(1.2, 2.6) * power
+	var peak := randf_range(1.2, 2.2) * power
+	var target := at + dir * dist
+	target.y = 0.0
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(mi, "position", at + dir * 1.6 + Vector3(0, -0.6, 0), dur).set_ease(Tween.EASE_OUT)
-	tw.tween_property(mi, "rotation", Vector3(randf() * 6.0, randf() * 6.0, 0), dur)
-	tw.chain().tween_callback(mi.queue_free)
+	tw.tween_method(func(t: float) -> void:
+		var flat := at.lerp(target, t)
+		flat.y = lerpf(at.y, 0.0, t) + peak * 4.0 * t * (1.0 - t)
+		mi.position = flat, 0.0, 1.0, dur)
+	tw.tween_property(mi, "rotation", Vector3(randf() * 9.0, randf() * 9.0, randf() * 9.0), dur)
+	tw.chain().tween_callback(func() -> void:
+		var pos2 := Vector2(mi.position.x, mi.position.z)
+		mi.queue_free()
+		_puff(_ring, Vector3(pos2.x, 0.06, pos2.y), Color(1, 1, 1, 0.8), 0.2, 0.9, 0.4, 0.0))
+
+
+## Tonneau ou caisse projeté qui flotte quelques secondes puis coule.
+func _flotsam(p: Vector2, model: String) -> void:
+	var node := Kenney.instance(model)
+	node.scale = Vector3.ONE * 0.55
+	add_child(node)
+	var dir := Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized()
+	var start := Vector3(p.x, 0.8, p.y)
+	var end := Vector3(p.x + dir.x * randf_range(1.5, 3.0), -0.15, p.y + dir.y * randf_range(1.5, 3.0))
+	node.position = start
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var q := start.lerp(end, t)
+		q.y = lerpf(start.y, end.y, t) + 2.5 * 4.0 * t * (1.0 - t)
+		node.position = q
+		node.rotation = Vector3(t * 5.0, t * 3.0, 0), 0.0, 1.0, 0.8)
+	tw.tween_property(node, "rotation", Vector3(0.3, randf() * TAU, 0.2), 0.4)
+	tw.tween_interval(randf_range(2.5, 4.0))
+	tw.tween_property(node, "position:y", -1.2, 1.2).set_ease(Tween.EASE_IN)
+	tw.tween_callback(node.queue_free)
