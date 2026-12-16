@@ -6,6 +6,7 @@ extends Node
 ##   --demo            quatre navires pilotés automatiquement
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
+##   --clip=N          au lieu d'une image : N images successives (FICHIER-0001.png…), pour une vidéo
 
 const CONFIG_PATH := "res://resources/game_config.tres"
 const SEED := 20261215
@@ -20,6 +21,8 @@ var paused: bool = false
 var _demo: DemoDriver = null
 var _capture_path: String = ""
 var _capture_frames: int = 300
+var _clip: int = 0
+var _clip_done: int = 0
 var _frame_count: int = 0
 ## Gros plan pour les captures : x, y du bassin et taille de la vue (0 = vue normale).
 var _focus: Vector3 = Vector3.ZERO
@@ -79,7 +82,10 @@ func _process(delta: float) -> void:
 	hud.refresh(sim, router.slot_device)
 	if _capture_path != "":
 		_frame_count += 1
-		if _frame_count == _capture_frames:
+		if _clip > 0:
+			if _frame_count >= _capture_frames:
+				_capture_clip_frame()
+		elif _frame_count == _capture_frames:
 			_capture()
 
 
@@ -125,6 +131,8 @@ func _parse_args() -> void:
 			_demo = DemoDriver.new()
 		elif arg.begins_with("--capture="):
 			_capture_path = arg.substr(10)
+		elif arg.begins_with("--clip="):
+			_clip = int(arg.substr(7))
 		elif arg.begins_with("--frames="):
 			_capture_frames = int(arg.substr(9))
 		elif arg.begins_with("--focus="):
@@ -133,6 +141,16 @@ func _parse_args() -> void:
 		elif arg.begins_with("--window="):
 			var wh := arg.substr(9).split("x")
 			_window_size = Vector2i(int(wh[0]), int(wh[1]))
+
+
+func _capture_clip_frame() -> void:
+	var img := get_viewport().get_texture().get_image()
+	img.resize(1280, int(1280.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
+	_clip_done += 1
+	img.save_png(_capture_path.get_basename() + "-%04d.png" % _clip_done)
+	if _clip_done >= _clip:
+		print("Clip enregistré : ", _clip_done, " images (", Engine.get_frames_per_second(), " images/s)")
+		get_tree().quit()
 
 
 func _capture() -> void:

@@ -102,3 +102,10 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Palmiers faits maison : tronc courbe en anneaux, sept palmes pliées en V, noix de coco ; la couronne se balance doucement.
 - Les plantes turquoise (Kenney) sont remplacées par des buissons ronds dans les verts de la fiche ; buissons épars sur l'herbe des côtés.
 - Herbe un peu assombrie. 27 tests passent, ~100-110 images/s.
+
+## Le bateau qui parle : voile, gîte, fanion (16 déc.)
+- Règle retenue avec Tanguy : n'animer que ce qui renseigne le joueur. Pas d'équipage animé (illisible vu de haut, brouille la silhouette).
+- Voile : presque plate et frémissante à l'arrêt, elle se bombe avec la vitesse ; les vergues s'orientent un peu dans les virages.
+- Gîte plus marquée dans les virages, d'autant plus qu'on va vite ; la proue se lève à l'accélération et plonge au freinage.
+- Fanion de tête de mât : pend à l'arrêt, flotte vers l'arrière et claque plus vite en pleine course, s'écarte dans les virages.
+- Outil : `--clip=N` enregistre N images successives (avec `--fixed-fps 30`) pour monter une courte vidéo.

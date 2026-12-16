@@ -8,4 +8,4 @@ OUT="${1:-captures/demo.png}"; FRAMES="${2:-420}"; shift 2 2>/dev/null; EXTRA=("
 PID=$!
 for i in $(seq 1 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
 kill $PID 2>/dev/null
-grep -E "ERROR|SCRIPT ERROR|Capture" /tmp/maelstrom-capture.log
+grep -E "ERROR|SCRIPT ERROR|Capture|Clip" /tmp/maelstrom-capture.log

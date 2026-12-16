@@ -18,6 +18,11 @@ var _smoke: CPUParticles3D
 var _wake: CPUParticles3D
 var _bow: CPUParticles3D
 var _fire: CPUParticles3D
+var _sail: Node3D
+var _pennant: Node3D
+var _fill: float = 0.0
+var _pitch: float = 0.0
+var _prev_speed: float = 0.0
 var _roll: float = 0.0
 var _kick: float = 0.0
 var _sink_time: float = 0.0
@@ -33,6 +38,8 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	# Navire-jouet du joueur (voir la planche de style), avec son capitaine à la barre.
 	var model := ToyModels.ship(slot)
 	_body.add_child(model)
+	_sail = model.get_node_or_null("Sail")
+	_pennant = model.get_node_or_null("Pennant")
 	var cap := ToyModels.captain(slot)
 	cap.position = Vector3(-1.05, 0.84, 0)
 	cap.scale = Vector3.ONE * 1.15
@@ -111,22 +118,45 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_sink_time = 0.0
 		_body.position.y = 0.0
 	_ring.visible = true
-	# Roulis : on penche vers l'extérieur du virage, plus le recul des canons.
+	var speed := s.vel.length()
+	var k := clampf(speed / _cfg.ship_max_speed, 0.0, 1.0)
+	# Gîte : on penche vers l'extérieur du virage, d'autant plus qu'on va vite ;
+	# plus le recul des canons.
 	var turn := wrapf(s.heading - s.prev_heading, -PI, PI) * 60.0
-	_roll = lerpf(_roll, clampf(turn * 0.1, -0.22, 0.22), 0.12)
+	_roll = lerpf(_roll, clampf(turn * 0.14 * (0.35 + 0.65 * k), -0.28, 0.28), 0.1)
 	_kick = lerpf(_kick, 0.0, 0.12)
+	# Tangage : la proue se lève quand on accélère, plonge quand on freine.
+	var accel := (speed - _prev_speed) / maxf(delta, 0.001)
+	_prev_speed = speed
+	_pitch = lerpf(_pitch, clampf(accel * 0.012, -0.09, 0.09), 0.08)
 	_body.rotation.x = _roll + _kick + sin(_time * 1.7 + slot) * 0.035
-	_body.rotation.z = sin(_time * 1.3 + slot * 2.0) * 0.025
+	_body.rotation.z = _pitch + sin(_time * 1.3 + slot * 2.0) * 0.025
 	_body.position.y = sin(_time * 2.1 + slot) * 0.04
+	_animate_rigging(k, turn)
 	# Clignote pendant la protection de départ.
 	_body.visible = s.invuln <= 0.0 or fmod(_time, 0.2) < 0.13
 	_update_arc(_arc_left, _arc_mat_left, 1.0 - s.cd_left / _cfg.cannon_cooldown)
 	_update_arc(_arc_right, _arc_mat_right, 1.0 - s.cd_right / _cfg.cannon_cooldown)
-	var speed := s.vel.length()
 	_wake.emitting = speed > 1.0
 	_bow.emitting = speed > 4.0
 	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
 	_fire.emitting = s.hull < _cfg.ship_hull * 0.3
+
+
+## Voile gonflée selon la vitesse, fanion qui flotte vers l'arrière (ou pend à l'arrêt).
+func _animate_rigging(k: float, turn: float) -> void:
+	_fill = lerpf(_fill, k, 0.06)
+	if _sail:
+		# À l'arrêt la toile est presque plate et frissonne ; lancée, elle se bombe.
+		var flap := sin(_time * 7.0 + slot) * 0.08 * (1.0 - _fill)
+		_sail.scale.x = 0.2 + _fill * 1.1 + flap
+		# Les vergues s'orientent un peu dans le virage.
+		_sail.rotation.y = lerpf(_sail.rotation.y, clampf(-turn * 0.06, -0.3, 0.3), 0.08)
+	if _pennant:
+		var wave := sin(_time * (4.0 + 8.0 * _fill) + slot * 1.7)
+		_pennant.rotation.z = (1.0 - _fill) * 1.15 + wave * 0.05
+		_pennant.rotation.y = wave * (0.12 + 0.22 * _fill) + clampf(turn * 0.12, -0.5, 0.5)
+		_pennant.rotation.x = sin(_time * 5.3 + slot) * 0.15 * _fill
 
 
 ## side = -1 bâbord, 1 tribord : petit coup de roulis quand on tire.

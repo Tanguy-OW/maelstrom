@@ -299,6 +299,7 @@ static func ship(slot: int) -> Node3D:
 	D.add(root, D.bevel_box(Vector3(0.11, 0.11, sw + 0.3), 0.03), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top, 0))
 	D.add(root, D.bevel_box(Vector3(0.09, 0.09, sw * 0.92), 0.025), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top - sh, 0))
 	var sail := MeshInstance3D.new()
+	sail.name = "Sail"
 	sail.mesh = sail_mesh(sw, sh, 0.55)
 	sail.material_override = ToyShader.paint(Color.WHITE, sail_texture(slot), false, 0.0, false, true)
 	sail.position = Vector3(mx + 0.12, yard_top - sh, 0)
@@ -324,9 +325,14 @@ static func ship(slot: int) -> Node3D:
 	# Figure de proue dorée.
 	D.add(root, D.bevel_box(Vector3(0.22, 0.3, 0.2), 0.05), paint(DioramaModels.GOLD, false), Vector3(BOW - 0.05, 0.86, 0))
 	# Fanion : longue flamme à la couleur du joueur en tête de mât.
+	# Le pivot est en tête de mât : ShipView le fait flotter selon la vitesse.
+	var pennant := Node3D.new()
+	pennant.name = "Pennant"
+	pennant.position = Vector3(mx, 0.35 + mh + 0.05, 0)
+	root.add_child(pennant)
 	var pm := PrismMesh.new()
 	pm.size = Vector3(0.45, 1.6, 0.03)
-	part(root, pm, Vector3(mx - 0.8, 0.35 + mh + 0.05, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
+	part(pennant, pm, Vector3(-0.8, 0, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	return root
 
 
