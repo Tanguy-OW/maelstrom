@@ -116,3 +116,7 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - La voile se troue (carreaux de toile retirés), puis s'effiloche en bas et pend de travers aux deux derniers paliers.
 - Le navire s'enfonce et donne de la bande à mesure qu'il s'abîme ; fumée sous 60 %, feu sous 30 % (déjà là).
 - Planche de contrôle : `tests/damage_board.gd` (cinq navires de neuf à presque coulé).
+
+## Zones de tir retirées (16 déc.)
+- Décision de Tanguy : plus de bandes colorées de part et d'autre du navire. Le rechargement reste rapide (1,5 s) sans être matérialisé sur l'eau.
+- Les petites icônes de canons des cartes joueurs (en bas) montrent encore l'état de chaque flanc.

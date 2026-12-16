@@ -1,19 +1,13 @@
 class_name ShipView
 extends Node3D
 ## Le navire à l'écran : formes simples, couleur du joueur, figure de proue,
-## arcs de tir sur l'eau. Il lit un ShipState et ne décide de rien.
+## anneau de couleur sur l'eau. Il lit un ShipState et ne décide de rien.
 ## Repère local : la proue regarde vers +X, bâbord est vers -Z.
-
-const ARC_DEPTH := 3.2
 
 var slot: int = 0
 var _cfg: GameConfig
 var _body: Node3D
 var _ring: MeshInstance3D
-var _arc_left: MeshInstance3D
-var _arc_right: MeshInstance3D
-var _arc_mat_left: StandardMaterial3D
-var _arc_mat_right: StandardMaterial3D
 var _smoke: CPUParticles3D
 var _wake: CPUParticles3D
 var _bow: CPUParticles3D
@@ -65,13 +59,6 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	_ring.material_override = Palette.flat(Color(col, 0.85))
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
-	# Arcs de tir.
-	_arc_mat_left = Palette.flat(Color(col, 0.45))
-	_arc_mat_right = Palette.flat(Color(col, 0.45))
-	_arc_left = _arc(-1.0, _arc_mat_left)
-	_arc_right = _arc(1.0, _arc_mat_right)
-	add_child(_arc_left)
-	add_child(_arc_right)
 	_wake = _make_wake()
 	add_child(_wake)
 	_bow = _make_wake()
@@ -110,8 +97,6 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_body.rotation.z = minf(_sink_time * 0.9, 1.1)
 		_body.rotation.x = minf(_sink_time * 0.5, 0.6)
 		_body.visible = _sink_time < 2.4
-		_arc_left.visible = false
-		_arc_right.visible = false
 		_ring.visible = false
 		_wake.emitting = false
 		_bow.emitting = false
@@ -144,8 +129,6 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_animate_rigging(k, turn)
 	# Clignote pendant la protection de départ.
 	_body.visible = s.invuln <= 0.0 or fmod(_time, 0.2) < 0.13
-	_update_arc(_arc_left, _arc_mat_left, 1.0 - s.cd_left / _cfg.cannon_cooldown)
-	_update_arc(_arc_right, _arc_mat_right, 1.0 - s.cd_right / _cfg.cannon_cooldown)
 	_wake.emitting = speed > 1.0
 	_bow.emitting = speed > 4.0
 	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
@@ -197,37 +180,6 @@ func kick(side: int) -> void:
 	_kick = 0.12 * float(side)
 
 
-func _update_arc(arc: MeshInstance3D, m: StandardMaterial3D, progress: float) -> void:
-	arc.visible = true
-	progress = clampf(progress, 0.0, 1.0)
-	var ready := progress >= 1.0
-	arc.scale = Vector3(1.0, 1.0, maxf(0.08, progress))
-	var c := Palette.color(slot)
-	if ready:
-		m.albedo_color = Color(c.lightened(0.2), 0.42 + 0.1 * sin(_time * 5.0))
-	else:
-		m.albedo_color = Color(c, 0.16)
-
-
-func _arc(side: float, m: StandardMaterial3D) -> MeshInstance3D:
-	# Trapèze posé sur l'eau, de la coque vers le large. scale.z = progression de la recharge.
-	var mi := MeshInstance3D.new()
-	mi.mesh = _scaled_arc(side, 1.25, 1.55)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = Vector3(0, 0.06, side * (_cfg.ship_radius + 0.25))
-	return mi
-
-
-func _scaled_arc(side: float, near: float, far: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z1 := side * ARC_DEPTH
-	var verts: Array[Vector3] = [Vector3(-near, 0, 0), Vector3(near, 0, 0), Vector3(far, 0, z1), Vector3(-near, 0, 0), Vector3(far, 0, z1), Vector3(-far, 0, z1)]
-	for v in verts:
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
-	return st.commit()
 
 
 func _figurehead(p_slot: int) -> MeshInstance3D:
