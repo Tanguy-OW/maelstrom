@@ -91,3 +91,8 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Soleil #FFF2D6 haut et à 45°, lumière du ciel bleutée (ombres bleu-violet).
 - Palette de la fiche : eau #0B5D7A → #1CA3A8, écume #F4FAFC, sable chaud, pierre chaude au lieu du blanc, bois #7A4B2A, végétation #4A8C3F ; fer et laiton métalliques.
 - Écarté : arène « archipel organique » (le bassin du port est un choix de la bible), canons « 2 par flanc » (la bordée tire 3 boulets).
+
+## 16 déc. — Objets de la fiche, faits maison
+- Navire joueur trapu : un grand mât à hune, voile bombée rayée crème et couleur du joueur, voile d'étai, canons surdimensionnés, château arrière, lanterne et figure de proue dorées.
+- Tours, rochers, ponton, caisses flottantes, épave enserrée par trois tentacules qui se balancent, remparts et porte du fort : tout en formes chanfreinées à facettes (scripts/view/diorama_models.gd). Le fort Kenney qui jurait a disparu.
+- Fiche : docs/direction-artistique/fiche-objets.md.

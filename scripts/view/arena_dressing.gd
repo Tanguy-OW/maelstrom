@@ -45,33 +45,28 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	var depth := 40.0
 	# Nord : quai pavé du fort, remparts variés, tours à drapeau pirate.
 	_slab(root, Rect2(-hw - depth, -hh - depth, arena.size.x + 2 * depth, depth), 0.9, PAVING_SIDE, PAVING)
-	var x := -hw - 6.0
-	var i := 0
-	while x <= hw + 6.0:
-		var model := "castle-wall"
-		if absf(x) < 1.5:
-			model = "castle-gate"
-		elif i % 4 == 2:
-			model = "castle-window"
-		Kenney.place(root, model, Vector2(x, -hh - 4.2), 0.7, 0.0, 0.85)
-		x += 2.8 if model == "castle-gate" else 1.4
-		i += 1
+	# Remparts faits maison, en deux tronçons de part et d'autre de la porte.
+	var wall_len := hw + 6.0 - 2.4
+	_put(root, DioramaModels.rampart(wall_len, 2.6, 9), Vector2(-2.4 - wall_len * 0.5, -hh - 4.4), 0.0, 0.85)
+	_put(root, DioramaModels.rampart(wall_len, 2.6, 21), Vector2(2.4 + wall_len * 0.5, -hh - 4.4), 0.0, 0.85)
+	_put(root, DioramaModels.gate(), Vector2(0, -hh - 4.6), 0.0, 0.85)
 	for tx in [-hw + 2.0, -hw * 0.5, hw * 0.5, hw - 2.0]:
 		var big := absf(tx) < hw * 0.6
-		Kenney.place(root, "tower-complete-large" if big else "tower-complete-small", Vector2(tx, -hh - 4.4), 0.6, 0.0, 0.85)
-		Kenney.place(root, "flag-pirate-high", Vector2(tx + 0.6, -hh - 4.4), 0.8, 0.0, 0.85 + (6.0 if big else 4.0))
-	# Canons du quai tournés vers le bassin, munitions, caisses.
+		var t := _put(root, DioramaModels.tower(1.25 if big else 1.0), Vector2(tx, -hh - 4.6), rng.randf() * TAU, 0.85)
+		t.scale = Vector3.ONE * (0.95 if big else 0.8)
+		Kenney.place(root, "flag-pirate-high", Vector2(tx + 0.6, -hh - 4.6), 0.8, 0.0, 0.85 + (4.6 if big else 3.0))
+	# Canons du quai tournés vers le bassin, munitions, tonneaux.
 	for cx in [-24.0, -12.0, 12.0, 24.0]:
-		Kenney.place(root, "cannon-mobile", Vector2(cx, -hh - 1.2), 0.6, PI, 0.9)
+		_put(root, DioramaModels.cannon(1.15), Vector2(cx, -hh - 1.3), -PI * 0.5, 0.9)
 		Kenney.place(root, "cannon-ball", Vector2(cx + 1.2, -hh - 1.6), 0.5, 0.0, 0.9)
 		Kenney.place(root, "cannon-ball", Vector2(cx + 1.5, -hh - 1.3), 0.5, 0.0, 0.9)
 	for p in [Vector2(-28, -hh - 1.4), Vector2(-27.2, -hh - 1.8), Vector2(5, -hh - 1.4), Vector2(18, -hh - 1.5)]:
-		Kenney.place(root, "barrel", p, 0.6, rng.randf() * TAU, 0.9)
+		_put(root, DioramaModels.barrel(1.1), p, rng.randf() * TAU, 0.9)
 	for p in [Vector2(-7, -hh - 1.5), Vector2(-6.2, -hh - 1.3), Vector2(29, -hh - 1.5)]:
 		Kenney.place(root, "crate-bottles" if rng.randf() < 0.5 else "crate", p, 0.75, rng.randf() * TAU, 0.9)
 
 	# Sud : plage de sable, taverne, navire mis au sec, chasse au trésor, canard géant.
-	x = -hw - 6.0
+	var x := -hw - 6.0
 	while x <= hw + 6.0:
 		if absf(x) > 5.0:
 			_on(root, _palm(rng), Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.75, 0.95), rng.randf() * TAU)
@@ -131,21 +126,16 @@ static func _build_rect(root: Node3D, r: Rect2, kind: String) -> void:
 	match kind:
 		"ponton_bois":
 			# Ponton sur pilotis : des plates-formes de 2 × 2 qui couvrent le rectangle.
-			var tile := 2.0
-			var nx := int(round(r.size.x / tile))
-			var ny := int(round(r.size.y / tile))
-			for ix in nx:
-				for iy in ny:
-					var p := r.position + Vector2((ix + 0.5) * tile, (iy + 0.5) * tile)
-					Kenney.place(root, "structure-platform-dock", p, tile / 2.5, 0.0, -0.35)
-			Kenney.place(root, "barrel", Vector2(c.x - 1.0, r.position.y + 1.0), 0.5, 0.2, 0.95)
-			Kenney.place(root, "crate", Vector2(c.x + 0.9, r.position.y + 1.4), 0.6, 0.6, 0.95)
+			# Les planches courent en travers du ponton (dans sa longueur la plus courte).
+			var long_y := r.size.y >= r.size.x
+			var sz := Vector2(r.size.y, r.size.x) if long_y else r.size
+			_put(root, DioramaModels.dock(sz, 3), c, PI * 0.5 if long_y else 0.0, 0.0)
 		_:
 			# Jetée du fort, avec au bout la statue du Capitaine (bien trop fier de lui).
 			_slab(root, r, 0.9, PAVING_SIDE, PAVING)
 			var tip := Vector2(c.x, r.end.y - 1.7 if r.position.y < 0 else r.position.y + 1.7)
 			_captain_statue(root, tip, 0.95)
-			Kenney.place(root, "barrel", Vector2(c.x - 1.1, c.y - 1.2), 0.45, 0.5, 0.9)
+			_put(root, DioramaModels.barrel(0.9), Vector2(c.x - 1.1, c.y - 1.2), 0.5, 0.9)
 
 
 static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumberGenerator) -> void:
@@ -159,17 +149,18 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			for k in 3:
 				_on(root, "grass-plant", p + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r)) * 0.45, 0.9, rng.randf() * TAU, 0.0)
 			if kind == "ilot_tour":
-				_on(root, "tower-complete-small", p, 0.55, rng.randf() * TAU, 0.0)
+				var t := _put(root, DioramaModels.tower(), p, rng.randf() * TAU, ArenaTerrain.height(arena, p) - 0.1)
+				t.scale = Vector3.ONE * 0.8
 				_on(root, "flag-pirate-high", p + Vector2(1.3, 0.6), 0.6, 0.0, 0.0)
 			elif r > 2.5:
 				_on(root, _palm(rng), p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.8, rng.randf() * TAU, 0.0)
 				_on(root, "q:Prop_Chest_Closed", p + Vector2(0.9, 0.9), 0.45, rng.randf() * TAU, 0.0)
 			else:
-				_on(root, "rocks-sand-c", p, r * 0.32, rng.randf() * TAU, 0.0)
+				_put(root, DioramaModels.rock_cluster(r * 0.62, 100 + i, true), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
 		"recif":
-			_on(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, -0.15)
+			_put(root, DioramaModels.rock_cluster(r * 0.95, 200 + i), p, rng.randf() * TAU, 0.0)
 		"falaise":
-			_on(root, "rocks-sand-b", p, (2.0 * r) / 4.4, rng.randf() * TAU, -0.2)
+			_put(root, DioramaModels.rock_cluster(r * 0.95, 300 + i, true), p, rng.randf() * TAU, 0.0)
 		"cote":
 			if absf(p.x) >= hw - 0.1:
 				# Est et ouest : avancée rocheuse de la falaise.
@@ -180,7 +171,7 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			else:
 				# Nord : bastion du fort, avec son canon.
 				_mound(root, p, r, PAVING_SIDE, 0.9, PAVING)
-				Kenney.place(root, "cannon-mobile", p, 0.65, PI, 0.9)
+				_put(root, DioramaModels.cannon(1.2), p, -PI * 0.5, 0.9)
 				Kenney.place(root, "flag-pirate", p + Vector2(0.9, -0.6), 0.6, 0.0, 0.9)
 		"epave":
 			# L'épave couvre ce disque et sa poupe (le disque « epave_poupe » le plus proche).
@@ -194,13 +185,19 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 						stern = q
 			var axis := (stern - p).normalized()
 			var mid := p.lerp(stern, 0.45)
-			var wreck := Kenney.place(root, "ship-wreck", mid, 0.62, atan2(axis.x, axis.y), -0.9)
-			wreck.rotation.z = 0.18
-			# Un tentacule de kraken enlace l'épave : c'est lui qui l'a coulée.
-			var t := _pirate(root, "q:Characters_Tentacle", stern + axis * 0.4, 0.3, atan2(axis.x, axis.y) + PI * 0.5, "Tentacle_Idle")
-			t.position.y = -0.6
+			# Épave faite maison, enserrée par le kraken qui l'a coulée. Proue vers l'avant.
+			var w := _put(root, DioramaModels.wreck(), mid, atan2(-(p - stern).y, (p - stern).x), 0.0)
+			w.scale = Vector3.ONE * clampf((stern.distance_to(p) + r * 1.6) / 4.2, 0.7, 1.4)
 		_:
 			pass
+
+
+## Pose un modèle fait maison : position au sol, rotation autour de la verticale.
+static func _put(root: Node3D, node: Node3D, p: Vector2, rot: float, y: float) -> Node3D:
+	node.position = Vector3(p.x, y, p.y)
+	node.rotation.y = rot
+	root.add_child(node)
+	return node
 
 
 ## Un palmier du Pirate Kit de Quaternius, au hasard parmi les trois.

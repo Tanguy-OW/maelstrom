@@ -163,7 +163,7 @@ static func hull(col: Color) -> ArrayMesh:
 				c = HULL_LOW
 			ring.append(b.v(Vector3(x, y, z), c))
 		outer.append(ring)
-		var hi := maxf(hw - 0.12, 0.0)
+		var hi := maxf(hw - 0.17, 0.0)
 		var deck := gh - 0.2
 		inner_top.append([b.v(Vector3(x, gh, -hi), WOOD_LIGHT), b.v(Vector3(x, gh, hi), WOOD_LIGHT)])
 		inner_deck.append([b.v(Vector3(x, deck, -hi), WOOD_DARK), b.v(Vector3(x, deck, hi), WOOD_DARK)])
@@ -190,23 +190,30 @@ static func hull(col: Color) -> ArrayMesh:
 	return b.commit()
 
 
-## Texture de voile : couleur du joueur, emblème crème peint au centre, bord cousu.
+## Texture de voile : bandes verticales couleur du joueur et crème, pièce ronde
+## crème au centre avec l'emblème du joueur, bord cousu.
 static func sail_texture(slot: int) -> ImageTexture:
 	if _sail_tex.has(slot):
 		return _sail_tex[slot]
 	var col := Palette.color(slot)
+	var sail_cream := Color("f5efe6")
 	var s := 128
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
 	var c := Vector2(s, s) * 0.5
 	for y in s:
 		for x in s:
 			var p := Vector2(x, y) + Vector2(0.5, 0.5)
-			var k := col
+			var stripe := int(floor(float(x) / s * 5.0))
+			var k := col if stripe % 2 == 0 else sail_cream
 			var edge := mini(mini(x, y), mini(s - 1 - x, s - 1 - y))
-			if edge < 5:
-				k = col.darkened(0.25)
+			if edge < 4:
+				k = col.darkened(0.3)
 			var d := p - c
-			var r := 30.0
+			if d.length() < 36.0:
+				k = sail_cream
+				if d.length() > 33.0:
+					k = col.darkened(0.3)
+			var r := 24.0
 			var inside := false
 			match slot:
 				0:
@@ -215,12 +222,13 @@ static func sail_texture(slot: int) -> ImageTexture:
 					var q := d / r
 					inside = q.y < 0.75 and q.y > -0.9 and absf(q.x) < (q.y + 0.9) * 0.62
 				2:
-					inside = absf(d.x) < r * 0.82 and absf(d.y) < r * 0.82
+					inside = absf(d.x) < r * 0.8 and absf(d.y) < r * 0.8
 				_:
 					inside = d.length() < r and d.length() > r * 0.55
 			if inside:
-				k = CREAM
+				k = col
 			img.set_pixel(x, y, k)
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_sail_tex[slot] = tex
 	return tex
@@ -251,7 +259,7 @@ static func sail_mesh(w: float, h: float, belly: float) -> ArrayMesh:
 	return st.commit()
 
 
-## Le navire complet d'un joueur.
+## Le navire complet d'un joueur : galion miniature trapu, un grand mât, voile bombée.
 static func ship(slot: int) -> Node3D:
 	var col := Palette.color(slot)
 	var root := Node3D.new()
@@ -259,41 +267,66 @@ static func ship(slot: int) -> Node3D:
 	h.mesh = hull(col)
 	h.material_override = vertex_paint()
 	root.add_child(h)
-	# Château arrière : une petite cabine à la couleur du joueur, avec sa fenêtre.
-	part(root, box(Vector3(0.75, 0.32, 1.25)), Vector3(-1.05, 0.62, 0), paint(WOOD))
-	part(root, box(Vector3(0.82, 0.06, 1.35)), Vector3(-1.05, 0.81, 0), paint(col))
-	part(root, box(Vector3(0.05, 0.14, 0.3)), Vector3(-0.66, 0.62, 0), paint(INK, false))
-	# Canons : trois par côté, gros et noirs, cerclés de laiton.
+	var D := DioramaModels
+	# Château arrière surélevé : le pont du capitaine, toit à la couleur du joueur.
+	D.add(root, D.bevel_box(Vector3(0.95, 0.44, 1.5), 0.07), paint(WOOD, false), Vector3(-1.0, 0.62, 0))
+	D.add(root, D.bevel_box(Vector3(1.02, 0.08, 1.6), 0.03), paint(col, false), Vector3(-1.0, 0.84, 0))
+	for side in [-1.0, 1.0]:
+		D.add(root, D.bevel_box(Vector3(0.06, 0.18, 0.28), 0.02), paint(Color("f2c14e"), false), Vector3(-0.51, 0.62, side * 0.4))
+	# Lanterne dorée à la poupe.
+	D.add(root, D.bevel_cyl(0.09, 0.11, 0.24, 6, 0.03), paint(DioramaModels.GOLD, false), Vector3(-1.55, 0.88, 0))
+	D.add(root, D.bevel_cyl(0.13, 0.03, 0.12, 6, 0.02), paint(DioramaModels.GOLD, false), Vector3(-1.55, 1.12, 0))
+	# Canons surdimensionnés : trois par flanc, qui dépassent pour qu'on lise le tir.
 	for side in [-1.0, 1.0]:
 		for i in 3:
 			var x := -0.45 + i * 0.55
 			var hw := _half_width(x)
-			var c := part(root, cyl(0.12, 0.15, 0.5, 12), Vector3(x, 0.47, side * (hw - 0.05)), paint(IRON), Vector3.ONE, Vector3(PI * 0.5 * side, 0, 0))
-			part(c, torus(0.1, 0.15), Vector3(0, 0.22, 0), paint(BRASS), Vector3(1, 1.4, 1))
-	# Mâts, vergues, voiles.
-	var tex := sail_texture(slot)
-	var sail_mat := ToyShader.paint(Color.WHITE, tex, false, 0.0, false, true)
-	var masts := [[0.15, 3.0, 2.05, 1.6], [1.05, 2.4, 1.6, 1.2]]
-	for m in masts:
-		var mx: float = m[0]
-		var mh: float = m[1]
-		var sw: float = m[2]
-		var sh: float = m[3]
-		part(root, cyl(0.055, 0.075, mh, 10), Vector3(mx, 0.4 + mh * 0.5, 0), paint(WOOD_DARK))
-		var top := 0.4 + mh - 0.2
-		part(root, cyl(0.035, 0.035, sw + 0.15, 8), Vector3(mx + 0.06, top, 0), paint(WOOD_DARK), Vector3.ONE, Vector3(PI * 0.5, 0, 0))
-		part(root, cyl(0.03, 0.03, sw * 0.9, 8), Vector3(mx + 0.06, top - sh, 0), paint(WOOD_DARK), Vector3.ONE, Vector3(PI * 0.5, 0, 0))
-		var sail := MeshInstance3D.new()
-		sail.mesh = sail_mesh(sw, sh, 0.42)
-		sail.material_override = sail_mat
-		sail.position = Vector3(mx + 0.08, top - sh, 0)
-		root.add_child(sail)
-	# Fanion : une longue flamme à la couleur du joueur, visible quand on navigue d'est en ouest.
+			var c := Node3D.new()
+			c.position = Vector3(x, 0.5, side * (hw - 0.12))
+			c.rotation = Vector3(PI * 0.5 * side, 0, 0)
+			root.add_child(c)
+			D.add(c, D.bevel_cyl(0.2, 0.15, 0.62, 10, 0.035), paint(IRON, false))
+			D.add(c, D.bevel_cyl(0.18, 0.18, 0.08, 10, 0.02), paint(IRON, false), Vector3(0, 0.55, 0))
+			D.add(c, D.bevel_cyl(0.22, 0.22, 0.07, 10, 0.02), paint(DioramaModels.GOLD, false), Vector3(0, 0.08, 0))
+	# Grand mât épais, hune, vergues, grande voile gonflée vers l'avant.
+	var mx := 0.1
+	var mh := 3.0
+	D.add(root, D.bevel_cyl(0.12, 0.09, mh, 8, 0.03), paint(WOOD_DARK, false), Vector3(mx, 0.35, 0))
+	D.add(root, D.bevel_cyl(0.3, 0.36, 0.22, 8, 0.04), paint(WOOD, false), Vector3(mx, 0.35 + mh * 0.82, 0))
+	var yard_top := 0.35 + mh * 0.78
+	var sw := 2.3
+	var sh := 1.75
+	D.add(root, D.bevel_box(Vector3(0.11, 0.11, sw + 0.3), 0.03), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top, 0))
+	D.add(root, D.bevel_box(Vector3(0.09, 0.09, sw * 0.92), 0.025), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top - sh, 0))
+	var sail := MeshInstance3D.new()
+	sail.mesh = sail_mesh(sw, sh, 0.55)
+	sail.material_override = ToyShader.paint(Color.WHITE, sail_texture(slot), false, 0.0, false, true)
+	sail.position = Vector3(mx + 0.12, yard_top - sh, 0)
+	root.add_child(sail)
+	# Beaupré épais et petite voile d'étai triangulaire.
+	var bow_tip := Vector3(BOW + 0.75, 1.3, 0)
+	var sprit := Node3D.new()
+	sprit.position = Vector3(BOW - 0.2, 0.85, 0)
+	sprit.rotation.z = -PI * 0.5 + 0.55
+	root.add_child(sprit)
+	D.add(sprit, D.bevel_cyl(0.08, 0.05, 1.15, 7, 0.02), paint(WOOD_DARK, false))
+	var jib := SurfaceTool.new()
+	jib.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var j0 := bow_tip
+	var j1 := Vector3(mx + 0.15, yard_top + 0.05, 0)
+	var j2 := Vector3(mx + 0.6, 1.0, 0)
+	var bulge := Vector3(0, 0, 0.12)
+	for tri in [[j0, j1, (j0 + j1 + j2) / 3.0 + bulge], [j1, j2, (j0 + j1 + j2) / 3.0 + bulge], [j2, j0, (j0 + j1 + j2) / 3.0 + bulge]]:
+		for v in tri:
+			jib.add_vertex(v)
+	jib.generate_normals()
+	D.add(root, jib.commit(), ToyShader.paint(col, null, false, 0.0, false, true))
+	# Figure de proue dorée.
+	D.add(root, D.bevel_box(Vector3(0.22, 0.3, 0.2), 0.05), paint(DioramaModels.GOLD, false), Vector3(BOW - 0.05, 0.86, 0))
+	# Fanion : longue flamme à la couleur du joueur en tête de mât.
 	var pm := PrismMesh.new()
 	pm.size = Vector3(0.45, 1.6, 0.03)
-	part(root, pm, Vector3(-0.65, 3.3, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
-	# Proue : un petit beaupré.
-	part(root, cyl(0.03, 0.05, 0.8, 8), Vector3(BOW + 0.15, 0.95, 0), paint(WOOD_DARK), Vector3.ONE, Vector3(0, 0, -PI * 0.5 + 0.35))
+	part(root, pm, Vector3(mx - 0.8, 0.35 + mh + 0.05, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	return root
 
 

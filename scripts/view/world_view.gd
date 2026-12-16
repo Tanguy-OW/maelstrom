@@ -412,8 +412,9 @@ func _build_arena() -> void:
 
 func _make_buoy() -> Node3D:
 	var root := Node3D.new()
-	var crate := Kenney.instance("crate")
-	crate.scale = Vector3.ONE * 1.35
-	crate.position.y = -0.25
+	# Caisse flottante faite maison, un peu de travers dans l'eau.
+	var crate := DioramaModels.crate(1.25)
+	crate.position.y = 0.3
+	crate.rotation = Vector3(0.12, 0.5, -0.08)
 	root.add_child(crate)
 	return root
