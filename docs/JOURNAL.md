@@ -72,3 +72,10 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - **Ombrage en aplats** (toon) et **fin contour sombre** sur tous les modèles : aspect « jouet », meilleure lecture des navires.
 - Perfs : ~115 images/s sur le Mac de travail, 60 images/s dans le navigateur intégré (plafond de l'écran).
 - Restent génériques : les modèles Kenney (palmiers vert menthe, rochers), la statue et le canard en formes simples. Prochaine marche : planche de style et modèles faits pour nous.
+
+## 16 déc. — Rendu complet et caméra vivante
+- Ordinateur en rendu complet (Forward+) : occlusion ambiante, halo des explosions, flou « maquette » en haut et en bas de l'écran. Le web reste en rendu léger (réglage par plateforme), sans erreur.
+- Caméra qui cadre les navires : elle se rapproche quand ils se regroupent, recule quand ils s'écartent, sans dépasser la vue d'ensemble.
+- Eau un peu éclaircie pour le nouveau rendu. 120 images/s sur Mac (plafond de l'écran).
+- Socle en bois écarté : avec la caméra vivante, les bords de la maquette ne sont jamais à l'écran.
+- Captures : fenêtre rangée dans un coin de l'écran (macOS ne dessine pas une fenêtre entièrement cachée).

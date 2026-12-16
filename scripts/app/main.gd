@@ -139,7 +139,7 @@ func _capture() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(_capture_path)
-	print("Capture enregistrée : ", _capture_path)
+	print("Capture enregistrée : ", _capture_path, "  (", Engine.get_frames_per_second(), " images/s, ", img.get_width(), "×", img.get_height(), ")")
 	get_tree().quit()
 
 

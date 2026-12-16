@@ -6,9 +6,9 @@ extends Node3D
 const WATER_SHADER := """
 shader_type spatial;
 render_mode specular_schlick_ggx;
-uniform vec3 deep : source_color = vec3(0.07, 0.22, 0.32);
-uniform vec3 mid : source_color = vec3(0.11, 0.34, 0.44);
-uniform vec3 lagoon : source_color = vec3(0.27, 0.53, 0.52);
+uniform vec3 deep : source_color = vec3(0.09, 0.28, 0.38);
+uniform vec3 mid : source_color = vec3(0.13, 0.40, 0.48);
+uniform vec3 lagoon : source_color = vec3(0.30, 0.58, 0.55);
 uniform vec3 sand_floor : source_color = vec3(0.52, 0.62, 0.52);
 uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec4 shore_rect;
@@ -71,6 +71,16 @@ var _ball_mesh: SphereMesh
 var _ball_mat: StandardMaterial3D
 var _arena_root: Node3D
 const CAMERA_PITCH := 50.0
+const CAM_DIST := 60.0
+const HUD_SHARE := 0.105
+const TOP_SHARE := 0.09
+## Caméra vivante : largeur de vue minimale (en unités) et marge autour des joueurs.
+const CAM_MIN_WIDTH := 34.0
+const CAM_MARGIN := 7.0
+var _full_size: float = 0.0
+var _cam_size: float = 0.0
+var _cam_center: Vector2 = Vector2.ZERO
+var _cam_ready: bool = false
 
 
 func setup(p_sim: Simulation) -> void:
@@ -111,6 +121,7 @@ func _process(delta: float) -> void:
 	_shake_time += delta
 	fx.shake = maxf(0.0, fx.shake - delta * 2.5)
 	var k := fx.shake * fx.shake
+	_follow(delta)
 	camera.h_offset = _base_h_offset + sin(_shake_time * 47.0) * k * 0.5
 	camera.rotation.z = sin(_shake_time * 39.0) * k * 0.012
 
@@ -214,10 +225,24 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color("8fa9c4")
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 1.05
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.85
 	env.adjustment_contrast = 1.06
+	# Rendu complet (ordinateur) : ombre douce dans les creux, halo des explosions.
+	# La version web, en rendu léger, ignore ces réglages sans erreur.
+	env.ssao_enabled = true
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.15
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.15
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -238,6 +263,16 @@ func _build_environment() -> void:
 	add_child(camera)
 	camera.look_at_from_position(Vector3(0, 60.0 * sin(deg_to_rad(CAMERA_PITCH)), 60.0 * cos(deg_to_rad(CAMERA_PITCH))), Vector3.ZERO)
 	camera.current = true
+	# Effet maquette : flou léger vers le haut et le bas de l'écran, comme une photo de miniature.
+	var attrs := CameraAttributesPractical.new()
+	attrs.dof_blur_far_enabled = true
+	attrs.dof_blur_far_distance = CAM_DIST + 6.0
+	attrs.dof_blur_far_transition = 12.0
+	attrs.dof_blur_near_enabled = true
+	attrs.dof_blur_near_distance = CAM_DIST - 9.0
+	attrs.dof_blur_near_transition = 8.0
+	attrs.dof_blur_amount = 0.1
+	camera.attributes = attrs
 
 
 ## Cadre toute l'arène, quai compris, en laissant une bande en bas pour les cartouches.
@@ -263,14 +298,58 @@ func _fit_camera() -> void:
 	if vp.y <= 0.0:
 		return
 	var aspect := vp.x / vp.y
-	var hud_share := 0.105
-	var top_share := 0.09
-	# On cadre le bassin au plus près : la terre ne sert que de bordure.
+	# Vue d'ensemble : le bassin au plus près, la terre ne sert que de bordure.
 	var depth_on_screen := (sim.arena.size.y + 3.0) * sin(deg_to_rad(CAMERA_PITCH)) + 3.0
-	var needed_v := depth_on_screen / (1.0 - hud_share - top_share)
+	var needed_v := depth_on_screen / (1.0 - HUD_SHARE - TOP_SHARE)
 	var needed_h := (sim.arena.size.x + 2.0) / aspect
-	camera.size = maxf(needed_v, needed_h)
-	camera.v_offset = -camera.size * (hud_share - top_share) * 0.5 - 0.6
+	_full_size = maxf(needed_v, needed_h)
+	if not _cam_ready:
+		_cam_size = _full_size
+		_cam_center = Vector2.ZERO
+		_cam_ready = true
+	_place_camera()
+
+
+## Caméra vivante : elle cadre les navires en jeu, se rapproche quand ils se regroupent
+## et recule quand ils s'écartent, sans jamais sortir de la vue d'ensemble.
+func _follow(delta: float) -> void:
+	if _focus_size > 0.0 or not _cam_ready or sim == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	if vp.y <= 0.0:
+		return
+	var aspect := vp.x / vp.y
+	var want_size := _full_size
+	var want_center := Vector2.ZERO
+	var box := Rect2()
+	var n := 0
+	for s in sim.ships:
+		box = Rect2(s.pos, Vector2.ZERO) if n == 0 else box.expand(s.pos)
+		n += 1
+	if n > 0:
+		box = box.grow(CAM_MARGIN)
+		var ground_share := (1.0 - HUD_SHARE - TOP_SHARE) / sin(deg_to_rad(CAMERA_PITCH))
+		var size_w := maxf(box.size.x, CAM_MIN_WIDTH) / aspect
+		var size_d := box.size.y / ground_share
+		want_size = clampf(maxf(size_w, size_d), 0.0, _full_size)
+		# Le centre reste dans la vue d'ensemble : on ne montre jamais au-delà.
+		var full_half := Vector2(_full_size * aspect, _full_size * ground_share) * 0.5
+		var half := Vector2(want_size * aspect, want_size * ground_share) * 0.5
+		var lim := full_half - half
+		var c := box.get_center()
+		want_center = Vector2(clampf(c.x, -lim.x, lim.x), clampf(c.y, -lim.y, lim.y))
+	var k := 1.0 - exp(-delta * 1.6)
+	_cam_size = lerpf(_cam_size, want_size, k)
+	_cam_center = _cam_center.lerp(want_center, k)
+	_place_camera()
+
+
+func _place_camera() -> void:
+	var target := Vector3(_cam_center.x, 0.0, _cam_center.y)
+	var up := Vector3(0, CAM_DIST * sin(deg_to_rad(CAMERA_PITCH)), CAM_DIST * cos(deg_to_rad(CAMERA_PITCH)))
+	camera.look_at_from_position(target + up, target)
+	camera.size = _cam_size
+	camera.v_offset = -_cam_size * (HUD_SHARE - TOP_SHARE) * 0.5 - 0.6 * _cam_size / maxf(_full_size, 1.0)
 
 
 func _build_arena() -> void:
