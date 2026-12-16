@@ -47,6 +47,7 @@ func setup(cfg: GameConfig) -> void:
 	root.add_child(bar)
 	for slot in 4:
 		var card := PlayerCard.new(slot)
+		card.portrait = _portrait(slot)
 		bar.add_child(card)
 		_cards.append(card)
 	_build_pause(root)
@@ -122,3 +123,36 @@ func _button(text: String, parent: Control) -> Button:
 	b.add_theme_font_size_override("font_size", 24)
 	parent.add_child(b)
 	return b
+
+
+## Portrait du capitaine : la figurine filmée de trois quarts dans un petit studio à part.
+func _portrait(slot: int) -> Texture2D:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(160, 160)
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var cap := ToyModels.captain(slot)
+	cap.rotation.y = -0.45
+	vp.add_child(cap)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 0.62
+	vp.add_child(cam)
+	cam.look_at_from_position(Vector3(2.0, 0.85, 0.0), Vector3(0, 0.6, 0))
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color("ffe2b8")
+	sun.light_energy = 1.1
+	sun.rotation_degrees = Vector3(-35, 50, 0)
+	vp.add_child(sun)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("8fa9c4")
+	env.ambient_light_energy = 0.6
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	return vp.get_texture()

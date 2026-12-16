@@ -5,7 +5,6 @@ extends Node3D
 ## Repère local : la proue regarde vers +X, bâbord est vers -Z.
 
 const ARC_DEPTH := 3.2
-const MODEL_SCALE := Vector3(0.43, 0.44, 0.37)
 
 var slot: int = 0
 var _cfg: GameConfig
@@ -31,17 +30,17 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	var col := Palette.color(slot)
 	_body = Node3D.new()
 	add_child(_body)
-	# Navire du pack Kenney, proue tournée vers +X, voiles aux couleurs du joueur.
-	var model := Kenney.instance("ship-medium")
-	model.rotation.y = PI * 0.5
-	model.scale = MODEL_SCALE
-	model.position.y = -0.25
-	Kenney.tint_sails(model, col)
+	# Navire-jouet du joueur (voir la planche de style), avec son capitaine à la barre.
+	var model := ToyModels.ship(slot)
 	_body.add_child(model)
-	# Marque de laiton en haut du mât : la forme du joueur, visible de dessus.
+	var cap := ToyModels.captain(slot)
+	cap.position = Vector3(-1.05, 0.84, 0)
+	cap.scale = Vector3.ONE * 1.15
+	_body.add_child(cap)
+	# Emblème en laiton au sommet du grand mât : la forme du joueur, visible de dessus.
 	var mark := _figurehead(slot)
-	mark.position = Vector3(0.0, 4.6, 0.0)
-	mark.scale = Vector3.ONE * 1.9
+	mark.position = Vector3(0.15, 3.6, 0.0)
+	mark.scale = Vector3.ONE * 1.5
 	_body.add_child(mark)
 	# Anneau de couleur sur l'eau : on retrouve son navire d'un coup d'œil.
 	_ring = MeshInstance3D.new()
@@ -194,7 +193,7 @@ func _figurehead(p_slot: int) -> MeshInstance3D:
 			m.outer_radius = 0.32
 			mi.mesh = m
 			mi.rotation.z = PI * 0.5
-	mi.material_override = Palette.mat(Palette.BRASS, 0.35)
+	mi.material_override = ToyModels.paint(ToyModels.BRASS)
 	return mi
 
 

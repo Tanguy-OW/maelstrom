@@ -49,6 +49,11 @@ func _ready() -> void:
 	router.pause_requested.connect(func() -> void: set_paused(not paused))
 	router.device_lost.connect(_on_device_lost)
 	router.device_back.connect(_on_device_back)
+	if _capture_path != "":
+		# Capture : fenêtre sans bord, hors de l'écran, qui ne prend pas la main.
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		_hide_capture_window()
 	if _window_size != Vector2i.ZERO:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(_window_size)
@@ -136,3 +141,18 @@ func _capture() -> void:
 	img.save_png(_capture_path)
 	print("Capture enregistrée : ", _capture_path)
 	get_tree().quit()
+
+
+## Pendant une capture, la fenêtre ne doit pas gêner : sur un écran secondaire s'il y en a un,
+## sinon presque entièrement sortie de l'écran (quelques pixels restent visibles,
+## faute de quoi macOS cesse de la dessiner).
+func _hide_capture_window() -> void:
+	var n := DisplayServer.get_screen_count()
+	var main := DisplayServer.get_primary_screen()
+	for i in n:
+		if i != main:
+			var r := DisplayServer.screen_get_usable_rect(i)
+			DisplayServer.window_set_position(r.position + r.size - Vector2i(40, 40))
+			return
+	var r := DisplayServer.screen_get_usable_rect(main)
+	DisplayServer.window_set_position(r.position + r.size - Vector2i(6, 6))

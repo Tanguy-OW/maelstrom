@@ -10,6 +10,7 @@ const CREAM := Color("f6ecd2")
 const INK := Color("1d2430")
 
 var slot: int = 0
+var portrait: Texture2D
 var joined: bool = false
 var device_note: String = ""
 var hull: float = 1.0
@@ -46,8 +47,17 @@ func _draw() -> void:
 	var c := Vector2(38, H * 0.5)
 	draw_circle(c, 34, Color(INK, a))
 	draw_circle(c, 30, Color(col, a))
-	draw_circle(c, 30, Color(1, 1, 1, 0.18 * a), false, 3.0)
-	_symbol(c, 15.0, Color(CREAM, a))
+	draw_circle(c, 26, Color(CREAM.darkened(0.15), a))
+	if portrait != null:
+		draw_texture_rect(portrait, Rect2(c - Vector2(30, 32), Vector2(60, 60)), false, Color(1, 1, 1, a))
+	else:
+		_symbol(c, 15.0, Color(CREAM, a))
+	draw_arc(c, 30, 0, TAU, 40, Color(col, a), 4.0)
+	# Pastille du symbole, pour les daltoniens.
+	var b := c + Vector2(22, 22)
+	draw_circle(b, 11, Color(INK, a))
+	draw_circle(b, 9, Color(col, a))
+	_symbol_at(b, 6.0, Color(CREAM, a))
 	var x0 := 80.0
 	_text(Palette.PLAYER_NAMES[slot] + device_note, Vector2(x0, 32), 19, Color(col.lightened(0.3), a))
 	if not joined:
@@ -104,6 +114,10 @@ func _hook(p: Vector2, c: Color) -> void:
 
 
 func _symbol(c: Vector2, r: float, col: Color) -> void:
+	_symbol_at(c, r, col)
+
+
+func _symbol_at(c: Vector2, r: float, col: Color) -> void:
 	match slot:
 		0:
 			draw_circle(c, r * 0.75, col)
@@ -112,7 +126,7 @@ func _symbol(c: Vector2, r: float, col: Color) -> void:
 		2:
 			draw_rect(Rect2(c - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), col)
 		_:
-			draw_arc(c, r * 0.65, 0, TAU, 24, col, 5.0)
+			draw_arc(c, r * 0.65, 0, TAU, 24, col, maxf(2.0, r * 0.33))
 
 
 func _text(t: String, p: Vector2, size: int, col: Color) -> void:
