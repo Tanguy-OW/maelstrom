@@ -66,6 +66,7 @@ Une fonction qui échoue à ces questions n'est pas prioritaire.
 | Gâchette gauche | Bordée bâbord | — |
 | Gâchette droite | Bordée tribord | — |
 | Bouton A (bas) | Grappin, lancé par la proue | Allumer la mèche d'un baril au contact |
+| Bouton B (droite) | Larguer une mine derrière soi | — |
 | Start | Pause | Pause |
 
 Aucune visée au stick droit. Aucune combinaison de boutons. Le clavier sert au développement et à un joueur d'appoint ; la manette est la référence d'équilibrage.
@@ -96,26 +97,33 @@ Roulis léger, sillage, éclaboussures. Fumée courte au tir. Navire endommagé 
 
 ### Bordées
 - Deux batteries latérales indépendantes, munitions illimitées, recharge visible de chaque côté (**1,5 s** au départ).
-- Une bordée tire 3 boulets en éventail serré, perpendiculaires à la coque. Portée **14 unités**, vitesse **23 u/s** (environ 0,6 s de vol à portée maximale : il faut anticiper un peu ; à surveiller si les débutants ratent tout).
+- Une bordée tire 3 boulets **en même temps**, en éventail serré, perpendiculaires à la coque. Les boulets sont neutres (pas de couleur de joueur : on voit de quel navire ils partent). Un boulet qui rate tombe dans l'eau avec une gerbe, **sans ricochet**. Portée **14 unités**, vitesse **23 u/s** (environ 0,6 s de vol à portée maximale : il faut anticiper un peu ; à surveiller si les débutants ratent tout).
 - Chaque boulet retire **7 points**, une bordée complète **21** : il faut environ cinq bonnes bordées pour couler un navire, ce qui tient dans un round de 60 à 90 secondes à quatre joueurs.
 - Les boulets ont un temps de vol, s'arrêtent sur les obstacles et ne traversent rien. Détection continue pour ne pas « passer au travers ».
 
 ### Éperonnage
 - Une collision donne une impulsion aux deux coques et peut faire perdre un bon cap.
-- Dégâts seulement au-dessus de **4 u/s** de vitesse relative, proportionnels, au maximum **10**. Ensuite, les deux mêmes navires ne peuvent plus se blesser par collision pendant **0,5 s**.
+- **L'éperon est une vraie arme** : les deux navires prennent des dégâts, mais **l'attaquant (celui dont la proue frappe le flanc de l'autre) en prend moins** que la victime (point de départ : un tiers). Deux proues qui se percutent : dégâts égaux.
+- Dégâts seulement au-dessus de **4 u/s** de vitesse relative, proportionnels, au maximum **10** pour la victime (valeur à mesurer : l'éperon doit valoir le risque). Ensuite, les deux mêmes navires ne peuvent plus se blesser par collision pendant **0,5 s**.
 - Personne ne reste bloqué : un mécanisme de dégagement sûr existe, sans téléportation exploitable. Aucun empilement de forces ne peut éjecter un navire hors de l'arène.
 
 ### Le grappin — l'outil d'interaction principal
 Le grappin fait partie de l'équipement de base de chaque navire (pas d'objet à ramasser au départ).
 - Lancé droit devant, par la proue : les canons sont sur les flancs, le grappin à l'avant. Portée **10 unités**, recharge **6 s**.
 - Il s'accroche à la première chose rencontrée :
-  - **un navire** : les deux se tirent l'un l'autre, chacun peut manœuvrer ; pour un pirate qui veut mettre une cible dans sa bordée, ou éloigner un navire d'une chaloupe qui l'aborde ;
+  - **un navire** : **le lanceur tire sa cible vers lui** ; la cible garde ses commandes et peut lutter ; pour un pirate qui veut mettre une cible dans sa bordée, ou éloigner un navire d'une chaloupe qui l'aborde ;
   - **une chaloupe** : on la remorque, utile pour l'éloigner, ou pour la traîner vers un baril allumé ;
   - **un baril** : on le remorque, puis on le lâche dans le courant ou sur un adversaire ;
   - **une bitte d'amarrage** (point fixe du décor) : le navire pivote autour, ce qui donne un virage serré, une fuite spectaculaire ou un placement de bordée imprévu.
 - Le câble casse après **3 s**, à une distance de **14 unités**, ou quand il traverse un obstacle. On peut aussi le relâcher en rappuyant. La recharge de 6 s **commence à la rupture**, pas au lancement.
 - **Le grappin dévie, il ne paralyse pas** : un navire accroché garde ses commandes et ses canons. Un seul câble sortant par navire, au plus deux câbles accrochés à une même cible, force de traction plafonnée. Trois joueurs ne doivent jamais pouvoir immobiliser le quatrième.
 - Le câble est bien visible : tout le monde voit qui tire qui.
+
+### Mines
+- Une arme de base, pas un objet à ramasser : **bouton B**, la mine tombe dans le sillage, derrière la poupe.
+- Elle s'arme après **1 s** (on ne saute pas sur sa propre mine en la posant), puis explose au contact de n'importe quel bateau, **y compris le sien**.
+- Elle se comporte comme un petit baril : elle dérive dans le courant, déclenche les barils voisins et peut être remorquée au grappin ou poussée par une chaloupe.
+- **Deux mines** au plus sur l'eau par joueur ; recharge **8 s** (valeurs à mesurer).
 
 ### Couler
 Quand la coque atteint 0, le navire coule et le joueur passe **en chaloupe** (section 5). L'épave sombre en quelques secondes et ne bloque rien.
@@ -269,7 +277,7 @@ Comportement simple et lisible : se placer de flanc, tirer quand la cible est da
 |---|---|---|
 | **1 — La preuve du fun** | Bassin d'essai, navires, bordées, grappin, barils, courant, chaloupe et abordage, rounds « Dernier capitaine », 1 à 4 manettes, bots simples, version jouable sans éditeur, test d'export web | Une soirée à quatre vrais joueurs où les interactions produisent spontanément des situations drôles et mémorables |
 | 2 — Ce que le test a appris | Corrections issues du test, réglages, bots améliorés, export web publié sur le site des testeurs si faisable | Second test positif |
-| 3 — Profondeur | Dégâts localisés (voile, flancs), objets à ramasser (mine, turbo, leurre…), deuxième arène, barrage destructible | Les nouveaux éléments enrichissent les interactions au lieu de les noyer |
+| 3 — Profondeur | Dégâts localisés (voile, flancs), objets à ramasser (accélération, réparation, bouclier, chaîne qui barre un passage, peut-être leurre et transformations : à trancher), deuxième arène, barrage destructible | Les nouveaux éléments enrichissent les interactions au lieu de les noyer |
 | 4 — En ligne | Parties en ligne avec code de salle, vue globale conservée, hôte faisant autorité | Quatre joueurs à distance finissent une partie et rejouent |
 | 5 — Meneur de jeu | Directeur d'événements à règles (caisses à la dérive, courant changeant…), réglable désactivé / standard / chaos, à graine | Il crée de la variété sans injustice perçue |
 
