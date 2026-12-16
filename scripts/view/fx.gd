@@ -6,6 +6,10 @@ extends Node3D
 var _sphere: SphereMesh
 var _ring: TorusMesh
 var _column: CylinderMesh
+## Effets Effekseer (exemples officiels, licence MIT). Si l'extension
+## manque, on retombe sur les effets faits maison.
+var _efk_hit: Resource
+var _efk_water: Resource
 ## Secousse demandée à la caméra (lue par WorldView).
 var shake: float = 0.0
 
@@ -23,18 +27,28 @@ func _ready() -> void:
 	_column.top_radius = 0.15
 	_column.bottom_radius = 0.35
 	_column.height = 1.0
+	if ClassDB.class_exists("EffekseerEmitter3D"):
+		_efk_hit = load("res://assets/effekseer/ToonHit.efkefc")
+		_efk_water = load("res://assets/effekseer/ToonWater.efkefc")
 
 
 func splash(p: Vector2, size: float = 1.0) -> void:
 	var at := Vector3(p.x, 0.08, p.y)
 	_puff(_ring, at, Color(1, 1, 1, 0.9), 0.4 * size, 2.2 * size, 0.6, 0.0)
-	_puff(_column, at + Vector3(0, 0.4 * size, 0), Color(0.9, 0.97, 1.0, 0.85), 0.6 * size, 1.1 * size, 0.45, 0.6 * size)
+	if _efk_water:
+		# Gerbe d'eau cartoon, coupée avant qu'elle ne devienne un geyser.
+		_efk(_efk_water, at, 0.45 * size, 0.3, 1.6)
+	else:
+		_puff(_column, at + Vector3(0, 0.4 * size, 0), Color(0.9, 0.97, 1.0, 0.85), 0.6 * size, 1.1 * size, 0.45, 0.6 * size)
 
 
 func hit(p: Vector2) -> void:
 	var at := Vector3(p.x, 0.8, p.y)
-	# Éclair blanc, boule de feu, puis gros nuages de fumée cartoon.
-	_puff(_sphere, at, Color(1.0, 1.0, 0.9, 1.0), 0.4, 1.4, 0.08, 0.0)
+	# Éclair et étincelles cartoon (Effekseer), boule de feu, puis fumée.
+	if _efk_hit:
+		_efk(_efk_hit, at, 0.6)
+	else:
+		_puff(_sphere, at, Color(1.0, 1.0, 0.9, 1.0), 0.4, 1.4, 0.08, 0.0)
 	_puff(_sphere, at, Color(1.0, 0.78, 0.2, 0.95), 0.5, 2.4, 0.3, 0.5)
 	_puff(_sphere, at + Vector3(0.3, 0.2, 0.2), Color(1.0, 0.45, 0.12, 0.9), 0.4, 1.9, 0.35, 0.7)
 	for i in 3:
@@ -48,6 +62,8 @@ func hit(p: Vector2) -> void:
 func impact(p: Vector2) -> void:
 	var at := Vector3(p.x, 0.8, p.y)
 	_puff(_sphere, at, Color(0.75, 0.7, 0.6, 0.8), 0.3, 1.5, 0.5, 0.5)
+	if _efk_hit:
+		_efk(_efk_hit, at, 0.35)
 
 
 func muzzle(p: Vector2, dir: Vector2) -> void:
@@ -55,7 +71,11 @@ func muzzle(p: Vector2, dir: Vector2) -> void:
 	for i in 3:
 		var at := Vector3(p.x, 0.7, p.y) + d * (1.1 + 0.25 * i)
 		_puff(_sphere, at, Color(0.92, 0.92, 0.9, 0.75), 0.3, 1.0 + 0.2 * i, 0.55, 0.4)
-	_puff(_sphere, Vector3(p.x, 0.7, p.y) + d * 1.0, Color(1.0, 0.85, 0.4, 0.9), 0.2, 0.7, 0.1, 0.0)
+	if _efk_hit:
+		# Éclair de bouche : la gerbe d'étincelles, petite, au ras du sabord.
+		_efk(_efk_hit, Vector3(p.x, 0.7, p.y) + d * 1.0, 0.28, 0.0, 1.4)
+	else:
+		_puff(_sphere, Vector3(p.x, 0.7, p.y) + d * 1.0, Color(1.0, 0.85, 0.4, 0.9), 0.2, 0.7, 0.1, 0.0)
 
 
 func sink(p: Vector2) -> void:
@@ -77,6 +97,23 @@ func sink(p: Vector2) -> void:
 
 func pop(p: Vector2, c: Color) -> void:
 	_puff(_ring, Vector3(p.x, 0.1, p.y), Color(c, 0.9), 0.5, 4.0, 0.6, 0.0)
+
+
+## Joue un effet Effekseer une fois, puis le libère. stop_after > 0 coupe
+## l'émission à ce moment-là (les particules déjà lancées finissent leur vie).
+func _efk(effect: Resource, at: Vector3, size: float, stop_after: float = 0.0, speed: float = 1.0) -> void:
+	var e: Node3D = ClassDB.instantiate("EffekseerEmitter3D")
+	e.set("effect", effect)
+	e.set("autofree", true)
+	e.set("speed", speed)
+	add_child(e)
+	e.position = at
+	e.scale = Vector3.ONE * size
+	e.call("play")
+	if stop_after > 0.0:
+		get_tree().create_timer(stop_after).timeout.connect(func() -> void:
+			if is_instance_valid(e):
+				e.call("stop_root"))
 
 
 func _puff(mesh: Mesh, at: Vector3, c: Color, from: float, to: float, dur: float, rise: float) -> void:

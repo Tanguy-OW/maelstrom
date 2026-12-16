@@ -1,0 +1,1 @@
+Effets ToonHit et ToonWater : exemples officiels Effekseer (github.com/effekseer/EffekseerForGodot4, dossier Demo/effects/sample-material2), licence MIT, (c) 2020 Effekseer.
