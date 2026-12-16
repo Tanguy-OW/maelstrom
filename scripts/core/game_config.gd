@@ -95,3 +95,17 @@ extends Resource
 @export var boost_time: float = 3.0
 @export var boost_speed: float = 1.6
 @export var shield_time: float = 4.0
+
+@export_group("Caisses d'armes")
+@export var weapon_respawn: float = 18.0
+## Mortier : trois obus tirés en cloche droit devant, qui tombent après un temps de vol.
+@export var mortar_shots: int = 3
+@export var mortar_range: float = 15.0
+@export var mortar_flight: float = 1.1
+@export var mortar_blast: float = 3.4
+@export var mortar_damage: float = 28.0
+@export var mortar_cooldown: float = 0.8
+## Boulets ramés : pendant ce temps, chaque boulet qui touche ralentit la cible.
+@export var chain_time: float = 8.0
+@export var chain_slow_time: float = 2.5
+@export var chain_slow_factor: float = 0.5

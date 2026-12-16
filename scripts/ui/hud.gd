@@ -74,8 +74,9 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.hooked = s.hook_target >= 0 or s.hook_anchor_on
 		card.hook_ready = 1.0 - s.hook_cd / _cfg.hook_cooldown
 		card.item = s.item
+		card.item_charges = s.item_charges
 		card.effect = s.effect
-		var dur := {"flammes": _cfg.flames_time, "vitesse": _cfg.boost_time, "bouclier": _cfg.shield_time}
+		var dur := {"chaine": _cfg.chain_time, "flammes": _cfg.flames_time, "vitesse": _cfg.boost_time, "bouclier": _cfg.shield_time}
 		card.effect_left = s.effect_time / dur.get(s.effect, 1.0)
 		card.respawn_in = ceili(maxf(0.0, s.respawn_timer))
 

@@ -36,6 +36,10 @@ var item: String = ""
 var effect: String = ""
 var effect_time: float = 0.0
 ## Jets de feu en cours (flammes), pour l'affichage.
+## Charges restantes de l'objet (mortier : obus) ; ralentissement subi (boulets ramés).
+var item_charges: int = 0
+var slow: float = 0.0
+var item_cd: float = 0.0
 var jet_left: bool = false
 var jet_right: bool = false
 

@@ -34,7 +34,7 @@ func _initialize() -> void:
 		for k in slow:
 			slow_pct.append("%d%%" % int(100.0 * slow[k] / ticks))
 		var extra := []
-		for k in ["mine_drop", "mine_blast", "hook", "hook_miss", "pickup", "item", "ram"]:
+		for k in ["mine_drop", "mine_blast", "hook", "hook_miss", "pickup", "item", "mortar", "mortar_blast", "ram"]:
 			extra.append("%s %d" % [k, counts.get(k, 0)])
 		print("   " + ", ".join(extra))
 		print("%s : %d bordées, %d touches, %d navires coulés en 90 s ; temps quasi à l'arrêt par bot : %s" % [arena_id, fires, hits, sinks, ", ".join(slow_pct)])

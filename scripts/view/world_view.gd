@@ -153,11 +153,27 @@ func sync(frac: float, delta: float) -> void:
 			mi = MeshInstance3D.new()
 			mi.mesh = _ball_mesh
 			mi.material_override = _ball_mat
+			if b.chain:
+				# Boulet ramé : deux boulets reliés par une chaîne, qui tournoient.
+				mi.position = Vector3.ZERO
+				var twin := MeshInstance3D.new()
+				twin.mesh = _ball_mesh
+				twin.material_override = _ball_mat
+				twin.position = Vector3(0.7, 0, 0)
+				mi.add_child(twin)
+				var link := MeshInstance3D.new()
+				link.mesh = ToyModels.cyl(0.05, 0.05, 0.7, 5)
+				link.material_override = DioramaModels.mat(Color("b8862f"))
+				link.position = Vector3(0.35, 0, 0)
+				link.rotation.z = PI * 0.5
+				mi.add_child(link)
 			add_child(mi)
 			_balls[b.id] = mi
 		var p := b.prev_pos.lerp(b.pos, frac)
 		var t := 1.0 - b.life / b.max_life
 		mi.position = Vector3(p.x, 0.65 + 1.4 * 4.0 * t * (1.0 - t), p.y)
+		if b.chain:
+			mi.rotation.y = Time.get_ticks_msec() * 0.02
 	_prune(_balls, seen)
 	# Cibles d'entraînement
 	for f in sim.floaters:
@@ -229,6 +245,12 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"hook":
 				fx.splash(p, 0.7)
 				sfx.play("thud", -6.0)
+			"mortar":
+				fx.muzzle(p, (e["to"] - p).normalized())
+				sfx.play("cannon", -2.0)
+			"mortar_blast":
+				fx.sink(p)
+				sfx.play("sink", -3.0)
 			"hook_miss":
 				fx.splash(p, 0.5)
 				sfx.play("splash", -12.0)

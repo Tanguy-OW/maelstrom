@@ -122,6 +122,16 @@ func command(sim: Simulation) -> PlayerCommand:
 			c.item_pressed = true
 		elif s.item == "bouclier" and (dist < cfg.cannon_range * 0.7 or s.hull < cfg.ship_hull * 0.4):
 			c.item_pressed = true
+		elif s.item == "flammes" and dist < cfg.flames_length + 2.0:
+			c.item_pressed = true
+		elif s.item == "chaine" and dist < cfg.cannon_range * 0.8:
+			c.item_pressed = true
+		elif s.item == "mortier" and s.item_cd <= 0.0 and dist > cfg.mortar_range * 0.7 and dist < cfg.mortar_range * 1.25:
+			# Le mortier tombe droit devant, là où la proie sera.
+			var will := target.pos + target.vel * cfg.mortar_flight
+			var land := s.pos + s.forward() * cfg.mortar_range
+			if land.distance_to(will) < cfg.mortar_blast * 0.9:
+				c.item_pressed = true
 	# Mine : un adversaire nous colle au train.
 	if _mine_wait <= 0.0 and s.ammo >= cfg.mine_cost + cfg.broadside_cost:
 		for o in sim.ships:
@@ -168,7 +178,7 @@ func _wanted_supply(sim: Simulation, s: ShipState, dry: bool) -> SupplyState:
 		if c.kind == "boulets":
 			useful = s.ammo <= sim.cfg.ammo_max / 2
 		else:
-			useful = s.item == "" and s.effect == "" and not dry
+			useful = s.item == "" and not dry
 		if not useful:
 			continue
 		var d := s.pos.distance_to(c.pos)
@@ -192,35 +202,52 @@ func _nearest_enemy(sim: Simulation, s: ShipState) -> int:
 	return best
 
 
-## Évitement : on regarde devant soi ; un obstacle proche repousse la direction voulue.
+## Évitement : on essaie la direction voulue, puis des caps de plus en plus écartés,
+## et on garde le premier qui est dégagé sur quelques longueurs de navire.
 func _avoid(sim: Simulation, s: ShipState, want: Vector2) -> Vector2:
 	if want == Vector2.ZERO:
 		return want
-	var push := Vector2.ZERO
-	var look := s.forward() * 0.5 + want.normalized() * 0.5
-	var probes: Array[Vector2] = [s.pos + look * 3.0, s.pos + look * 6.0]
-	var margin := sim.cfg.ship_radius + 1.6
-	for p in probes:
-		for rock in sim.arena.rocks:
-			var c := Vector2(rock.x, rock.y)
-			var d := p.distance_to(c) - rock.z
-			if d < margin:
-				var away := (p - c).normalized()
-				push += away * (margin - d) / margin * 2.0
-		for rect in sim.arena.islands:
-			var q := Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
-			var d := p.distance_to(q)
-			if d < margin:
-				push += (p - q).normalized() * (margin - d) / margin * 2.0
-		for m in sim.mines:
-			var dm := p.distance_to(m.pos)
-			if m.arm <= 0.2 and dm < margin + 1.0:
-				push += (p - m.pos).normalized() * (margin + 1.0 - dm) / margin * 2.5
-		var half := sim.arena.size * 0.5 - Vector2(margin, margin)
-		if absf(p.x) > half.x:
-			push.x -= signf(p.x) * 1.5
-		if absf(p.y) > half.y:
-			push.y -= signf(p.y) * 1.5
-	if push == Vector2.ZERO:
-		return want
-	return (want + push).normalized()
+	var w := want.normalized()
+	var look := 4.0 + s.vel.length() * 0.35
+	if _free(sim, s, w, look):
+		return w
+	for step in [0.35, 0.7, 1.05, 1.4, 1.8, 2.3]:
+		for sgn in [_orbit, -_orbit]:
+			var d := w.rotated(step * sgn)
+			if _free(sim, s, d, look):
+				return d
+	return (-s.forward()).rotated(0.8 * _orbit)
+
+
+func _free(sim: Simulation, s: ShipState, d: Vector2, dist: float) -> bool:
+	var a := s.pos
+	var b := s.pos + d * dist
+	var pad := sim.cfg.ship_radius + 0.45
+	for rock in sim.arena.rocks:
+		var c := Vector2(rock.x, rock.y)
+		if c.distance_to(a) > dist + rock.z + pad:
+			continue
+		if c.distance_to(a) < rock.z + pad:
+			# Déjà collé au rocher : seules les directions qui s'en éloignent sont libres.
+			if d.dot(c - a) > 0.0:
+				return false
+			continue
+		var t := Geom.segment_circle_t(a, b, c, rock.z + pad)
+		if t >= 0.0 and t <= 1.0:
+			return false
+	for rect in sim.arena.islands:
+		var g := rect.grow(pad)
+		if g.has_point(a):
+			if d.dot(g.get_center() - a) > 0.0:
+				return false
+			continue
+		var t := Geom.segment_rect_t(a, b, g)
+		if t >= 0.0 and t <= 1.0:
+			return false
+	for m in sim.mines:
+		if m.arm <= 0.3:
+			var t := Geom.segment_circle_t(a, b, m.pos, sim.cfg.mine_radius + pad + 0.5)
+			if t >= 0.0 and t <= 1.0:
+				return false
+	var half := sim.arena.size * 0.5 - Vector2(pad, pad)
+	return absf(b.x) < half.x and absf(b.y) < half.y

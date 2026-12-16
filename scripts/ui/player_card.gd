@@ -24,6 +24,7 @@ var ammo_max: int = 15
 var hook_ready: float = 1.0
 var hooked: bool = false
 var item: String = ""
+var item_charges: int = 0
 var effect: String = ""
 var effect_left: float = 0.0
 var _time: float = 0.0
@@ -114,7 +115,8 @@ func _draw() -> void:
 		if effect != "":
 			draw_arc(ic, 16, -PI * 0.5, -PI * 0.5 + TAU * clampf(effect_left, 0.0, 1.0), 24, CREAM, 3.0)
 		else:
-			_text("X", ic + Vector2(-5, 30), 12, Color(CREAM, 0.7 + 0.3 * sin(_time * 5.0)))
+			var lbl := "X" if item_charges <= 1 else "X ×%d" % item_charges
+			_text(lbl, ic + Vector2(-5, 30), 12, Color(CREAM, 0.7 + 0.3 * sin(_time * 5.0)))
 
 
 func _cannon(p: Vector2, ready: float, faces_left: bool, tint := Color(0, 0, 0, 0)) -> void:
@@ -151,6 +153,8 @@ const ITEM_COLORS := {
 	"reparation": Color("4f9a58"),
 	"vitesse": Color("3f86c9"),
 	"bouclier": Color("9fa9b4"),
+	"mortier": Color("6f7580"),
+	"chaine": Color("b8862f"),
 }
 
 
@@ -166,6 +170,13 @@ func _item_icon(c: Vector2, it: String) -> void:
 				draw_polyline(PackedVector2Array([c + Vector2(dx - 3, -6), c + Vector2(dx + 3, 0), c + Vector2(dx - 3, 6)]), CREAM, 2.5)
 		"bouclier":
 			draw_arc(c, 7, 0, TAU, 20, CREAM, 2.5)
+		"mortier":
+			draw_circle(c + Vector2(-1, 2), 6, CREAM)
+			draw_line(c + Vector2(2, -3), c + Vector2(6, -8), CREAM, 2.0)
+		"chaine":
+			draw_circle(c + Vector2(-5, 4), 3.5, CREAM)
+			draw_circle(c + Vector2(5, -4), 3.5, CREAM)
+			draw_line(c + Vector2(-5, 4), c + Vector2(5, -4), CREAM, 2.0)
 
 
 func _symbol(c: Vector2, r: float, col: Color) -> void:

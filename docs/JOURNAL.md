@@ -148,3 +148,9 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Cartouche : réserve en petits boulets, grappin qui s'éclaire, objet ou effet en cours avec son temps.
 - Baie du Kraken : quatre criques à jetées recourbées (caisse de boulets au fond, une près de chaque départ), deux chenaux entre murs de récifs, objets au creux des bras du kraken. Récifs à la roche du kraken.
 - Bots : grappin, mines quand on les colle, objets, flammes au plus près, éperon à sec, détour par les caisses (par l'entrée des criques).
+
+## Caisses d'armes (16 déc.)
+- Demande de Tanguy : « il faut aussi les caisses d'armes ». Partage : tonneaux = bonus (réparation, vitesse, bouclier) ; caisses d'armes = armes spéciales sur X / O (flammes, mortier ×3, boulets ramés 8 s). Retour des caisses en 18 s.
+- Mortier : obus en cloche droit devant (15 u, 1,1 s de vol), cercle de chute visible, 28 dégâts au centre, fait sauter les mines. Boulets ramés : la cible touchée va moitié moins vite pendant 2,5 s (chaîne autour d'elle).
+- Baie : quatre chenaux de récifs (un par coin), élargis (le premier jet était infranchissable), caisse d'armes au milieu.
+- Bots : nouvel évitement par caps candidats (plus de blocage long mesuré) ; ils vont chercher les caisses et se servent des trois armes.

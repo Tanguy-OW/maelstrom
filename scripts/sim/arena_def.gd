@@ -19,6 +19,7 @@ var target_spots: Array[Vector2] = []
 ## Caisses de boulets et caisses d'objets : positions fixes, symétriques.
 var ammo_spots: Array[Vector2] = []
 var pickup_spots: Array[Vector2] = []
+var weapon_spots: Array[Vector2] = []
 ## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
@@ -88,6 +89,7 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.target_spots = [Vector2(-8, 1), Vector2(8, -1), Vector2(-20, -3), Vector2(20, 3), Vector2(-14, 11), Vector2(14, -11)]
 	a.ammo_spots = [Vector2(0, 0), Vector2(-22, 10), Vector2(22, -10)]
 	a.pickup_spots = [Vector2(-6, -9), Vector2(6, 9)]
+	a.weapon_spots = [Vector2(-14, 6), Vector2(14, -6)]
 	return a
 
 
@@ -153,9 +155,13 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 			a.ammo_spots.append(Vector2(cx, sy * 26.6))
 	# 2) Deux chenaux étroits entre deux murs de récifs, entre l'épave et les îles :
 	#    on s'y faufile pour semer un poursuivant (ou y poser une mine).
-	for k in 4:
-		a.add_rock(-41.5 + k * 1.9, -10.0 - k * 1.0, 1.2, "recif")
-		a.add_rock(-38.0 + k * 1.9, -15.6 - k * 1.0, 1.2, "recif")
+	#    Quatre chenaux (un par coin), chacun avec sa caisse d'armes au milieu.
+	for sx: float in [-1.0, 1.0]:
+		for k in 4:
+			a.add_rock(sx * (-40.0 + k * 1.9), -8.0 - k * 1.0, 1.2, "recif")
+			a.add_rock(sx * (-41.9 + k * 1.9), -14.8 - k * 1.0, 1.2, "recif")
+		a.weapon_spots.append(Vector2(sx * -38.8, -12.6))
+		a.weapon_spots.append(Vector2(sx * 38.8, 12.6))
 	# 3) Objets à ramasser au creux des bras du kraken, là où l'on risque gros.
 	a.pickup_spots = [Vector2(0, -13.5), Vector2(0, 13.5), Vector2(19.0, -3.5), Vector2(-19.0, 3.5)]
 	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]

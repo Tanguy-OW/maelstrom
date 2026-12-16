@@ -17,6 +17,7 @@ var balls: Array[ProjectileState] = []
 var floaters: Array[FloaterState] = []
 var mines: Array[MineState] = []
 var supplies: Array[SupplyState] = []
+var shells: Array[ShellState] = []
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -53,6 +54,13 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 		c.kind = "objet"
 		c.pos = spot
 		c.item = _random_item()
+		supplies.append(c)
+	for spot in arena.weapon_spots:
+		var c := SupplyState.new()
+		c.id = _new_id()
+		c.kind = "armes"
+		c.pos = spot
+		c.item = _random_weapon()
 		supplies.append(c)
 
 
@@ -107,6 +115,8 @@ func step(commands: Dictionary) -> void:
 		s.cd_right = maxf(0.0, s.cd_right - dt)
 		s.invuln = maxf(0.0, s.invuln - dt)
 		s.hook_cd = maxf(0.0, s.hook_cd - dt)
+		s.item_cd = maxf(0.0, s.item_cd - dt)
+		s.slow = maxf(0.0, s.slow - dt)
 		_tick_ammo(s)
 		_tick_effect(s)
 		s.pos += s.vel * dt
@@ -137,6 +147,8 @@ func step(commands: Dictionary) -> void:
 				c.active = true
 				if c.kind == "objet":
 					c.item = _random_item()
+				elif c.kind == "armes":
+					c.item = _random_weapon()
 				_emit("supply_back", {"author": -1, "target": c.id, "pos": c.pos})
 	_update_hooks(commands)
 
@@ -175,11 +187,14 @@ func step(commands: Dictionary) -> void:
 				_fire(s, 1)
 		if cmd.mine_pressed:
 			_drop_mine(s)
-		if cmd.item_pressed and s.item != "":
+		if cmd.item_pressed and s.item != "" and s.item_cd <= 0.0:
 			_use_item(s, s.item)
-			s.item = ""
+			s.item_charges -= 1
+			if s.item_charges <= 0:
+				s.item = ""
 		_collect_supplies(s)
 	_move_balls()
+	_update_shells()
 	_update_mines()
 	_apply_damage()
 
@@ -232,6 +247,8 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 		var diff_after := wrapf(m.angle() - s.heading, -PI, PI)
 		var align := maxf(0.0, cos(diff_after))
 		var boost := cfg.boost_speed if s.effect == "vitesse" else 1.0
+		if s.slow > 0.0:
+			boost *= cfg.chain_slow_factor
 		var target_speed := cfg.ship_max_speed * boost * mag * (0.3 + 0.7 * align)
 		if v_fwd < target_speed:
 			v_fwd = minf(v_fwd + cfg.ship_accel * boost * mag * dt, target_speed)
@@ -264,6 +281,7 @@ func _fire(s: ShipState, side: int) -> void:
 		b.vel = dir.rotated(spread) * cfg.cannon_ball_speed + s.vel * cfg.cannon_inherit_velocity
 		b.life = life
 		b.max_life = life
+		b.chain = s.effect == "chaine"
 		balls.append(b)
 	s.vel -= dir * cfg.cannon_recoil
 	s.ammo -= cfg.broadside_cost
@@ -319,6 +337,8 @@ func _move_balls() -> void:
 				"ship":
 					_pending_damage.append({"ship": hit_ship, "amount": cfg.cannon_ball_damage, "author": b.author, "cause": "ball"})
 					hit_ship.vel += b.vel.normalized() * cfg.ball_knockback
+					if b.chain:
+						hit_ship.slow = cfg.chain_slow_time
 					_emit("hit", {"author": b.author, "target": hit_ship.slot, "pos": p})
 				"floater":
 					_pending_damage.append({"floater": hit_floater, "amount": cfg.cannon_ball_damage, "author": b.author, "cause": "ball"})
@@ -502,6 +522,8 @@ func _respawn(s: ShipState) -> void:
 	s.hook_target = -1
 	s.hook_anchor_on = false
 	s.item = ""
+	s.item_charges = 0
+	s.slow = 0.0
 	s.effect = ""
 	s.effect_time = 0.0
 
@@ -559,8 +581,13 @@ func _tick_effect(s: ShipState) -> void:
 		s.effect_time = 0.0
 
 
+func _random_weapon() -> String:
+	var items := ["flammes", "mortier", "chaine"]
+	return items[rng.randi() % items.size()]
+
+
 func _random_item() -> String:
-	var items := ["flammes", "reparation", "vitesse", "bouclier"]
+	var items := ["reparation", "vitesse", "bouclier"]
 	return items[rng.randi() % items.size()]
 
 
@@ -577,12 +604,13 @@ func _collect_supplies(s: ShipState) -> void:
 			s.ammo_timer = 0.0
 			c.timer = cfg.supply_respawn
 		else:
-			c.timer = cfg.pickup_respawn
-			# Flammes et réparation agissent seules ; les autres attendent le bouton X.
-			if c.item == "flammes" or c.item == "reparation":
+			c.timer = cfg.weapon_respawn if c.kind == "armes" else cfg.pickup_respawn
+			# La réparation agit seule ; le reste attend le bouton X (un nouvel objet remplace l'ancien).
+			if c.item == "reparation":
 				_use_item(s, c.item)
 			else:
 				s.item = c.item
+				s.item_charges = cfg.mortar_shots if c.item == "mortier" else 1
 		_emit("pickup", {"author": s.slot, "target": c.id, "pos": c.pos, "kind": c.kind, "item": c.item})
 
 
@@ -599,6 +627,12 @@ func _use_item(s: ShipState, item: String) -> void:
 		"bouclier":
 			s.effect = "bouclier"
 			s.effect_time = cfg.shield_time
+		"chaine":
+			s.effect = "chaine"
+			s.effect_time = cfg.chain_time
+		"mortier":
+			_fire_mortar(s)
+			s.item_cd = cfg.mortar_cooldown
 	_emit("item", {"author": s.slot, "target": s.slot, "pos": s.pos, "item": item})
 
 
@@ -827,3 +861,45 @@ func _cable_blocked(a: Vector2, b: Vector2, s: ShipState) -> bool:
 		if t >= 0.0 and t < 0.97:
 			return true
 	return false
+
+
+# --- Mortier -----------------------------------------------------------------
+
+func _fire_mortar(s: ShipState) -> void:
+	var sh := ShellState.new()
+	sh.id = _new_id()
+	sh.author = s.slot
+	sh.origin = s.bow_point(cfg.ship_half_length)
+	sh.target = s.pos + s.forward() * cfg.mortar_range + s.vel * cfg.mortar_flight * 0.5
+	sh.target = sh.target.clamp(_bounds.position, _bounds.end)
+	sh.flight = cfg.mortar_flight
+	shells.append(sh)
+	s.vel -= s.forward() * cfg.cannon_recoil
+	_emit("mortar", {"author": s.slot, "target": sh.id, "pos": sh.origin, "to": sh.target})
+
+
+func _update_shells() -> void:
+	var keep: Array[ShellState] = []
+	for sh in shells:
+		sh.time += dt
+		if sh.time < sh.flight:
+			keep.append(sh)
+			continue
+		_emit("mortar_blast", {"author": sh.author, "target": sh.id, "pos": sh.target})
+		for s in ships:
+			if not s.alive:
+				continue
+			var d := s.pos.distance_to(sh.target)
+			if d <= cfg.mortar_blast:
+				var k := 1.0 - 0.5 * clampf(d / cfg.mortar_blast, 0.0, 1.0)
+				_pending_damage.append({"ship": s, "amount": cfg.mortar_damage * k, "author": sh.author, "cause": "mortier"})
+				var away := (s.pos - sh.target).normalized() if d > 0.01 else Vector2.RIGHT
+				s.vel += away * cfg.mine_knockback * 0.8 * k
+		for f in floaters:
+			if f.active and f.pos.distance_to(sh.target) <= cfg.mortar_blast:
+				_pending_damage.append({"floater": f, "amount": cfg.mortar_damage, "author": sh.author, "cause": "mortier"})
+		# Un obus qui tombe près d'une mine la fait sauter.
+		for m in mines:
+			if m.pos.distance_to(sh.target) <= cfg.mortar_blast:
+				m.arm = -1.0
+	shells = keep

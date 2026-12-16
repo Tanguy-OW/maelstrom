@@ -17,7 +17,12 @@ Le jeu s'ouvre en grand. Plein écran : **Cmd + F** (ou F11).
 - **Grappin** (A / K) : lancé droit devant. Accroche un navire et le tire vers vous, ou s'ancre aux pieds du kraken et aux petits rochers pour virer serré. Rappuyer pour lâcher.
 - **Mine** (B / I) : tombe derrière vous, coûte 5 boulets, s'arme en 1 seconde, explose au contact de n'importe qui (vous compris). Deux par joueur au plus.
 - **Éperon** : à sec, foncez proue la première dans le flanc d'un adversaire : il prend trois fois plus que vous.
-- **Tonneaux à objets** (au creux des bras du kraken) : **flammes** (6 s de jets de feu au lieu des boulets) et **réparation** agissent tout de suite ; **vitesse** et **bouclier** se gardent pour le bouton X / O.
+- **Tonneaux de bonus** (au creux des bras du kraken) : **réparation** agit tout de suite ; **vitesse** et **bouclier** se gardent pour le bouton X / O.
+- **Caisses d'armes** (grosses caisses cerclées de rouge, deux canons croisés dessus, au milieu des quatre chenaux de récifs), à déclencher avec X / O :
+  - **flammes** : 6 s de jets de feu sur les flancs au lieu des boulets ;
+  - **mortier** : 3 obus tirés en cloche droit devant, à 15 unités ; un cercle rouge montre où ils tombent ;
+  - **boulets ramés** : 8 s pendant lesquelles chaque boulet qui touche ralentit la cible de moitié.
+- Une seule case d'objet : en ramasser un nouveau remplace l'ancien.
 - **Start** ou **Échap** : pause (Reprendre, Recommencer, Quitter).
 
 ## Les commandes à la manette
