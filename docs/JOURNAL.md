@@ -96,3 +96,9 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Navire joueur trapu : un grand mât à hune, voile bombée rayée crème et couleur du joueur, voile d'étai, canons surdimensionnés, château arrière, lanterne et figure de proue dorées.
 - Tours, rochers, ponton, caisses flottantes, épave enserrée par trois tentacules qui se balancent, remparts et porte du fort : tout en formes chanfreinées à facettes (scripts/view/diorama_models.gd). Le fort Kenney qui jurait a disparu.
 - Fiche : docs/direction-artistique/fiche-objets.md.
+
+## Ajustements : falaises, palmiers, buissons faits maison (16 déc.)
+- Les falaises est/ouest (Quaternius, grises et anguleuses) deviennent des grappes de rochers chauds coiffés d'herbe, dans le style facetté des autres objets.
+- Palmiers faits maison : tronc courbe en anneaux, sept palmes pliées en V, noix de coco ; la couronne se balance doucement.
+- Les plantes turquoise (Kenney) sont remplacées par des buissons ronds dans les verts de la fiche ; buissons épars sur l'herbe des côtés.
+- Herbe un peu assombrie. 27 tests passent, ~100-110 images/s.

@@ -165,7 +165,7 @@ static func bevel_cyl(r_bottom: float, r_top: float, height: float, sides: int =
 
 
 ## Bloc de rocher : icosaèdre déformé, à facettes. Pivot au centre de la base.
-static func rock_chunk(rng: RandomNumberGenerator, size: Vector3, col_top: Color, col_base: Color, f: Facets, at: Vector3, tilt: Vector3) -> void:
+static func rock_chunk(rng: RandomNumberGenerator, size: Vector3, col_top: Color, col_base: Color, f: Facets, at: Vector3, tilt: Vector3, cap := Color(0, 0, 0, 0)) -> void:
 	var t := (1.0 + sqrt(5.0)) * 0.5
 	var v := [
 		Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
@@ -193,6 +193,14 @@ static func rock_chunk(rng: RandomNumberGenerator, size: Vector3, col_top: Color
 		var tri := [pts[fc[0]], pts[fc[1]], pts[fc[2]]]
 		var cy: float = (tri[0].y + tri[1].y + tri[2].y) / 3.0
 		var col := col_base if cy < 0.25 else col_top
+		if cap.a > 0.0:
+			# Calotte d'herbe sur les faces tournées vers le ciel.
+			var nn: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
+			var mid: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
+			if nn.dot(mid - f.center) < 0.0:
+				nn = -nn
+			if nn.y > 0.62:
+				col = cap
 		var shade := rng.randf_range(0.93, 1.05)
 		f.poly(tri, Color(col.r * shade, col.g * shade, col.b * shade))
 	f.center = saved
@@ -202,13 +210,15 @@ static func rock_chunk(rng: RandomNumberGenerator, size: Vector3, col_top: Color
 
 ## Grappe de 3 à 4 blocs inclinés, base large et sombre sous la ligne d'eau.
 ## `radius` : rayon de l'obstacle au sol.
-static func rock_cluster(radius: float, seed_value: int, sandy := false) -> Node3D:
+static func rock_cluster(radius: float, seed_value: int, sandy := false, cap := Color(0, 0, 0, 0), top_col := Color(0, 0, 0, 0)) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var f := Facets.new()
 	var top := ROCK_DRY
 	if sandy:
 		top = Color("a48c6c")
+	if top_col.a > 0.0:
+		top = top_col
 	var n := 3 + rng.randi() % 2
 	for k in n:
 		var a := TAU * k / n + rng.randf_range(-0.4, 0.4)
@@ -217,7 +227,7 @@ static func rock_cluster(radius: float, seed_value: int, sandy := false) -> Node
 		var hgt := radius * (2.7 if k == 0 else rng.randf_range(1.4, 2.0))
 		var at := Vector3(cos(a) * d, -0.35, sin(a) * d)
 		rock_chunk(rng, Vector3(s, hgt, s * rng.randf_range(0.8, 1.1)), top, ROCK_WET, f, at,
-			Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25)))
+			Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25)), cap)
 	# Petits éclats au pied.
 	for k in 3:
 		var a := rng.randf() * TAU
@@ -528,4 +538,107 @@ static func gate() -> Node3D:
 	add(root, bevel_box(Vector3(1.9, 2.2, 0.15), 0.05), mat(DOCK_WOOD_DARK), Vector3(0, 1.1, 1.05))
 	for k in 4:
 		add(root, bevel_box(Vector3(0.06, 2.1, 0.06), 0.02), mat(IRON), Vector3(-0.66 + k * 0.44, 1.1, 1.14))
+	return root
+
+
+# --- Végétation --------------------------------------------------------------
+
+const LEAF := Color("4a8c3f")
+const LEAF_LIGHT := Color("6aa84a")
+const LEAF_DARK := Color("356b2e")
+const TRUNK := Color("8a5a36")
+const TRUNK_RING := Color("6b4428")
+const COCONUT := Color("5a3a22")
+
+
+## Buisson rond : trois à cinq boules facettées dans les verts de la fiche.
+static func bush(s := 1.0, seed_value := 1) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var f := Facets.new()
+	var n := 3 + rng.randi() % 3
+	for k in n:
+		var a := TAU * k / n + rng.randf_range(-0.5, 0.5)
+		var d := 0.0 if k == 0 else s * rng.randf_range(0.35, 0.55)
+		var sz := s * (1.0 if k == 0 else rng.randf_range(0.6, 0.85))
+		var col := LEAF.lerp(LEAF_LIGHT, rng.randf_range(0.0, 0.6))
+		rock_chunk(rng, Vector3(sz, sz * 0.95, sz), col, LEAF_DARK, f,
+			Vector3(cos(a) * d, -0.2 * s, sin(a) * d), Vector3(0, rng.randf() * TAU, 0))
+	var root := Node3D.new()
+	add(root, f.commit(), vmat())
+	return root
+
+
+## Palmier : tronc courbe en anneaux, couronne de palmes pliées, noix de coco.
+## `h` : hauteur du tronc. La couronne se balance doucement.
+static func palm(h := 2.6, seed_value := 1) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var root := Node3D.new()
+	var f := Facets.new()
+	var segs := 6
+	var lean := rng.randf_range(0.5, 0.9) * h * 0.35
+	var top := Vector3.ZERO
+	for i in segs:
+		var t0 := float(i) / segs
+		var t1 := float(i + 1) / segs
+		var c0 := Vector3(lean * t0 * t0, h * t0, 0)
+		var c1 := Vector3(lean * t1 * t1, h * t1, 0)
+		var r0 := lerpf(0.2, 0.12, t0)
+		var r1 := lerpf(0.2, 0.12, t1)
+		var sides := 7
+		var ring0 := []
+		var ring1 := []
+		for k in sides:
+			var a := TAU * k / sides + i * 0.3
+			ring0.append(c0 + Vector3(cos(a) * r0 * 1.15, 0, sin(a) * r0 * 1.15))
+			ring1.append(c1 + Vector3(cos(a) * r1 * 0.9, 0, sin(a) * r1 * 0.9))
+		f.center = (c0 + c1) * 0.5
+		var col := TRUNK if i % 2 == 0 else TRUNK.lerp(TRUNK_RING, 0.45)
+		for k in sides:
+			var k2 := (k + 1) % sides
+			f.poly([ring0[k], ring0[k2], ring1[k2], ring1[k]], col)
+		top = c1
+	add(root, f.commit(), vmat())
+	# Couronne : palmes en V qui retombent.
+	var crown := Sway.new()
+	crown.position = top
+	crown.amount = 0.05
+	crown.speed = 0.9
+	crown.phase = rng.randf() * TAU
+	root.add_child(crown)
+	var g := Facets.new()
+	var fronds := 7
+	for k in fronds:
+		var a := TAU * k / fronds + rng.randf_range(-0.2, 0.2)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-dir.z, 0, dir.x)
+		var length := h * rng.randf_range(0.55, 0.7)
+		var steps := 4
+		var col := LEAF.lerp(LEAF_LIGHT, rng.randf_range(0.0, 0.7))
+		var prev_c := Vector3.ZERO
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		for j in steps + 1:
+			var t := float(j) / steps
+			var c := dir * length * t + Vector3.UP * (0.45 * t - 1.1 * t * t) * length * 0.6
+			var w := sin(PI * minf(t * 1.15, 1.0)) * length * 0.2
+			var rib := c + Vector3.UP * w * 0.35
+			var l := c + side * w
+			var r := c - side * w
+			if j > 0:
+				g.poly([prev_c, prev_l, l, rib], col, Vector3.UP)
+				g.poly([prev_c, rib, r, prev_r], col.darkened(0.12), Vector3.UP)
+			prev_c = rib
+			prev_l = l
+			prev_r = r
+	add(crown, g.commit(), vmat())
+	var nut := SphereMesh.new()
+	nut.radius = 0.13
+	nut.height = 0.26
+	nut.radial_segments = 6
+	nut.rings = 3
+	for k in 3:
+		var a := TAU * k / 3.0
+		add(crown, nut, mat(COCONUT), Vector3(cos(a) * 0.16, -0.12, sin(a) * 0.16))
 	return root

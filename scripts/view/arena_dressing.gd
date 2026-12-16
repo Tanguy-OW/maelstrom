@@ -69,8 +69,8 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	var x := -hw - 6.0
 	while x <= hw + 6.0:
 		if absf(x) > 5.0:
-			_on(root, _palm(rng), Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.75, 0.95), rng.randf() * TAU)
-			_on(root, "grass-plant", Vector2(x + rng.randf_range(-2, 2), hh + 5.0 + rng.randf_range(0, 2)), 1.0, rng.randf() * TAU)
+			_tree(root, rng, Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), 1.0)
+			_shrub(root, rng, Vector2(x + rng.randf_range(-2, 2), hh + 5.0 + rng.randf_range(0, 2)), 0.8)
 		x += rng.randf_range(3.5, 5.0)
 	# Taverne de plage.
 	var tav := Vector2(-27.0, hh + 4.4)
@@ -103,7 +103,7 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	_duck(root, Vector2(5.0, hh + 2.6), 1.1, ArenaTerrain.height(arena, Vector2(5.0, hh + 2.6)))
 
 	# Au-delà du terrain modelé : un sol simple, pour les écrans très hauts ou très larges.
-	var far_grass := ArenaTerrain.GRASS * 0.95
+	var far_grass := ArenaTerrain.GRASS_DARK.darkened(0.12)
 	_slab(root, Rect2(-hw - 60.0, hh + 14.5, arena.size.x + 120.0, 60.0), 0.75, far_grass, far_grass)
 	_slab(root, Rect2(-hw - 60.0, -hh, 46.5, arena.size.y + 15.0), 1.9, far_grass, far_grass)
 	_slab(root, Rect2(hw + 13.5, -hh, 46.5, arena.size.y + 15.0), 1.9, far_grass, far_grass)
@@ -111,14 +111,16 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	for side in [-1.0, 1.0]:
 		var y := -hh + 1.5
 		while y <= hh - 1.5:
-			var model: String = "q:Environment_Cliff%d" % (1 + rng.randi() % 4)
-			_on(root, model, Vector2(side * (hw + 2.4 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(0.42, 0.55), rng.randf() * TAU, -0.6)
+			_cliff(root, rng, Vector2(side * (hw + 2.4 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(1.5, 1.9))
 			y += rng.randf_range(3.2, 4.2)
+		# Buissons épars : l'herbe n'est plus un aplat.
+		for k in 14:
+			_shrub(root, rng, Vector2(side * (hw + 5.0 + rng.randf_range(0, 7)), rng.randf_range(-hh + 1, hh + 4)), rng.randf_range(0.5, 0.9))
 		for k in 6:
 			var p := Vector2(side * (hw + 4.0 + rng.randf_range(0, 6)), rng.randf_range(-hh + 2, hh - 2))
 			if rng.randf() < 0.5:
-				_on(root, "patch-grass-foliage", p, rng.randf_range(0.6, 0.9), rng.randf() * TAU)
-			_on(root, _palm(rng), p + Vector2(0.8, 0.4), rng.randf_range(0.75, 0.95), rng.randf() * TAU)
+				_shrub(root, rng, p, rng.randf_range(0.8, 1.1))
+			_tree(root, rng, p + Vector2(0.8, 0.4), rng.randf_range(0.9, 1.1))
 
 
 static func _build_rect(root: Node3D, r: Rect2, kind: String) -> void:
@@ -147,13 +149,13 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 	match kind:
 		"ilot", "ilot_tour":
 			for k in 3:
-				_on(root, "grass-plant", p + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r)) * 0.45, 0.9, rng.randf() * TAU, 0.0)
+				_shrub(root, rng, p + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r)) * 0.45, 0.55)
 			if kind == "ilot_tour":
 				var t := _put(root, DioramaModels.tower(), p, rng.randf() * TAU, ArenaTerrain.height(arena, p) - 0.1)
 				t.scale = Vector3.ONE * 0.8
 				_on(root, "flag-pirate-high", p + Vector2(1.3, 0.6), 0.6, 0.0, 0.0)
 			elif r > 2.5:
-				_on(root, _palm(rng), p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.8, rng.randf() * TAU, 0.0)
+				_tree(root, rng, p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.95)
 				_on(root, "q:Prop_Chest_Closed", p + Vector2(0.9, 0.9), 0.45, rng.randf() * TAU, 0.0)
 			else:
 				_put(root, DioramaModels.rock_cluster(r * 0.62, 100 + i, true), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
@@ -164,10 +166,10 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 		"cote":
 			if absf(p.x) >= hw - 0.1:
 				# Est et ouest : avancée rocheuse de la falaise.
-				_on(root, "q:Environment_Cliff%d" % (1 + rng.randi() % 4), p, (2.0 * r) / 6.5, rng.randf() * TAU, -0.4)
+				_cliff(root, rng, p, r * 0.9)
 			elif p.y > 0.0:
 				# Sud : dune de sable avec un palmier.
-				_on(root, _palm(rng), p + Vector2(0.0, 0.6), 0.75, rng.randf() * TAU, 0.0)
+				_tree(root, rng, p + Vector2(0.0, 0.6), 0.9)
 			else:
 				# Nord : bastion du fort, avec son canon.
 				_mound(root, p, r, PAVING_SIDE, 0.9, PAVING)
@@ -192,17 +194,28 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			pass
 
 
+## Palmier fait maison posé sur le terrain.
+static func _tree(root: Node3D, rng: RandomNumberGenerator, p: Vector2, s: float) -> void:
+	var t := _put(root, DioramaModels.palm(2.6, rng.randi()), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p) - 0.05)
+	t.scale = Vector3.ONE * s
+
+
+## Buisson fait maison posé sur le terrain.
+static func _shrub(root: Node3D, rng: RandomNumberGenerator, p: Vector2, s: float) -> void:
+	_put(root, DioramaModels.bush(s, rng.randi()), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p))
+
+
+## Bloc de falaise fait maison : rochers chauds coiffés d'herbe.
+static func _cliff(root: Node3D, rng: RandomNumberGenerator, p: Vector2, r: float) -> void:
+	_put(root, DioramaModels.rock_cluster(r, rng.randi(), false, ArenaTerrain.GRASS_DARK, CLIFF), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p) - 0.3)
+
+
 ## Pose un modèle fait maison : position au sol, rotation autour de la verticale.
 static func _put(root: Node3D, node: Node3D, p: Vector2, rot: float, y: float) -> Node3D:
 	node.position = Vector3(p.x, y, p.y)
 	node.rotation.y = rot
 	root.add_child(node)
 	return node
-
-
-## Un palmier du Pirate Kit de Quaternius, au hasard parmi les trois.
-static func _palm(rng: RandomNumberGenerator) -> String:
-	return "q:Environment_PalmTree_%d" % (1 + rng.randi() % 3)
 
 
 ## Un personnage animé du Pirate Kit, posé au sol, qui joue son animation en boucle.
