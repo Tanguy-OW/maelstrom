@@ -15,48 +15,18 @@ const CREAM := Color("f3ead6")
 const INK := Color("1e1a17")
 const OUTLINE_GROW := 0.025
 
-static var _mats: Dictionary = {}
-static var _outline: StandardMaterial3D
 static var _sail_tex: Dictionary = {}
 
 
 # --- Matériaux ---------------------------------------------------------------
 
 ## Peinture mate en aplats, avec le fin contour sombre commun à tout le jeu.
-static func paint(c: Color, outlined: bool = true) -> StandardMaterial3D:
-	var key := c.to_html() + ("o" if outlined else "")
-	if _mats.has(key):
-		return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.85
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	if outlined:
-		m.next_pass = outline()
-	_mats[key] = m
-	return m
+static func paint(c: Color, outlined: bool = true) -> Material:
+	return ToyShader.paint(c, null, false, 0.0, outlined)
 
 
-static func vertex_paint() -> StandardMaterial3D:
-	if _mats.has("vertex"):
-		return _mats["vertex"]
-	var m := paint(Color.WHITE).duplicate() as StandardMaterial3D
-	m.vertex_color_use_as_albedo = true
-	m.next_pass = outline()
-	_mats["vertex"] = m
-	return m
-
-
-static func outline() -> StandardMaterial3D:
-	if _outline == null:
-		_outline = StandardMaterial3D.new()
-		_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_outline.albedo_color = Color(0.12, 0.08, 0.06)
-		_outline.cull_mode = BaseMaterial3D.CULL_FRONT
-		_outline.grow = true
-		_outline.grow_amount = OUTLINE_GROW
-	return _outline
+static func vertex_paint() -> Material:
+	return ToyShader.paint(Color.WHITE, null, true)
 
 
 # --- Petits outils de forme --------------------------------------------------
@@ -302,12 +272,7 @@ static func ship(slot: int) -> Node3D:
 			part(c, torus(0.1, 0.15), Vector3(0, 0.22, 0), paint(BRASS), Vector3(1, 1.4, 1))
 	# Mâts, vergues, voiles.
 	var tex := sail_texture(slot)
-	var sail_mat := StandardMaterial3D.new()
-	sail_mat.albedo_texture = tex
-	sail_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	sail_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	sail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sail_mat.roughness = 1.0
+	var sail_mat := ToyShader.paint(Color.WHITE, tex, false, 0.0, false, true)
 	var masts := [[0.15, 3.0, 2.05, 1.6], [1.05, 2.4, 1.6, 1.2]]
 	for m in masts:
 		var mx: float = m[0]

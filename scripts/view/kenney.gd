@@ -37,14 +37,10 @@ static func instance(model: String) -> Node3D:
 
 ## Style commun à tous les modèles : ombrage en aplats (façon dessin animé)
 ## et fin contour sombre, pour l'aspect « jouet » et la lisibilité.
-static func stylize(mat: StandardMaterial3D) -> StandardMaterial3D:
+static func stylize(mat: StandardMaterial3D) -> Material:
 	if _styled.has(mat):
 		return _styled[mat]
-	var copy := mat.duplicate() as StandardMaterial3D
-	copy.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	copy.specular_mode = BaseMaterial3D.SPECULAR_TOON
-	copy.roughness = 0.7
-	copy.next_pass = outline_material()
+	var copy := ToyShader.from_standard(mat)
 	_styled[mat] = copy
 	return copy
 

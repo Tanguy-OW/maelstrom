@@ -68,7 +68,7 @@ var _ships: Dictionary = {}
 var _balls: Dictionary = {}
 var _floaters: Dictionary = {}
 var _ball_mesh: SphereMesh
-var _ball_mat: StandardMaterial3D
+var _ball_mat: Material
 var _arena_root: Node3D
 const CAMERA_PITCH := 50.0
 const CAM_DIST := 60.0

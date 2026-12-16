@@ -172,11 +172,6 @@ static func build(root: Node3D, arena: ArenaDef) -> MeshInstance3D:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	mi.material_override = m
+	mi.material_override = ToyShader.paint(Color.WHITE, null, true, 0.0, false)
 	root.add_child(mi)
 	return mi

@@ -79,3 +79,8 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Eau un peu éclaircie pour le nouveau rendu. 120 images/s sur Mac (plafond de l'écran).
 - Socle en bois écarté : avec la caméra vivante, les bords de la maquette ne sont jamais à l'écran.
 - Captures : fenêtre rangée dans un coin de l'écran (macOS ne dessine pas une fenêtre entièrement cachée).
+
+## 16 déc. — Peinture commune
+- Un seul matériau pour tout le décor et les navires (scripts/view/toy_shader.gd) : couleurs des packs ramenées dans la palette de la planche, lumière en deux aplats, liseré chaud, contour d'épaisseur constante à l'écran.
+- Couleurs des joueurs alignées sur la planche (#D9483B, #3B7DD8, #E8B82E, #3E9A5E).
+- Reste : le fort du nord (Kenney) à remplacer par un modèle sur mesure.

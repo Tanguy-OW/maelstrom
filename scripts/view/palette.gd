@@ -3,7 +3,7 @@ extends RefCounted
 ## Couleurs et identités des joueurs : une couleur ET une forme de figure de proue,
 ## pour que les daltoniens distinguent aussi les navires.
 
-const PLAYER_COLORS: Array[Color] = [Color("e5484d"), Color("3e8ef7"), Color("f5c518"), Color("30a46c")]
+const PLAYER_COLORS: Array[Color] = [Color("d9483b"), Color("3b7dd8"), Color("e8b82e"), Color("3e9a5e")]
 const PLAYER_NAMES: Array[String] = ["Rouge", "Bleu", "Jaune", "Vert"]
 const FIGUREHEADS: Array[String] = ["boule", "pointe", "cube", "anneau"]
 
@@ -24,11 +24,9 @@ static func player_label(slot: int) -> String:
 	return "%s · %s" % [PLAYER_NAMES[slot], FIGUREHEADS[slot]]
 
 
-static func mat(c: Color, roughness: float = 0.85) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = roughness
-	return m
+## Peinture commune du port-jouet (voir ToyShader). roughness est gardé pour compatibilité.
+static func mat(c: Color, _roughness: float = 0.85) -> Material:
+	return ToyShader.paint(c)
 
 
 static func flat(c: Color) -> StandardMaterial3D:
