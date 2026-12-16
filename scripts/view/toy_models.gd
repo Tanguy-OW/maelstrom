@@ -235,7 +235,22 @@ static func sail_texture(slot: int) -> ImageTexture:
 
 
 ## Voile gonflée vers l'avant (+X), tendue en travers du navire.
-static func sail_mesh(w: float, h: float, belly: float) -> ArrayMesh:
+static func sail_mesh(w: float, h: float, belly: float, tears: int = 0, seed_value: int = 1) -> ArrayMesh:
+	# Déchirures : on retire des carreaux de toile, de plus en plus nombreux,
+	# et le bas de la voile s'effiloche.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var gone := {}
+	for t in tears:
+		var ci := rng.randi_range(1, 6)
+		var cj := rng.randi_range(1, 4)
+		gone[Vector2i(ci, cj)] = true
+		var d: Vector2i = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][rng.randi() % 4]
+		gone[Vector2i(ci, cj) + d] = true
+	if tears >= 3:
+		for i in 8:
+			if rng.randf() < 0.45:
+				gone[Vector2i(i, 5)] = true
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nu := 8
@@ -251,6 +266,8 @@ static func sail_mesh(w: float, h: float, belly: float) -> ArrayMesh:
 		pts.append(row)
 	for j in nv:
 		for i in nu:
+			if gone.has(Vector2i(i, j)):
+				continue
 			var q := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j][i], pts[j + 1][i + 1], pts[j + 1][i]]
 			for e in q:
 				st.set_uv(e[1])
@@ -264,8 +281,10 @@ static func ship(slot: int) -> Node3D:
 	var col := Palette.color(slot)
 	var root := Node3D.new()
 	var h := MeshInstance3D.new()
+	h.name = "Hull"
 	h.mesh = hull(col)
-	h.material_override = vertex_paint()
+	# Matériau propre à ce navire : ShipView le noircit quand il prend des coups.
+	h.material_override = vertex_paint().duplicate()
 	root.add_child(h)
 	var D := DioramaModels
 	# Château arrière surélevé : le pont du capitaine, toit à la couleur du joueur.
@@ -304,6 +323,9 @@ static func ship(slot: int) -> Node3D:
 	sail.material_override = ToyShader.paint(Color.WHITE, sail_texture(slot), false, 0.0, false, true)
 	sail.position = Vector3(mx + 0.12, yard_top - sh, 0)
 	root.add_child(sail)
+	# Voiles de rechange, de plus en plus déchirées : ShipView les échange selon la coque.
+	sail.set_meta("tears", [sail.mesh, sail_mesh(sw, sh, 0.55, 1, 11 + slot), sail_mesh(sw, sh, 0.55, 3, 11 + slot), sail_mesh(sw, sh, 0.55, 5, 11 + slot)])
+	_damage_stages(root)
 	# Beaupré épais et petite voile d'étai triangulaire.
 	var bow_tip := Vector3(BOW + 0.75, 1.3, 0)
 	var sprit := Node3D.new()
@@ -334,6 +356,40 @@ static func ship(slot: int) -> Node3D:
 	pm.size = Vector3(0.45, 1.6, 0.03)
 	part(pennant, pm, Vector3(-0.8, 0, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	return root
+
+
+## Quatre paliers de dégâts, cachés au départ (« Dmg1 » à « Dmg4 ») : brèches noires
+## aux flancs avec planches arrachées, brûlures et planches cassées sur le pont.
+static func _damage_stages(root: Node3D) -> void:
+	var D := DioramaModels
+	var spots := [[0.75, 1.0], [-0.55, -1.0], [0.15, 1.0], [-0.15, -1.0]]
+	var burnt := Color("2a1c14")
+	for st in 4:
+		var n := Node3D.new()
+		n.name = "Dmg%d" % (st + 1)
+		n.visible = false
+		root.add_child(n)
+		var x: float = spots[st][0]
+		var side: float = spots[st][1]
+		var hw := _half_width(x)
+		var gh := _gunwale(x)
+		# Brèche au flanc, juste sous le plat-bord.
+		# Brèche : un morceau de plat-bord arraché, noir, visible d'en haut.
+		D.add(n, D.bevel_box(Vector3(0.6, 0.34, 0.16), 0.04), paint(INK, false),
+			Vector3(x, gh - 0.14, side * (hw - 0.04)))
+		# Échardes claires qui sortent de la brèche.
+		for k in 3:
+			var sp := D.add(n, D.bevel_box(Vector3(0.42, 0.07, 0.09), 0.02), paint(WOOD_LIGHT, false),
+				Vector3(x - 0.22 + k * 0.22, gh + 0.02 + (k % 2) * 0.06, side * (hw + 0.04)))
+			sp.rotation = Vector3(side * (0.6 + k * 0.25), 0.3 * (k - 1), 0.5 - k * 0.4)
+		# Brûlure et planche cassée sur le pont : ce qu'on voit d'en haut.
+		var deck_x := x * 0.7
+		var burn := D.add(n, D.bevel_cyl(0.32, 0.3, 0.03, 7, 0.01), paint(burnt, false),
+			Vector3(deck_x, _gunwale(deck_x) - 0.19, side * 0.25))
+		burn.scale = Vector3(1.0, 1.0, 0.75)
+		var plank := D.add(n, D.bevel_box(Vector3(0.55, 0.05, 0.13), 0.015), paint(WOOD_LIGHT, false),
+			Vector3(deck_x + 0.1, _gunwale(deck_x) - 0.1, side * 0.3))
+		plank.rotation = Vector3(0.25 * side, 0.7, 0.3)
 
 
 # --- Capitaines figurines ----------------------------------------------------

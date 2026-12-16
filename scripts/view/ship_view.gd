@@ -21,6 +21,9 @@ var _fire: CPUParticles3D
 var _sail: Node3D
 var _pennant: Node3D
 var _fill: float = 0.0
+var _model: Node3D
+var _stage: int = -1
+var _sag: float = 0.0
 var _pitch: float = 0.0
 var _prev_speed: float = 0.0
 var _roll: float = 0.0
@@ -38,6 +41,7 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	# Navire-jouet du joueur (voir la planche de style), avec son capitaine à la barre.
 	var model := ToyModels.ship(slot)
 	_body.add_child(model)
+	_model = model
 	_sail = model.get_node_or_null("Sail")
 	_pennant = model.get_node_or_null("Pennant")
 	var cap := ToyModels.captain(slot)
@@ -131,7 +135,12 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_pitch = lerpf(_pitch, clampf(accel * 0.012, -0.09, 0.09), 0.08)
 	_body.rotation.x = _roll + _kick + sin(_time * 1.7 + slot) * 0.035
 	_body.rotation.z = _pitch + sin(_time * 1.3 + slot * 2.0) * 0.025
-	_body.position.y = sin(_time * 2.1 + slot) * 0.04
+	# Plus il est abîmé, plus il s'enfonce et donne de la bande.
+	var dmg := clampf(1.0 - s.hull / _cfg.ship_hull, 0.0, 1.0)
+	_sag = lerpf(_sag, dmg, 0.05)
+	_body.rotation.x += _sag * 0.1 * (1.0 if slot % 2 == 0 else -1.0)
+	_body.position.y = sin(_time * 2.1 + slot) * 0.04 - _sag * 0.22
+	_show_damage(dmg)
 	_animate_rigging(k, turn)
 	# Clignote pendant la protection de départ.
 	_body.visible = s.invuln <= 0.0 or fmod(_time, 0.2) < 0.13
@@ -141,6 +150,30 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_bow.emitting = speed > 4.0
 	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
 	_fire.emitting = s.hull < _cfg.ship_hull * 0.3
+
+
+## Paliers de dégâts visibles sur la maquette : brèches, pont brûlé, voile déchirée.
+func _show_damage(dmg: float) -> void:
+	var stage := int(floor(dmg * 5.0 + 0.0001))
+	stage = clampi(stage, 0, 4)
+	if stage == _stage or _model == null:
+		return
+	_stage = stage
+	for i in 4:
+		var n := _model.get_node_or_null("Dmg%d" % (i + 1))
+		if n:
+			n.visible = stage > i
+	# La coque noircit, palier après palier (suie, brûlures).
+	var hull_mi := _model.get_node_or_null("Hull") as MeshInstance3D
+	if hull_mi and hull_mi.material_override is ShaderMaterial:
+		var soot := Color.WHITE.lerp(Color(0.3, 0.24, 0.21), float(stage) / 4.0 * 0.85)
+		(hull_mi.material_override as ShaderMaterial).set_shader_parameter("albedo", soot)
+	if _sail:
+		# Gréement en vrac : la voile pend de travers aux derniers paliers.
+		_sail.rotation.x = [0.0, 0.0, 0.0, 0.16, 0.3][stage]
+	if _sail and _sail.has_meta("tears"):
+		var tears: Array = _sail.get_meta("tears")
+		(_sail as MeshInstance3D).mesh = tears[clampi(stage - 1, 0, 3)] if stage > 0 else tears[0]
 
 
 ## Voile gonflée selon la vitesse, fanion qui flotte vers l'arrière (ou pend à l'arrêt).

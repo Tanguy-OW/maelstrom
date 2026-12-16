@@ -109,3 +109,10 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Gîte plus marquée dans les virages, d'autant plus qu'on va vite ; la proue se lève à l'accélération et plonge au freinage.
 - Fanion de tête de mât : pend à l'arrêt, flotte vers l'arrière et claque plus vite en pleine course, s'écarte dans les virages.
 - Outil : `--clip=N` enregistre N images successives (avec `--fixed-fps 30`) pour monter une courte vidéo.
+
+## Dégâts visibles sur le navire (16 déc.)
+- Quatre paliers (tous les 20 % de coque perdue) : brèche noire au plat-bord avec échardes, brûlure et planche cassée sur le pont.
+- La coque noircit palier après palier (matériau propre à chaque navire).
+- La voile se troue (carreaux de toile retirés), puis s'effiloche en bas et pend de travers aux deux derniers paliers.
+- Le navire s'enfonce et donne de la bande à mesure qu'il s'abîme ; fumée sous 60 %, feu sous 30 % (déjà là).
+- Planche de contrôle : `tests/damage_board.gd` (cinq navires de neuf à presque coulé).
