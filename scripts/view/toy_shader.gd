@@ -7,18 +7,22 @@ extends RefCounted
 ## - Lumière en deux aplats nets (ombre / lumière) et léger liseré chaud sur les bords.
 ## - Contour sombre d'épaisseur constante à l'écran, quelle que soit la taille du modèle.
 
+const OUTLINES := false
+const METALS := ["2a2a2e", "2b2b2e", "d4a643", "2c2e33", "f2b705"]
 const OUTLINE_PX := 1.7
 const OUTLINE_COLOR := Color(0.14, 0.09, 0.07)
 
 const PAINT_CODE := """
 shader_type spatial;
-render_mode specular_disabled;
+render_mode specular_schlick_ggx;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_tex = false;
 uniform bool use_vertex = false;
 uniform float grade = 0.0;
+uniform float metal = 0.0;
+uniform float rough = 0.8;
 // Matière peinte : grain de bois et coups de pinceau, projetés depuis le monde.
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float grain_strength = 1.0;
@@ -70,22 +74,18 @@ void fragment() {
 		h.y = min(h.y * 1.0, 0.72);
 		h.z = 0.03 + h.z * 0.9;
 		vec3 g = hsv2rgb(h) * vec3(1.04, 1.0, 0.9);
+		// Les blancs des packs (murailles, tours) deviennent une pierre chaude.
+		float white = smoothstep(0.72, 0.92, h.z) * (1.0 - smoothstep(0.08, 0.25, h.y));
+		g = mix(g, g * vec3(0.84, 0.79, 0.69), white);
 		c = mix(c, g, grade);
 	}
 	float g = grain_at(wpos, wnrm);
 	c *= mix(1.0, mix(0.78, 1.16, g), clamp(grain_strength, 0.0, 2.0) * 0.6);
 	ALBEDO = c;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = rough;
+	METALLIC = metal;
 }
 
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float band = smoothstep(-0.02, 0.06, ndl) * 0.72 + smoothstep(0.5, 0.58, ndl) * 0.28;
-	float lit = band * ATTENUATION;
-	DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * 0.35 * lit;
-	DIFFUSE_LIGHT += LIGHT_COLOR * vec3(1.0, 0.85, 0.6) * rim / PI;
-}
 """
 
 const OUTLINE_CODE := """
@@ -141,7 +141,7 @@ static func _shader(two_sided: bool = false) -> Shader:
 	if two_sided:
 		if _paint_shader_2s == null:
 			_paint_shader_2s = Shader.new()
-			_paint_shader_2s.code = PAINT_CODE.replace("render_mode specular_disabled;", "render_mode specular_disabled, cull_disabled;")
+			_paint_shader_2s.code = PAINT_CODE.replace("render_mode specular_schlick_ggx;", "render_mode specular_disabled, cull_disabled;")
 		return _paint_shader_2s
 	if _paint_shader == null:
 		_paint_shader = Shader.new()
@@ -176,8 +176,14 @@ static func paint(c: Color, tex: Texture2D = null, vertex: bool = false, grade: 
 	m.set_shader_parameter("grade", grade)
 	m.set_shader_parameter("grain", grain_texture())
 	m.set_shader_parameter("grain_strength", 1.6 if vertex and not outlined else 1.0)
-	if outlined:
+	# Plus de contour noir : le volume se lit par l'occlusion, les ombres et l'écume.
+	if outlined and OUTLINES:
 		m.next_pass = outline()
+	# Fer des canons et laiton : métal satiné.
+	var hx := c.to_html(false)
+	if hx in METALS:
+		m.set_shader_parameter("metal", 0.8)
+		m.set_shader_parameter("rough", 0.35)
 	_cache[key] = m
 	return m
 

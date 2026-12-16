@@ -84,3 +84,10 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Un seul matériau pour tout le décor et les navires (scripts/view/toy_shader.gd) : couleurs des packs ramenées dans la palette de la planche, lumière en deux aplats, liseré chaud, contour d'épaisseur constante à l'écran.
 - Couleurs des joueurs alignées sur la planche (#D9483B, #3B7DD8, #E8B82E, #3E9A5E).
 - Reste : le fort du nord (Kenney) à remplacer par un modèle sur mesure.
+
+## 16 déc. — Direction « diorama arcade »
+- Caméra en perspective, inclinée à 53°, objectif serré (32°) : on voit la hauteur des tours, des voiles et des murailles.
+- Plus de contour noir : le volume se lit par l'occlusion, les ombres franches et l'écume.
+- Soleil #FFF2D6 haut et à 45°, lumière du ciel bleutée (ombres bleu-violet).
+- Palette de la fiche : eau #0B5D7A → #1CA3A8, écume #F4FAFC, sable chaud, pierre chaude au lieu du blanc, bois #7A4B2A, végétation #4A8C3F ; fer et laiton métalliques.
+- Écarté : arène « archipel organique » (le bassin du port est un choix de la bible), canons « 2 par flanc » (la bordée tire 3 boulets).

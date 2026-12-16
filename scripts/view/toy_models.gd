@@ -4,11 +4,11 @@ extends RefCounted
 ## navire-jouet, capitaines figurines. Voir docs/direction-artistique/planche.html.
 ## Repère du navire : proue vers +X, bâbord vers -Z, ligne de flottaison à y = 0.
 
-const WOOD := Color("9c6b40")
-const WOOD_LIGHT := Color("c9965f")
-const WOOD_DARK := Color("6b4528")
-const HULL_LOW := Color("7a4a2c")
-const IRON := Color("2a2a2e")
+const WOOD := Color("7a4b2a")
+const WOOD_LIGHT := Color("a66e44")
+const WOOD_DARK := Color("4e2f1a")
+const HULL_LOW := Color("5a361e")
+const IRON := Color("2c2e33")
 const BRASS := Color("d4a643")
 const SKIN := Color("e8c79c")
 const CREAM := Color("f3ead6")

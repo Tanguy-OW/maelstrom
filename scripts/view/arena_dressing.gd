@@ -8,9 +8,9 @@ extends RefCounted
 const PX_PER_UNIT := 2.5
 const SHORE_RANGE := 6.0
 
-const PAVING := Color("a59d8c")
-const PAVING_SIDE := Color("6f675b")
-const BEACH := Color("cdb07a")
+const PAVING := Color("b3a78e")
+const PAVING_SIDE := Color("8c8270")
+const BEACH := Color("d9b277")
 const BEACH_WET := Color("a88d5f")
 const GRASS := Color("56683f")
 const GRASS_DARK := Color("4f8a3a")

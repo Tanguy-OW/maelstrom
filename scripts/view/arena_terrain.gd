@@ -7,13 +7,13 @@ extends RefCounted
 const STEP := 0.5
 const SEA_LEVEL_OFFSET := -0.06
 
-const WET_SAND := Color(0.58, 0.50, 0.38)
-const SAND := Color(0.72, 0.61, 0.43)
-const DRY_SAND := Color(0.76, 0.66, 0.47)
-const GRASS := Color(0.43, 0.50, 0.30)
-const GRASS_DARK := Color(0.33, 0.42, 0.25)
-const ROCK := Color(0.50, 0.45, 0.40)
-const ROCK_DARK := Color(0.38, 0.34, 0.31)
+const WET_SAND := Color("c2955b")
+const SAND := Color("dcb377")
+const DRY_SAND := Color("d6ad70")
+const GRASS := Color("4a8c3f")
+const GRASS_DARK := Color("3b7434")
+const ROCK := Color("9e9589")
+const ROCK_DARK := Color("5c5852")
 const SEABED := Color(0.36, 0.42, 0.38)
 
 static var _noise: FastNoiseLite

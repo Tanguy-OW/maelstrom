@@ -6,9 +6,9 @@ extends Node3D
 const WATER_SHADER := """
 shader_type spatial;
 render_mode specular_schlick_ggx;
-uniform vec3 deep : source_color = vec3(0.09, 0.28, 0.38);
-uniform vec3 mid : source_color = vec3(0.13, 0.40, 0.48);
-uniform vec3 lagoon : source_color = vec3(0.30, 0.58, 0.55);
+uniform vec3 deep : source_color = vec3(0.01, 0.17, 0.27);
+uniform vec3 mid : source_color = vec3(0.016, 0.27, 0.36);
+uniform vec3 lagoon : source_color = vec3(0.03, 0.45, 0.47);
 uniform vec3 sand_floor : source_color = vec3(0.52, 0.62, 0.52);
 uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec4 shore_rect;
@@ -45,7 +45,7 @@ void fragment() {
 	float foam_line = 1.0 - smoothstep(0.0, 0.12 + foam_n * 0.3 + 0.06 * sin(TIME * 1.6 + foam_n * 6.0), d);
 	float foam_bits = smoothstep(0.7, 0.76, foam_n) * (1.0 - smoothstep(0.2, 0.8 + foam_n * 0.5, d));
 	float foam = clamp(foam_line + foam_bits * 0.45, 0.0, 1.0);
-	col = mix(col, vec3(0.86, 0.88, 0.85), foam * 0.85);
+	col = mix(col, vec3(0.957, 0.98, 0.988), foam * 0.9);
 	// Reflets du soleil, scintillants.
 	float sp = noise(p * 3.0 + vec2(TIME * 0.9, TIME * 0.4)) * noise(p * 2.3 - vec2(TIME * 0.6, 0.0));
 	col += vec3(1.0, 0.96, 0.85) * smoothstep(0.55, 0.75, sp) * 0.18 * (1.0 - lag);
@@ -70,7 +70,8 @@ var _floaters: Dictionary = {}
 var _ball_mesh: SphereMesh
 var _ball_mat: Material
 var _arena_root: Node3D
-const CAMERA_PITCH := 50.0
+const CAMERA_PITCH := 53.0
+const CAM_FOV := 32.0
 const CAM_DIST := 60.0
 const HUD_SHARE := 0.105
 const TOP_SHARE := 0.09
@@ -221,14 +222,23 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("33454a")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("8fa9c4")
-	env.ambient_light_energy = 0.42
+	# Lumière du ciel : ombres bleu-violet, jamais grises ni noires.
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("7ec8e3")
+	sky_mat.sky_horizon_color = Color("a9d6e5")
+	sky_mat.ground_horizon_color = Color("3d6470")
+	sky_mat.ground_bottom_color = Color("2b4c59")
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 0.85
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.05
+	env.adjustment_contrast = 1.08
 	# Rendu complet (ordinateur) : ombre douce dans les creux, halo des explosions.
 	# La version web, en rendu léger, ignore ces réglages sans erreur.
 	env.ssao_enabled = true
@@ -247,19 +257,21 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38, -58, 0)
-	sun.light_energy = 1.15
-	sun.light_color = Color("ffdcae")
+	sun.rotation_degrees = Vector3(-56, -45, 0)
+	sun.light_energy = 1.2
+	sun.light_color = Color("fff2d6")
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.65
-	sun.shadow_blur = 1.5
+	sun.shadow_opacity = 0.8
+	sun.shadow_blur = 0.8
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 	camera = Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.near = 1.0
-	camera.far = 200.0
+	# Perspective à objectif serré : effet maquette, sans déformation.
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = CAM_FOV
+	camera.near = 2.0
+	camera.far = 400.0
 	add_child(camera)
 	camera.look_at_from_position(Vector3(0, 60.0 * sin(deg_to_rad(CAMERA_PITCH)), 60.0 * cos(deg_to_rad(CAMERA_PITCH))), Vector3.ZERO)
 	camera.current = true
@@ -289,9 +301,10 @@ func focus_on(p: Vector2, view_size: float) -> void:
 
 func _fit_camera() -> void:
 	if _focus_size > 0.0:
-		var target := Vector3(_focus_point.x, 0.0, _focus_point.y)
-		camera.look_at_from_position(target + Vector3(0, 60.0 * sin(deg_to_rad(CAMERA_PITCH)), 60.0 * cos(deg_to_rad(CAMERA_PITCH))), target)
-		camera.size = _focus_size
+		_cam_center = _focus_point
+		_cam_size = _focus_size
+		_full_size = _focus_size
+		_place_camera()
 		camera.v_offset = 0.0
 		return
 	var vp := get_viewport().get_visible_rect().size
@@ -345,11 +358,21 @@ func _follow(delta: float) -> void:
 
 
 func _place_camera() -> void:
+	# On raisonne en « hauteur de vue » (comme une caméra orthogonale), convertie en distance.
+	var dist := _cam_size * 0.5 / tan(deg_to_rad(CAM_FOV) * 0.5)
 	var target := Vector3(_cam_center.x, 0.0, _cam_center.y)
-	var up := Vector3(0, CAM_DIST * sin(deg_to_rad(CAMERA_PITCH)), CAM_DIST * cos(deg_to_rad(CAMERA_PITCH)))
+	var up := Vector3(0, dist * sin(deg_to_rad(CAMERA_PITCH)), dist * cos(deg_to_rad(CAMERA_PITCH)))
 	camera.look_at_from_position(target + up, target)
 	camera.size = _cam_size
 	camera.v_offset = -_cam_size * (HUD_SHARE - TOP_SHARE) * 0.5 - 0.6 * _cam_size / maxf(_full_size, 1.0)
+	# Flou maquette calé sur la distance de la caméra.
+	var attrs := camera.attributes as CameraAttributesPractical
+	if attrs != null:
+		var k := dist / CAM_DIST
+		attrs.dof_blur_far_distance = dist + 7.0 * k
+		attrs.dof_blur_far_transition = 14.0 * k
+		attrs.dof_blur_near_distance = maxf(dist - 10.0 * k, 1.0)
+		attrs.dof_blur_near_transition = 8.0 * k
 
 
 func _build_arena() -> void:
