@@ -154,3 +154,8 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Mortier : obus en cloche droit devant (15 u, 1,1 s de vol), cercle de chute visible, 28 dégâts au centre, fait sauter les mines. Boulets ramés : la cible touchée va moitié moins vite pendant 2,5 s (chaîne autour d'elle).
 - Baie : quatre chenaux de récifs (un par coin), élargis (le premier jet était infranchissable), caisse d'armes au milieu.
 - Bots : nouvel évitement par caps candidats (plus de blocage long mesuré) ; ils vont chercher les caisses et se servent des trois armes.
+
+## Versions à partager (16 déc.)
+- `Maelstrom-mac.zip` (jeu + LISEZ-MOI) et `Maelstrom-windows.zip` (Maelstrom.exe, bibliothèque Effekseer, LISEZ-MOI), à la racine, hors git.
+- Modèle d'export Windows 64 bits téléchargé avec l'accord de Tanguy : seul ce fichier (109 Mo) a été extrait de l'archive officielle Godot 4.7.2 par requêtes partielles, somme de contrôle vérifiée. Préréglage « Windows » ajouté (pck intégré à l'exe).
+- Version Windows non essayée sur un PC.
