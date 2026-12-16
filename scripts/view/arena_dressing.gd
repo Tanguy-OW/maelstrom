@@ -74,28 +74,33 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	x = -hw - 6.0
 	while x <= hw + 6.0:
 		if absf(x) > 5.0:
-			var palm := "palm-detailed-bend" if rng.randf() < 0.5 else "palm-detailed-straight"
-			_on(root, palm, Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.6, 0.8), rng.randf() * TAU)
+			_on(root, _palm(rng), Vector2(x + rng.randf_range(-1, 1), hh + 6.5 + rng.randf_range(0, 2.5)), rng.randf_range(0.75, 0.95), rng.randf() * TAU)
 			_on(root, "grass-plant", Vector2(x + rng.randf_range(-2, 2), hh + 5.0 + rng.randf_range(0, 2)), 1.0, rng.randf() * TAU)
 		x += rng.randf_range(3.5, 5.0)
 	# Taverne de plage.
 	var tav := Vector2(-27.0, hh + 4.4)
-	_on(root, "structure", tav, 0.9, 0.0)
-	_on(root, "structure-roof", tav, 0.9, 0.0, 2.2 * 0.9)
-	_on(root, "barrel", tav + Vector2(1.9, -0.6), 0.55, 0.3)
-	_on(root, "barrel", tav + Vector2(2.4, 0.2), 0.55, 1.3)
+	_on(root, "q:Environment_House3", tav + Vector2(0, 1.0), 0.6, 0.0)
+	_pirate(root, "q:Characters_Captain_Barbarossa", tav + Vector2(3.6, 0.4), 0.85, -0.4, "Idle")
+	_on(root, "q:Prop_Barrel", tav + Vector2(2.2, -0.9), 0.7, 0.3)
+	_on(root, "q:Prop_Barrel", tav + Vector2(2.9, -0.2), 0.7, 1.3)
 	_on(root, "crate-bottles", tav + Vector2(-1.9, -0.4), 0.7, 0.5)
 	_on(root, "bottle-large", tav + Vector2(1.6, -1.6), 0.8, 0.0)
 	# Navire pirate mis au sec, couché sur le flanc.
-	var careen := _on(root, "ship-pirate-large", Vector2(20.0, hh + 4.6), 0.36, PI * 0.5 + 0.15)
-	careen.rotation.z = 0.32
+	var careen := _on(root, "q:Ship_Large", Vector2(22.0, hh + 3.8), 0.32, 0.15, -0.3)
+	careen.rotation.x = 0.28
+	_pirate(root, "q:Characters_Henry", Vector2(17.5, hh + 2.6), 0.85, 0.5, "Idle")
 	# Chasse au trésor : trou, pelle, coffre, drapeau.
 	var dig := Vector2(12.0, hh + 2.6)
 	_on(root, "hole", dig, 0.6, 0.0)
-	_on(root, "chest", dig + Vector2(1.3, 0.2), 0.6, 0.6)
+	_on(root, "q:Prop_Chest_Gold", dig + Vector2(1.4, 0.2), 0.55, 0.6)
 	var shovel := _on(root, "tool-shovel", dig + Vector2(-1.0, -0.3), 0.6, 0.4)
 	shovel.rotation.z = 0.5
 	_on(root, "flag-pirate", dig + Vector2(0.3, 1.2), 0.6, 0.0)
+	_pirate(root, "q:Characters_Anne", dig + Vector2(-2.0, 0.4), 0.85, 0.3, "Idle")
+	# Squelette de baleine et crâne de rocher : le coin qui fait peur aux enfants.
+	_on(root, "q:Environment_LargeBones", Vector2(-18.5, hh + 4.4), 0.55, 0.7, -0.1)
+	_pirate(root, "q:Characters_Skeleton", Vector2(-15.4, hh + 2.8), 0.8, -0.3, "Idle")
+	_on(root, "q:Environment_Skulls", Vector2(29.5, hh + 4.0), 0.5, -0.4, -0.2)
 	# Barques échouées.
 	_on(root, "boat-row-small", Vector2(-10, hh + 1.8), 0.7, 0.4)
 	_on(root, "boat-row-large", Vector2(-30, hh + 2.2), 0.6, -0.5)
@@ -111,14 +116,14 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 	for side in [-1.0, 1.0]:
 		var y := -hh + 1.5
 		while y <= hh - 1.5:
-			var model: String = ["rocks-b", "rocks-c", "rocks-a"][rng.randi() % 3]
-			_on(root, model, Vector2(side * (hw + 1.6 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(0.4, 0.55), rng.randf() * TAU, -0.4)
-			y += rng.randf_range(2.6, 3.6)
+			var model: String = "q:Environment_Cliff%d" % (1 + rng.randi() % 4)
+			_on(root, model, Vector2(side * (hw + 2.4 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(0.42, 0.55), rng.randf() * TAU, -0.6)
+			y += rng.randf_range(3.2, 4.2)
 		for k in 6:
 			var p := Vector2(side * (hw + 4.0 + rng.randf_range(0, 6)), rng.randf_range(-hh + 2, hh - 2))
 			if rng.randf() < 0.5:
 				_on(root, "patch-grass-foliage", p, rng.randf_range(0.6, 0.9), rng.randf() * TAU)
-			_on(root, "palm-detailed-straight", p + Vector2(0.8, 0.4), rng.randf_range(0.6, 0.8), rng.randf() * TAU)
+			_on(root, _palm(rng), p + Vector2(0.8, 0.4), rng.randf_range(0.75, 0.95), rng.randf() * TAU)
 
 
 static func _build_rect(root: Node3D, r: Rect2, kind: String) -> void:
@@ -157,8 +162,8 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 				_on(root, "tower-complete-small", p, 0.55, rng.randf() * TAU, 0.0)
 				_on(root, "flag-pirate-high", p + Vector2(1.3, 0.6), 0.6, 0.0, 0.0)
 			elif r > 2.5:
-				_on(root, "palm-detailed-bend", p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.65, rng.randf() * TAU, 0.0)
-				_on(root, "chest", p + Vector2(0.9, 0.9), 0.5, rng.randf() * TAU, 0.0)
+				_on(root, _palm(rng), p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), 0.8, rng.randf() * TAU, 0.0)
+				_on(root, "q:Prop_Chest_Closed", p + Vector2(0.9, 0.9), 0.45, rng.randf() * TAU, 0.0)
 			else:
 				_on(root, "rocks-sand-c", p, r * 0.32, rng.randf() * TAU, 0.0)
 		"recif":
@@ -168,10 +173,10 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 		"cote":
 			if absf(p.x) >= hw - 0.1:
 				# Est et ouest : avancée rocheuse de la falaise.
-				_on(root, "rocks-b", p, (2.0 * r) / 4.6, rng.randf() * TAU, 0.0)
+				_on(root, "q:Environment_Cliff%d" % (1 + rng.randi() % 4), p, (2.0 * r) / 6.5, rng.randf() * TAU, -0.4)
 			elif p.y > 0.0:
 				# Sud : dune de sable avec un palmier.
-				_on(root, "palm-detailed-bend", p + Vector2(0.0, 0.6), 0.6, rng.randf() * TAU, 0.0)
+				_on(root, _palm(rng), p + Vector2(0.0, 0.6), 0.75, rng.randf() * TAU, 0.0)
 			else:
 				# Nord : bastion du fort, avec son canon.
 				_mound(root, p, r, PAVING_SIDE, 0.9, PAVING)
@@ -191,8 +196,29 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			var mid := p.lerp(stern, 0.45)
 			var wreck := Kenney.place(root, "ship-wreck", mid, 0.62, atan2(axis.x, axis.y), -0.9)
 			wreck.rotation.z = 0.18
+			# Un tentacule de kraken enlace l'épave : c'est lui qui l'a coulée.
+			var t := _pirate(root, "q:Characters_Tentacle", stern + axis * 0.4, 0.3, atan2(axis.x, axis.y) + PI * 0.5, "Tentacle_Idle")
+			t.position.y = -0.6
 		_:
 			pass
+
+
+## Un palmier du Pirate Kit de Quaternius, au hasard parmi les trois.
+static func _palm(rng: RandomNumberGenerator) -> String:
+	return "q:Environment_PalmTree_%d" % (1 + rng.randi() % 3)
+
+
+## Un personnage animé du Pirate Kit, posé au sol, qui joue son animation en boucle.
+static func _pirate(root: Node3D, model: String, p: Vector2, sc: float, rot: float, anim: String) -> Node3D:
+	var n := _on(root, model, p, sc, rot)
+	var players := n.find_children("*", "AnimationPlayer", true, false)
+	if players.size() > 0:
+		var ap := players[0] as AnimationPlayer
+		if ap.has_animation(anim):
+			ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
+			ap.play(anim)
+			ap.seek(randf() * 2.0, true)
+	return n
 
 
 # --- Personnages en pierre et en plastique ----------------------------------

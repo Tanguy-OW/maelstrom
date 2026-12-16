@@ -4,6 +4,7 @@ extends RefCounted
 ## Ce sont des modèles de travail, à remplacer plus tard par notre direction artistique.
 
 const DIR := "res://assets/kenney_pirate/glb/"
+const QDIR := "res://assets/quaternius_pirate/gltf/"
 ## Bande de la palette utilisée par les voiles (blanc lavande dégradé).
 const SAIL_STRIP := Rect2i(288, 380, 34, 132)
 
@@ -17,7 +18,11 @@ const OUTLINE := 0.05
 
 static func instance(model: String) -> Node3D:
 	if not _scenes.has(model):
-		_scenes[model] = load(DIR + model + ".glb")
+		# « q:Nom » désigne un modèle du Pirate Kit de Quaternius (CC0).
+		if model.begins_with("q:"):
+			_scenes[model] = load(QDIR + model.substr(2) + ".gltf")
+		else:
+			_scenes[model] = load(DIR + model + ".glb")
 	var scene: PackedScene = _scenes[model]
 	var node: Node3D = scene.instantiate()
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
