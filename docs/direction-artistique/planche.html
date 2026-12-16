@@ -57,6 +57,14 @@ li{margin-bottom:.45em}
 .ask{background:var(--sea);color:#f4ecdc}
 .ask li{color:#e5dcc9}
 .ask strong{color:#fff}
+.fx{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
+.w{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.w h3{margin-bottom:4px}.w .how{color:var(--soft);margin-bottom:12px}
+.m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.m div{border-top:3px solid var(--line);padding-top:8px}
+.m b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:15px;letter-spacing:.02em;color:var(--accent)}
+.w .snd{margin-top:10px;font-size:15px;color:var(--soft)}
+@media(max-width:780px){.m{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:780px){.hero .wrap,.two,.sec,.sec.rev,.dodont{grid-template-columns:minmax(0,1fr)}.sec.rev figure{order:0}}
 </style>
 </head>
@@ -75,7 +83,7 @@ li{margin-bottom:.45em}
 </header>
 
 <nav class="scroll" aria-label="Sections">
- <a href="#regles">Les règles</a><a href="#palette">Palette</a><a href="#navires">Navires</a><a href="#capitaines">Capitaines</a><a href="#accessoires">Chaloupe et grappin</a><a href="#effets">Effets</a><a href="#interface">Mascotte et interface</a><a href="#production">Production</a><a href="#decisions">À trancher</a>
+ <a href="#regles">Les règles</a><a href="#palette">Palette</a><a href="#navires">Navires</a><a href="#capitaines">Capitaines</a><a href="#accessoires">Chaloupe et grappin</a><a href="#effets">Effets</a><a href="#armes">Armes et effets</a><a href="#interface">Mascotte et interface</a><a href="#production">Production</a><a href="#decisions">À trancher</a>
 </nav>
 
 <section class="band">
@@ -187,6 +195,21 @@ li{margin-bottom:.45em}
    </ul>
    <p>Pas de chiffres, pas de jauges de débogage.</p>
   </div>
+ </div>
+</section>
+
+<section class="band" id="armes">
+ <div class="wrap">
+  <h2>Armes et effets</h2>
+  <p>Chaque arme montre trois moments : si elle est prête, l'action, puis le résultat. Trois règles valent pour toutes :</p>
+  <ul>
+   <li><strong>Le danger est rouge et noir pour tout le monde</strong> : barils, mines, mèches. La couleur d'un joueur n'apparaît que là où il faut savoir qui a fait quoi (corde du grappin, bague de la mine).</li>
+   <li><strong>Tout ce qui vole a une ombre sur l'eau</strong>. Vue de dessus, c'est l'ombre qui dit où le boulet va tomber.</li>
+   <li><strong>Aucun effet ne cache un navire plus d'une demi-seconde.</strong> Fumée en boules de coton, feu en boules dodues, eau en colonnes sculptées : jamais d'étincelles réalistes, jamais de néon.</li>
+  </ul>
+  <div class="fx">
+<div class="w"><h3>Bordée</h3><p class="how">Gâchette gauche ou droite : trois boulets partent ensemble par le flanc. Ils sont neutres, sans ricochet.</p><div class="m"><div><b>Prête ou pas</b>Un éventail peint sur l'eau de chaque côté, à ta couleur : plein quand le canon est prêt, il se remplit de la coque vers l'extérieur pendant la recharge.</div><div><b>L'action</b>Trois bouffées de fumée blanche jaillissent ensemble des sabords. Les canons reculent, le navire gîte du côté opposé. Les boulets noirs filent avec leur ombre.</div><div><b>Le résultat</b><strong>Touché</strong> : petite boule de feu, fumée noire, planches qui volent ; une planche saute aussi dans ton cartouche. <strong>Raté</strong> : une colonne d'eau blanche et un anneau d'écume. <strong>Rocher ou quai</strong> : un nuage de poussière.</div></div><p class="snd">Son : trois « boum » fondus en un seul gros coup sourd ; un « tchac » de bois à l'impact.</p></div><div class="w"><h3>Éperon</h3><p class="how">Foncer proue la première dans le flanc d'un autre. Les deux prennent des dégâts, l'attaquant moins que sa victime.</p><div class="m"><div><b>Prête ou pas</b>Au-delà d'une certaine vitesse, la vague d'étrave grossit et blanchit : on voit qu'un navire charge.</div><div><b>L'action</b>Arrêt net, éclats de bois en éventail au point d'impact, la victime pivote sous le choc, petite secousse de l'écran.</div><div><b>Le résultat</b>La victime perd plus de planches que l'attaquant. Trois petites étoiles tournent une seconde au-dessus de son mât : elle est sonnée, c'est un jouet.</div></div><p class="snd">Son : un « bonk » creux de bois, plus grave que le canon.</p></div><div class="w"><h3>Grappin</h3><p class="how">Bouton A : lancé par la proue, il tire la cible vers toi. Elle garde ses commandes et peut lutter.</p><div class="m"><div><b>Prête ou pas</b>Un grappin doré à quatre crochets, accroché à la proue. Absent pendant la recharge : il revient se poser quand il est prêt.</div><div><b>L'action</b>Le grappin part en cloche, la corde se déroule derrière lui. Accroché : petit éclat et « clac ». Tendue, la corde vibre et égoutte de l'eau.</div><div><b>Le résultat</b>La corde est épaisse, couleur chanvre, tressée d'un fil à la couleur du lanceur : tout le monde voit qui tire qui. Rupture : elle claque, se tord et retombe à l'eau en deux morceaux.</div></div><p class="snd">Son : un « fouit » au lancer, un « clac » à l'accroche, un grincement qui monte avec la tension, un claquement sec à la rupture.</p></div><div class="w"><h3>Mine</h3><p class="how">Bouton B : elle tombe derrière toi, s'arme en une seconde et saute au contact de n'importe quel bateau, le tien compris.</p><div class="m"><div><b>Prête ou pas</b>Dans ton cartouche, deux petites mines : une case vide pendant la recharge. Sur l'eau, la mine est une boule de bois noire à pointes, avec une bague à la couleur du poseur.</div><div><b>L'action</b>Elle tombe avec un « plouf » dans le sillage. Pendant la seconde d'armement, ses pointes sont rentrées ; armée, elles sortent et un capuchon rouge se met à osciller doucement.</div><div><b>Le résultat</b>Explosion de baril en plus petit : colonne d'eau, boule de feu, cercle d'écume qui montre le rayon. Elle fait sauter les barils voisins.</div></div><p class="snd">Son : un « plouf » à la pose, un « clic » quand elle s'arme, un tic-tac discret quand un bateau s'approche.</p></div><div class="w"><h3>Baril de poudre</h3><p class="how">Un boulet ou une chaloupe allume sa mèche ; il explose 2 s plus tard et fait sauter ses voisins en chaîne.</p><div class="m"><div><b>Prête ou pas</b>Tonneau cerclé de rouge, mèche blanche dressée. Il flotte et dérive dans le courant.</div><div><b>L'action</b>Mèche allumée : une étincelle grésille et descend le long de la mèche, qui raccourcit à vue. Le tonneau tremble de plus en plus. Un cercle d'écume se dessine autour de lui pour montrer la zone de souffle.</div><div><b>Le résultat</b>Grosse boule de feu dodue, douelles et cercles de fer qui volent, gerbe d'eau, vague circulaire qui pousse les bateaux, secousse de l'écran. En chaîne, un baril saute tous les quarts de seconde. Il remonte 7 s plus tard dans un bouillon de bulles.</div></div><p class="snd">Son : un sifflement de mèche qui s'accélère, une détonation grave, un « plouf » de bulles à la réapparition.</p></div><div class="w"><h3>Flammes (objet à ramasser)</h3><p class="how">Pendant 6 s, tes gâchettes crachent des jets de feu courts et continus au lieu des boulets. Petits dégâts tant que la cible reste dedans ; barils et mines s'enflamment.</p><div class="m"><div><b>Prête ou pas</b>Une caisse flottante avec une flamme peinte dessus. Une fois ramassée, une flamme brûle dans ton cartouche et rétrécit pendant les 6 s.</div><div><b>L'action</b>Des langues de feu pleines, orange et jaune, comme des flammes découpées dans du bois peint, avec des boules de fumée noire au bout. L'eau touchée fume.</div><div><b>Le résultat</b>De petites flammes dansent sur le pont de la cible tant qu'elle est dedans. Le navire touché noircit légèrement.</div></div><p class="snd">Son : un souffle de chalumeau continu, un crépitement sur la cible.</p></div>  </div>
+  <p style="margin-top:18px"><strong>Ordre de fabrication</strong> : la bordée et l'éperon d'abord, puisqu'ils existent déjà dans le jeu. Les effets du grappin, des barils et des mines viendront avec leurs règles. Les flammes attendront l'étape des objets à ramasser.</p>
  </div>
 </section>
 
