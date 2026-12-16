@@ -67,9 +67,10 @@ Une fonction qui échoue à ces questions n'est pas prioritaire.
 | Gâchette droite | Bordée tribord | — |
 | Bouton A (bas) | Grappin, lancé par la proue | Allumer la mèche d'un baril au contact |
 | Bouton B (droite) | Larguer une mine derrière soi | — |
+| Bouton X (gauche) | Utiliser l'objet ramassé (une seule case, un nouvel objet remplace l'ancien ; flammes et réparation agissent seules) | — |
 | Start | Pause | Pause |
 
-Aucune visée au stick droit. Aucune combinaison de boutons. Le clavier sert au développement et à un joueur d'appoint ; la manette est la référence d'équilibrage.
+Aucune visée au stick droit. Aucune combinaison de boutons. **Boutons fixes, pas de défilement d'armes** (décision du 16 déc.) : chaque action a son bouton. Le clavier sert au développement et à un joueur d'appoint ; la manette est la référence d'équilibrage.
 
 ### Sensation visée
 Un hybride arcade : accélération progressive, vitesse de pointe vite atteinte, décélération par frottement, virage fluide avec un taux de rotation limité, légère dérive en virage (le cap visuel et le vecteur de déplacement se séparent un peu), recul court au tir et au choc, récupération rapide après collision, impossibilité de rester coincé.
