@@ -61,7 +61,7 @@ func _draw() -> void:
 	var x0 := 80.0
 	_text(Palette.PLAYER_NAMES[slot] + device_note, Vector2(x0, 32), 19, Color(col.lightened(0.3), a))
 	if not joined:
-		_text("Appuie sur A pour jouer", Vector2(x0, 58), 15, Color(CREAM, 0.8))
+		_text("A ou Entrée pour jouer", Vector2(x0, 58), 15, Color(CREAM, 0.8))
 		return
 	if not alive:
 		var pulse := 0.75 + 0.25 * sin(_time * 6.0)

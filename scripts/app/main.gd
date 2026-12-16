@@ -5,6 +5,7 @@ extends Node
 ## Options de lancement (après « -- ») :
 ##   --demo            quatre navires pilotés automatiquement
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
+##   --sans-bots       personne ne prend les places libres
 ##   --arena=NOM       "kraken" (par défaut) ou "bassin"
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
 ##   --clip=N          au lieu d'une image : N images successives (FICHIER-0001.png…), pour une vidéo
@@ -22,6 +23,9 @@ var paused: bool = false
 var _demo: DemoDriver = null
 var _capture_path: String = ""
 var _capture_frames: int = 300
+## Places tenues par l'ordinateur : slot -> BotPilot.
+var _bots: Dictionary = {}
+var _with_bots: bool = true
 ## Arène jouée : "kraken" (Baie du Kraken, par défaut) ou "bassin" (Bassin d'essai).
 var _arena_id: String = "kraken"
 var _clip: int = 0
@@ -67,15 +71,17 @@ func _ready() -> void:
 		view.focus_on(Vector2(_focus.x, _focus.y), _focus.z)
 		hud.visible = false
 	if _demo != null:
+		# Démonstration : quatre bots s'affrontent.
 		for slot in 4:
-			router.reserve(slot, "demo")
-			sim.add_ship(slot)
+			_add_bot(slot)
 
 
 func _physics_process(_delta: float) -> void:
 	if paused:
 		return
-	var commands: Dictionary = _demo.commands(sim) if _demo != null else router.collect_commands()
+	var commands: Dictionary = router.collect_commands()
+	for slot in _bots.keys():
+		commands[slot] = _bots[slot].command(sim)
 	sim.step(commands)
 	view.handle_events(sim.events)
 
@@ -116,6 +122,18 @@ func restart() -> void:
 
 
 func _on_joined(slot: int) -> void:
+	_bots.erase(slot)
+	sim.add_ship(slot)
+	# Dès qu'un joueur arrive, l'ordinateur prend les places libres.
+	if _with_bots:
+		for free in 4:
+			if not router.slot_device.has(free):
+				_add_bot(free)
+
+
+func _add_bot(slot: int) -> void:
+	router.reserve(slot, "bot")
+	_bots[slot] = BotPilot.new(slot, SEED)
 	sim.add_ship(slot)
 
 
@@ -134,6 +152,8 @@ func _parse_args() -> void:
 			_demo = DemoDriver.new()
 		elif arg.begins_with("--capture="):
 			_capture_path = arg.substr(10)
+		elif arg == "--sans-bots":
+			_with_bots = false
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
 		elif arg.begins_with("--clip="):

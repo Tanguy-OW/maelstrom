@@ -56,6 +56,8 @@ func collect_commands() -> Dictionary:
 	var out := {}
 	for slot in slot_device.keys():
 		var device: String = slot_device[slot]
+		if device.begins_with("bot"):
+			continue
 		var c := PlayerCommand.new()
 		var action_down := false
 		if device == KEYBOARD:
@@ -110,6 +112,18 @@ func _join(device: String) -> void:
 			_claim(device, slot, false)
 			joined.emit(slot)
 			return
+	# Toutes les places sont prises : le nouveau joueur remplace un bot.
+	for slot in MAX_PLAYERS:
+		if is_bot(slot):
+			_device_slot.erase(slot_device[slot])
+			_claim(device, slot, false)
+			joined.emit(slot)
+			return
+
+
+## Une place tenue par l'ordinateur.
+func is_bot(slot: int) -> bool:
+	return String(slot_device.get(slot, "")).begins_with("bot")
 
 
 func _claim(device: String, slot: int, returning: bool) -> void:

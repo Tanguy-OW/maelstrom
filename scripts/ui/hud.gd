@@ -62,7 +62,7 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 			card.device_note = ""
 			continue
 		var device: String = slot_devices.get(slot, "")
-		card.device_note = "  · clavier" if device == "kb" else ""
+		card.device_note = "  · clavier" if device == "kb" else ("  · ordinateur" if device.begins_with("bot") else "")
 		if device == "":
 			card.device_note = "  · manette débranchée"
 		card.hull = s.hull / _cfg.ship_hull

@@ -131,3 +131,9 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Couleurs du kraken assourdies (prune, ventre rose pâle), matières unies pour un rendu identique sur Mac et sur le web.
 - 10 caisses d'entraînement ; la démo tourne en ellipse proportionnelle à la carte.
 - À surveiller : un navire sous une arche est caché quelques instants ; les joueurs sont plus petits à l'écran quand ils s'écartent.
+
+## Bots (16 déc.)
+- Demande de Tanguy : jouer contre l'ordinateur. Dès qu'un joueur entre (A ou Entrée), l'ordinateur prend les places libres ; un nouveau joueur remplace un bot. `--sans-bots` pour jouer seul.
+- Le bot produit les mêmes commandes qu'un joueur (stick + gâchettes), sans information cachée : il choisit une proie, s'approche de flanc, tourne autour, tire quand elle est dans l'axe d'un flanc chargé (avec un peu d'anticipation et d'imprécision), contourne obstacles et bords, recule en braquant s'il est coincé.
+- La démo (`--demo`) fait maintenant s'affronter quatre bots.
+- Contrôle sans affichage : `tests/bot_check.gd` (90 s simulées : ~100 bordées, 9 à 12 navires coulés, moins de 3 % du temps à l'arrêt).
