@@ -87,7 +87,7 @@ Un hybride arcade : accélération progressive, vitesse de pointe vite atteinte,
 Arène de référence : environ **64 × 36 unités** (format 16:9), afin qu'elle tienne entièrement à l'écran avec des navires lisibles. La traverser en ligne droite prend 6 à 7 secondes.
 
 ### Retours visuels et sonores
-**Arcs de tir toujours visibles** : deux fins éventails sur l'eau, de part et d'autre du navire, pleins quand le canon est prêt, vides pendant la recharge. C'est la première chose qu'un débutant doit comprendre.
+**Arcs de tir toujours visibles** : deux fins éventails sur l'eau, de part et d'autre du navire, pleins quand le canon est prêt, vides pendant la recharge, absents quand la réserve de boulets est vide. C'est la première chose qu'un débutant doit comprendre.
 **Un son distinct** pour : mèche qui s'allume, abordage qui commence, navire qui devient abordable, « Dernière chance ! ». On doit entendre le danger sans regarder au bon endroit.
 Roulis léger, sillage, éclaboussures. Fumée courte au tir. Navire endommagé visible (fumée, voile déchirée). Explosions cartoon, jamais gore. Secousses de caméra discrètes et désactivables. Chaque joueur a une couleur **et** une forme de figure de proue, pour les daltoniens.
 
@@ -96,10 +96,19 @@ Roulis léger, sillage, éclaboussures. Fumée courte au tir. Navire endommagé 
 ## 4. Le navire
 
 ### Bordées
-- Deux batteries latérales indépendantes, munitions illimitées, recharge visible de chaque côté (**1,5 s** au départ).
+- Deux batteries latérales indépendantes, recharge visible de chaque côté (**1,5 s** au départ), qui puisent dans **la réserve de boulets** du navire (ci-dessous).
 - Une bordée tire 3 boulets **en même temps**, en éventail serré, perpendiculaires à la coque. Les boulets sont neutres (pas de couleur de joueur : on voit de quel navire ils partent). Un boulet qui rate tombe dans l'eau avec une gerbe, **sans ricochet**. Portée **14 unités**, vitesse **23 u/s** (environ 0,6 s de vol à portée maximale : il faut anticiper un peu ; à surveiller si les débutants ratent tout).
 - Chaque boulet retire **7 points**, une bordée complète **21** : il faut environ cinq bonnes bordées pour couler un navire, ce qui tient dans un round de 60 à 90 secondes à quatre joueurs.
 - Les boulets ont un temps de vol, s'arrêtent sur les obstacles et ne traversent rien. Détection continue pour ne pas « passer au travers ».
+
+### Réserve de boulets
+- Chaque navire a **une seule réserve**, commune aux bordées et aux mines : **15 boulets** au départ (réserve pleine).
+- **Une bordée coûte 3 boulets, une mine en coûte 5.** Une mine vaut plus qu'une bordée, pour qu'on ne sème pas le bassin de mines.
+- La réserve **se remplit seule** : **1 boulet toutes les 1,3 s** (environ une bordée toutes les 4 s).
+- **Les caisses de boulets** flottent dans le bassin : en passer dessus remplit la réserve d'un coup. **3 caisses** à des positions symétriques, qui réapparaissent **12 s** après avoir été prises.
+- **À sec, on n'est jamais désarmé** : il reste l'éperon et le grappin. C'est le moment de l'éperon.
+- Lisible sans compter : dans le cartouche, une rangée de boulets qui se vide ; sur le pont, un tas de boulets qui diminue ; à sec, les éventails de tir disparaissent de l'eau et la vague d'étrave s'éclaire pour rappeler qu'on peut charger.
+- Toutes ces valeurs sont des réglages, à ajuster pendant la soirée de test.
 
 ### Éperonnage
 - Une collision donne une impulsion aux deux coques et peut faire perdre un bon cap.
@@ -123,7 +132,7 @@ Le grappin fait partie de l'équipement de base de chaque navire (pas d'objet à
 - Une arme de base, pas un objet à ramasser : **bouton B**, la mine tombe dans le sillage, derrière la poupe.
 - Elle s'arme après **1 s** (on ne saute pas sur sa propre mine en la posant), puis explose au contact de n'importe quel bateau, **y compris le sien**.
 - Elle se comporte comme un petit baril : elle dérive dans le courant, déclenche les barils voisins et peut être remorquée au grappin ou poussée par une chaloupe.
-- **Deux mines** au plus sur l'eau par joueur ; recharge **8 s** (valeurs à mesurer).
+- Elle coûte **5 boulets** de la réserve. **Deux mines** au plus sur l'eau par joueur ; une troisième fait disparaître la plus ancienne (valeurs à mesurer).
 
 ### Couler
 Quand la coque atteint 0, le navire coule et le joueur passe **en chaloupe** (section 5). L'épave sombre en quelques secondes et ne bloque rien.
@@ -217,6 +226,7 @@ Création originale : un vieux bassin portuaire fantaisiste, tenant entièrement
 - Quatre positions de départ dans les coins, symétriques et sûres : aucun baril ni courant à proximité, 3 s de calme au début du round.
 - Deux îlots (quais en ruine) qui créent des chenaux et des abris. Chaque chenal a deux sorties : aucun ne devient un piège.
 - Un **courant** de **1,5 u/s** qui traverse le centre en diagonale, avec des stries visibles.
+- **3 caisses de boulets** flottantes, à des positions symétriques (voir la réserve de boulets).
 - **8 à 10 barils** à des positions symétriques, qui réapparaissent **7 s** après avoir explosé, à leur point d'origine, avec un signal visible ; jamais sous un bateau ou contre un autre baril, jamais hors de la zone de tempête.
 - **4 bittes d'amarrage** placées pour permettre des pivots intéressants (premier élément à retirer si le calendrier se tend).
 - Des bords d'arène visibles et solides.
