@@ -29,12 +29,17 @@ static func build(root: Node3D, arena: ArenaDef) -> void:
 	rng.seed = 7
 	_arena = arena
 	ArenaTerrain.build(root, arena)
-	_build_land(root, arena, rng)
+	if arena.theme == "kraken":
+		_build_kraken_land(root, arena, rng)
+	else:
+		_build_land(root, arena, rng)
 	for i in arena.islands.size():
 		var kind := arena.rect_kinds[i] if i < arena.rect_kinds.size() else ""
 		_build_rect(root, arena.islands[i], kind)
 	for i in arena.rocks.size():
 		_build_rock(root, arena, i, rng)
+	if arena.theme == "kraken":
+		_build_kraken(root, arena, rng)
 
 
 # --- Terre autour du bassin --------------------------------------------------
@@ -123,6 +128,87 @@ static func _build_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerato
 			_tree(root, rng, p + Vector2(0.8, 0.4), rng.randf_range(0.9, 1.1))
 
 
+# --- Baie du Kraken ----------------------------------------------------------
+
+## Côtes de la baie : falaises mauves au nord, à l'est et à l'ouest, plage au sud ;
+## de grands tentacules sortent de la terre tout autour, comme si le kraken enlaçait la baie.
+static func _build_kraken_land(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerator) -> void:
+	var hw := arena.size.x * 0.5
+	var hh := arena.size.y * 0.5
+	var far_grass := ArenaTerrain.GRASS_DARK.darkened(0.12)
+	_slab(root, Rect2(-hw - 60.0, hh + 14.5, arena.size.x + 120.0, 60.0), 0.75, far_grass, far_grass)
+	_slab(root, Rect2(-hw - 60.0, -hh - 60.0, arena.size.x + 120.0, 61.0), 3.0, far_grass, far_grass)
+	_slab(root, Rect2(-hw - 60.0, -hh, 46.5, arena.size.y + 15.0), 3.0, far_grass, far_grass)
+	_slab(root, Rect2(hw + 13.5, -hh, 46.5, arena.size.y + 15.0), 3.0, far_grass, far_grass)
+	# Falaises au nord.
+	var x := -hw - 4.0
+	while x <= hw + 4.0:
+		_cliff(root, rng, Vector2(x, -hh - 2.2 - rng.randf_range(0.0, 1.0)), rng.randf_range(1.7, 2.3))
+		if rng.randf() < 0.6:
+			_tree(root, rng, Vector2(x + rng.randf_range(-1, 1), -hh - 6.0 - rng.randf_range(0, 4)), rng.randf_range(0.9, 1.15))
+		_shrub(root, rng, Vector2(x + rng.randf_range(-2, 2), -hh - 5.0 - rng.randf_range(0, 6)), rng.randf_range(0.6, 1.0))
+		x += rng.randf_range(3.4, 4.4)
+	# Falaises à l'est et à l'ouest.
+	for side in [-1.0, 1.0]:
+		var y := -hh + 2.0
+		while y <= hh - 1.0:
+			_cliff(root, rng, Vector2(side * (hw + 2.4 + rng.randf_range(0.0, 0.8)), y), rng.randf_range(1.6, 2.1))
+			y += rng.randf_range(3.2, 4.2)
+		for k in 16:
+			var p := Vector2(side * (hw + 5.0 + rng.randf_range(0, 7)), rng.randf_range(-hh + 1, hh + 4))
+			_shrub(root, rng, p, rng.randf_range(0.5, 0.9))
+			if k % 2 == 0:
+				_tree(root, rng, p + Vector2(0.8, 0.4), rng.randf_range(0.9, 1.1))
+	# Plage du sud : palmiers, buissons, barques tirées au sec.
+	x = -hw - 6.0
+	while x <= hw + 6.0:
+		_tree(root, rng, Vector2(x + rng.randf_range(-1, 1), hh + 6.0 + rng.randf_range(0, 3.0)), rng.randf_range(0.95, 1.15))
+		_shrub(root, rng, Vector2(x + rng.randf_range(-2, 2), hh + 4.5 + rng.randf_range(0, 2)), rng.randf_range(0.6, 0.9))
+		x += rng.randf_range(3.5, 5.0)
+	_on(root, "boat-row-small", Vector2(-18, hh + 2.0), 0.8, 0.4)
+	_on(root, "boat-row-large", Vector2(26, hh + 2.4), 0.7, -0.5)
+	for p in [Vector2(-16.5, hh + 3.2), Vector2(27.5, hh + 3.8)]:
+		_put(root, DioramaModels.barrel(1.0), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
+	# Grands tentacules qui sortent de la terre au nord et sur les côtés (loin du jeu).
+	for g in [Vector3(-34.0, -hh - 8.0, 1.0), Vector3(-6.0, -hh - 10.0, -1.0), Vector3(30.0, -hh - 7.5, 1.0),
+			Vector3(-hw - 9.0, -4.0, -1.0), Vector3(hw + 9.0, 8.0, 1.0)]:
+		var sw := Sway.new()
+		sw.amount = 0.05
+		sw.speed = 0.5
+		sw.phase = rng.randf() * TAU
+		sw.position = Vector3(g.x, ArenaTerrain.height(arena, Vector2(g.x, g.y)) - 0.5, g.y)
+		sw.rotation.y = rng.randf() * TAU
+		root.add_child(sw)
+		var t := DioramaModels.tentacle(4.8, g.z)
+		t.scale = Vector3.ONE * 2.6
+		sw.add_child(t)
+
+
+## Bras du kraken : arches de la tête au premier pied, puis au second, et la pointe
+## qui se dresse en spirale au bout.
+static func _build_kraken(root: Node3D, arena: ArenaDef, rng: RandomNumberGenerator) -> void:
+	for arm in arena.arms:
+		var n := arm.size()
+		for k in range(1, n):
+			var a := Vector3(arm[k - 1].x, 1.2 if k == 1 else -0.2, arm[k - 1].y)
+			var b := Vector3(arm[k].x, -0.2, arm[k].y)
+			var h := 3.6 if k == 1 else 2.7
+			var r0 := 0.95 if k == 1 else 0.72
+			var r1 := 0.75 if k == 1 else 0.52
+			root.add_child(DioramaModels.tentacle_arch(a, b, h, r0, r1))
+		var tip := arm[n - 1]
+		var sw := Sway.new()
+		sw.amount = 0.09
+		sw.speed = 0.8
+		sw.phase = rng.randf() * TAU
+		sw.position = Vector3(tip.x, -0.3, tip.y)
+		sw.rotation.y = atan2(-(tip - arm[n - 2]).y, (tip - arm[n - 2]).x)
+		root.add_child(sw)
+		var t := DioramaModels.tentacle(3.0, 1.0)
+		t.scale = Vector3.ONE * 1.7
+		sw.add_child(t)
+
+
 static func _build_rect(root: Node3D, r: Rect2, kind: String) -> void:
 	var c := r.get_center()
 	match kind:
@@ -163,6 +249,19 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			_put(root, DioramaModels.rock_cluster(r * 0.95, 200 + i), p, rng.randf() * TAU, 0.0)
 		"falaise":
 			_put(root, DioramaModels.rock_cluster(r * 0.95, 300 + i, true), p, rng.randf() * TAU, 0.0)
+		"tete":
+			if p == Vector2.ZERO:
+				_put(root, DioramaModels.kraken_head(), p, 0.0, 0.0)
+		"pied":
+			pass
+		"ventouse":
+			_put(root, DioramaModels.sucker_reef(r, 400 + i), p, rng.randf() * TAU, 0.0)
+		"cote" when arena.theme == "kraken":
+			if p.y > 0.0 and absf(p.x) < hw - 0.1:
+				_tree(root, rng, p + Vector2(0.0, 1.0), 1.0)
+				_shrub(root, rng, p + Vector2(1.2, 0.4), 0.8)
+			else:
+				_cliff(root, rng, p, r * 0.75)
 		"cote":
 			if absf(p.x) >= hw - 0.1:
 				# Est et ouest : avancée rocheuse de la falaise.
@@ -207,7 +306,8 @@ static func _shrub(root: Node3D, rng: RandomNumberGenerator, p: Vector2, s: floa
 
 ## Bloc de falaise fait maison : rochers chauds coiffés d'herbe.
 static func _cliff(root: Node3D, rng: RandomNumberGenerator, p: Vector2, r: float) -> void:
-	_put(root, DioramaModels.rock_cluster(r, rng.randi(), false, ArenaTerrain.GRASS_DARK, CLIFF), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p) - 0.3)
+	var stone := ArenaTerrain.KRAKEN_ROCK if _arena.theme == "kraken" else CLIFF
+	_put(root, DioramaModels.rock_cluster(r, rng.randi(), false, ArenaTerrain.GRASS_DARK, stone), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p) - 0.3)
 
 
 ## Pose un modèle fait maison : position au sol, rotation autour de la verticale.

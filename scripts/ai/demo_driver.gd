@@ -13,7 +13,7 @@ func commands(sim: Simulation) -> Dictionary:
 		var c := PlayerCommand.new()
 		if s.alive:
 			var ang := t * 0.35 + float(s.slot) * PI * 0.5
-			var goal := Vector2(cos(ang) * 22.0, sin(ang) * 11.0)
+			var goal := Vector2(cos(ang) * sim.arena.size.x * 0.34, sin(ang) * sim.arena.size.y * 0.31)
 			c.move = (goal - s.pos).normalized()
 			for o in sim.ships:
 				if o == s or not o.alive:

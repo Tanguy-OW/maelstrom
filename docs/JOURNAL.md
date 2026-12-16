@@ -120,3 +120,14 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 ## Zones de tir retirées (16 déc.)
 - Décision de Tanguy : plus de bandes colorées de part et d'autre du navire. Le rechargement reste rapide (1,5 s) sans être matérialisé sur l'eau.
 - Les petites icônes de canons des cartes joueurs (en bas) montrent encore l'état de chaque flanc.
+
+## La Baie du Kraken (16 déc.)
+- Demande de Tanguy : une carte trois fois plus grande, à l'identité forte. Univers choisi : la Baie du Kraken.
+- 110 × 62 (≈ 3 fois la surface du Bassin d'essai, 64 × 36). Devient l'arène par défaut ; `--arena=bassin` rend l'ancienne.
+- Au centre, la tête du kraken (île), deux grands yeux dorés qui suivent le navire le plus proche et clignent.
+- Six bras en arches : on passe dessous, seuls les pieds posés dans l'eau bloquent ; les pointes se dressent en spirale et ondulent.
+- Récifs-ventouses, deux paires d'îles (une tour de guet), une épave prise dans un bras, côte découpée aux coins arrondis.
+- Falaises mauves au nord, à l'est et à l'ouest ; plage du sud avec palmiers et barques ; grands tentacules qui sortent de la terre au loin.
+- Couleurs du kraken assourdies (prune, ventre rose pâle), matières unies pour un rendu identique sur Mac et sur le web.
+- 10 caisses d'entraînement ; la démo tourne en ellipse proportionnelle à la carte.
+- À surveiller : un navire sous une arche est caché quelques instants ; les joueurs sont plus petits à l'écran quand ils s'écartent.

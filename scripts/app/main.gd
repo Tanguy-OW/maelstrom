@@ -5,6 +5,7 @@ extends Node
 ## Options de lancement (après « -- ») :
 ##   --demo            quatre navires pilotés automatiquement
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
+##   --arena=NOM       "kraken" (par défaut) ou "bassin"
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
 ##   --clip=N          au lieu d'une image : N images successives (FICHIER-0001.png…), pour une vidéo
 
@@ -21,6 +22,8 @@ var paused: bool = false
 var _demo: DemoDriver = null
 var _capture_path: String = ""
 var _capture_frames: int = 300
+## Arène jouée : "kraken" (Baie du Kraken, par défaut) ou "bassin" (Bassin d'essai).
+var _arena_id: String = "kraken"
 var _clip: int = 0
 var _clip_done: int = 0
 var _frame_count: int = 0
@@ -35,13 +38,13 @@ func _ready() -> void:
 		cfg = GameConfig.new()
 	Engine.physics_ticks_per_second = cfg.tick_rate
 	_parse_args()
-	sim = Simulation.new(cfg, ArenaDef.bassin_essai(cfg), SEED)
+	sim = Simulation.new(cfg, ArenaDef.by_name(_arena_id, cfg), SEED)
 	view = WorldView.new()
 	add_child(view)
 	view.setup(sim)
 	hud = Hud.new()
 	add_child(hud)
-	hud.setup(cfg)
+	hud.setup(cfg, sim.arena.name)
 	hud.resume_pressed.connect(func() -> void: set_paused(false))
 	hud.restart_pressed.connect(restart)
 	hud.quit_pressed.connect(func() -> void: get_tree().quit())
@@ -105,7 +108,7 @@ func set_paused(value: bool, message: String = "") -> void:
 
 
 func restart() -> void:
-	sim = Simulation.new(cfg, ArenaDef.bassin_essai(cfg), SEED)
+	sim = Simulation.new(cfg, ArenaDef.by_name(_arena_id, cfg), SEED)
 	view.reset(sim)
 	for slot in router.slot_device.keys():
 		sim.add_ship(slot)
@@ -131,6 +134,8 @@ func _parse_args() -> void:
 			_demo = DemoDriver.new()
 		elif arg.begins_with("--capture="):
 			_capture_path = arg.substr(10)
+		elif arg.begins_with("--arena="):
+			_arena_id = arg.substr(8)
 		elif arg.begins_with("--clip="):
 			_clip = int(arg.substr(7))
 		elif arg.begins_with("--frames="):

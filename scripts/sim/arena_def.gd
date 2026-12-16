@@ -16,6 +16,18 @@ var rect_kinds: Array[String] = []
 var spawns: Array[Vector2] = []
 var spawn_headings: Array[float] = []
 var target_spots: Array[Vector2] = []
+## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
+var theme: String = ""
+## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
+## (racine dans la tête, puis les pieds posés dans l'eau). On passe sous les arches.
+var arms: Array[PackedVector2Array] = []
+
+
+## L'arène demandée par son nom court : "kraken" (par défaut) ou "bassin".
+static func by_name(id: String, cfg: GameConfig) -> ArenaDef:
+	if id == "bassin":
+		return bassin_essai(cfg)
+	return baie_kraken(cfg)
 
 
 func add_rock(x: float, y: float, radius: float, kind: String, mirrored: bool = true) -> void:
@@ -71,4 +83,57 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	# Caisses d'entraînement, par paires symétriques.
 	a.target_spots = [Vector2(-8, 1), Vector2(8, -1), Vector2(-20, -3), Vector2(20, 3), Vector2(-14, 11), Vector2(14, -11)]
+	return a
+
+
+## La Baie du Kraken : un lagon trois fois plus grand que le Bassin d'essai, au milieu
+## duquel dort un kraken géant. Sa tête est une île ; ses bras sortent de l'eau en arches
+## sous lesquelles on passe : seuls les pieds des arches bloquent. Symétrie centrale.
+static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
+	var a := ArenaDef.new()
+	a.name = "Baie du Kraken"
+	a.theme = "kraken"
+	a.size = Vector2(110, 62)
+	var w := a.size.x * 0.5
+	var h := a.size.y * 0.5
+	# La tête, au centre.
+	a.add_rock(0.0, 0.0, 5.0, "tete", false)
+	a.add_rock(3.6, -1.8, 3.4, "tete")
+	a.add_rock(-3.0, -2.4, 3.2, "tete")
+	# Les bras : racine dans la tête, puis deux pieds dans l'eau. Chaque bras a son reflet.
+	var half_arms := [
+		PackedVector2Array([Vector2(5.5, -3.0), Vector2(15.0, -8.0), Vector2(23.0, -13.5)]),
+		PackedVector2Array([Vector2(-5.0, -4.5), Vector2(-13.5, -11.5), Vector2(-19.5, -20.0)]),
+		PackedVector2Array([Vector2(6.5, 2.0), Vector2(17.0, 3.5), Vector2(27.0, 1.0)]),
+	]
+	for arm in half_arms:
+		var mirror := PackedVector2Array()
+		for q in arm:
+			mirror.append(-q)
+		a.arms.append(arm)
+		a.arms.append(mirror)
+		for k in range(1, arm.size()):
+			a.add_rock(arm[k].x, arm[k].y, 1.5 if k == 1 else 1.15, "pied")
+	# Récifs-ventouses : anneaux roses posés sur l'eau.
+	a.add_rock(-14.0, 7.0, 1.4, "ventouse")
+	a.add_rock(34.0, -5.0, 1.6, "ventouse")
+	a.add_rock(36.0, -25.0, 1.2, "ventouse")
+	# Îles de sable, l'une avec sa tour de guet.
+	a.add_rock(-30.0, -18.0, 3.2, "ilot_tour")
+	a.add_rock(-26.8, -16.2, 2.6, "ilot")
+	a.add_rock(-31.5, -14.6, 2.2, "ilot")
+	a.add_rock(-10.0, 21.0, 2.6, "ilot")
+	a.add_rock(-7.4, 22.6, 2.0, "ilot")
+	# Épave prise dans un bras, contre la côte ouest (et son reflet à l'est).
+	a.add_rock(-44.0, 6.0, 2.4, "epave")
+	a.add_rock(-41.5, 8.0, 1.6, "epave_poupe")
+	# Côte découpée : criques et avancées, coins arrondis.
+	for c in [Vector3(-40.0, 31.6, 4.0), Vector3(-22.0, 31.2, 3.0), Vector3(-4.0, 32.2, 5.0), Vector3(14.0, 31.4, 2.6),
+			Vector3(-55.0, -19.0, 4.2), Vector3(-55.6, -5.0, 3.4), Vector3(-55.2, 13.0, 5.0), Vector3(-54.6, 23.5, 3.0),
+			Vector3(-55.0, -31.0, 8.0), Vector3(-55.0, 31.0, 6.0)]:
+		a.add_rock(c.x, c.y, c.z, "cote")
+	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]
+	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
+	a.target_spots = [Vector2(-20, 4), Vector2(20, -4), Vector2(-33, -4), Vector2(33, 4), Vector2(-12, -15),
+		Vector2(12, 15), Vector2(0, 14), Vector2(0, -14), Vector2(-40, -9), Vector2(40, 9)]
 	return a

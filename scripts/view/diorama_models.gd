@@ -482,7 +482,7 @@ static func tentacle(height: float, turn: float) -> Node3D:
 			f.poly([pts[i][k], pts[i][k2], pts[i + 1][k2], pts[i + 1][k]], TENTACLE)
 	f.center = centers[segs]
 	f.poly(pts[segs], TENTACLE, Vector3.UP)
-	add(root, f.commit(), vmat())
+	add(root, f.commit(), mat(KRAKEN_SKIN))
 	# Ventouses sur la face tournée vers l'épave (-X local).
 	var cup := CylinderMesh.new()
 	cup.top_radius = 1.0
@@ -642,3 +642,143 @@ static func palm(h := 2.6, seed_value := 1) -> Node3D:
 		var a := TAU * k / 3.0
 		add(crown, nut, mat(COCONUT), Vector3(cos(a) * 0.16, -0.12, sin(a) * 0.16))
 	return root
+
+
+# --- Le kraken ---------------------------------------------------------------
+
+const KRAKEN_SKIN := Color("5c2852")
+const KRAKEN_LIGHT := Color("70385f")
+const KRAKEN_BELLY := Color("c08ca3")
+const KRAKEN_SPOT := Color("8a4f78")
+const EYE_WHITE := Color("f4ead2")
+
+
+## Arche de tentacule entre deux points posés dans l'eau : on passe dessous.
+## a et b en coordonnées du parent (y = hauteur de départ), `h` hauteur au sommet,
+## r0 et r1 rayons au départ et à l'arrivée. Ventouses sur le flanc tourné vers la caméra.
+static func tentacle_arch(a: Vector3, b: Vector3, h: float, r0: float, r1: float) -> Node3D:
+	var root := Node3D.new()
+	var f := Facets.new()
+	var segs := 18
+	var sides := 9
+	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+	var side := Vector3.UP.cross(flat.normalized()).normalized()
+	if side.z < 0.0:
+		side = -side
+	var centers: Array = []
+	var rings: Array = []
+	for i in segs + 1:
+		var t := float(i) / segs
+		var c := a.lerp(b, t) + Vector3.UP * (h * sin(PI * t) - 0.5 * (1.0 - sin(PI * t)))
+		centers.append(c)
+	for i in segs + 1:
+		var c: Vector3 = centers[i]
+		var tan: Vector3 = (centers[mini(i + 1, segs)] - centers[maxi(i - 1, 0)]).normalized()
+		var up := tan.cross(side).normalized()
+		if up.y < 0.0:
+			up = -up
+		var r := lerpf(r0, r1, float(i) / segs)
+		var ring := []
+		for k in sides:
+			var ang := TAU * k / sides
+			ring.append(c + (side * cos(ang) + up * sin(ang)) * r)
+		rings.append(ring)
+	# Deux matières unies (peau dessus, ventre rose dessous) : même rendu sur toutes les cibles.
+	var belly := Facets.new()
+	for i in segs:
+		f.center = (centers[i] + centers[i + 1]) * 0.5
+		belly.center = f.center
+		for k in sides:
+			var k2 := (k + 1) % sides
+			var ang := TAU * (k + 0.5) / sides
+			var quad := [rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]]
+			if sin(ang) > -0.35:
+				f.poly(quad, Color.WHITE)
+			else:
+				belly.poly(quad, Color.WHITE)
+	add(root, f.commit(), mat(KRAKEN_SKIN))
+	add(root, belly.commit(), mat(KRAKEN_BELLY))
+	# Ventouses en rang sur le flanc visible.
+	var cup := CylinderMesh.new()
+	cup.top_radius = 1.0
+	cup.bottom_radius = 0.75
+	cup.height = 0.35
+	cup.radial_segments = 10
+	cup.rings = 1
+	for i in range(2, segs - 1, 2):
+		var c: Vector3 = centers[i]
+		var r := lerpf(r0, r1, float(i) / segs)
+		var mi := add(root, cup, mat(KRAKEN_BELLY), c + side * r * 0.9 - Vector3.UP * r * 0.25, Vector3.ZERO, Vector3.ONE * r * 0.38)
+		var bx := Vector3.UP.cross(side).normalized()
+		mi.basis = Basis(bx, side, bx.cross(side).normalized()).scaled(Vector3.ONE * r * 0.38)
+	return root
+
+
+## Tête du kraken : un dôme de chair violette tachetée, deux grands yeux qui suivent
+## les navires. Pivot au niveau de l'eau, yeux tournés vers +Z (la caméra).
+static func kraken_head() -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var root := Node3D.new()
+	var skin := mat(KRAKEN_SKIN)
+	var dome := SphereMesh.new()
+	dome.radius = 1.0
+	dome.height = 2.0
+	dome.radial_segments = 28
+	dome.rings = 14
+	# Manteau bombé, un peu penché vers l'arrière, et deux bosses au-dessus des yeux.
+	add(root, dome, skin, Vector3(0, -0.4, -0.6), Vector3(-0.25, 0, 0), Vector3(6.6, 4.4, 6.0))
+	for sx in [-1.0, 1.0]:
+		add(root, dome, mat(KRAKEN_LIGHT), Vector3(sx * 2.5, 2.6, 2.0), Vector3.ZERO, Vector3(1.9, 1.5, 1.7))
+	# Taches plus claires sur le manteau.
+	for k in 10:
+		var ang := rng.randf() * TAU
+		var d := rng.randf_range(1.0, 4.6)
+		var pos := Vector3(cos(ang) * d, 0.0, sin(ang) * d * 0.9 - 0.6)
+		var ny := 1.0 - pow(pos.x / 6.6, 2) - pow((pos.z + 0.6) / 6.0, 2)
+		pos.y = -0.4 + 4.4 * sqrt(maxf(ny, 0.0)) - 0.15
+		add(root, dome, mat(KRAKEN_SPOT), pos, Vector3.ZERO, Vector3(0.7, 0.25, 0.7) * rng.randf_range(0.7, 1.3))
+	for sx in [-1.0, 1.0]:
+		var eye := KrakenEye.new()
+		eye.position = Vector3(sx * 2.5, 2.9, 2.9)
+		eye.rest_yaw = sx * 0.25
+		# Regard un peu levé : on lit l'iris depuis la caméra.
+		eye.rotation.x = -0.55
+		root.add_child(eye)
+		var ball := SphereMesh.new()
+		ball.radius = 1.25
+		ball.height = 2.5
+		ball.radial_segments = 16
+		ball.rings = 8
+		add(eye, ball, mat(EYE_WHITE))
+		var iris := CylinderMesh.new()
+		iris.top_radius = 0.95
+		iris.bottom_radius = 0.95
+		iris.height = 0.12
+		iris.radial_segments = 16
+		add(eye, iris, ToyShader.paint(GOLD, null, false, 0.0, false), Vector3(0, 0, 1.12), Vector3(PI * 0.5, 0, 0))
+		add(eye, bevel_box(Vector3(0.22, 1.25, 0.08), 0.03), mat(Color("120d10")), Vector3(0, 0, 1.2))
+		add(eye, SphereMesh.new(), mat(Color.WHITE), Vector3(0.35, 0.4, 1.15), Vector3.ZERO, Vector3.ONE * 0.18)
+	return root
+
+
+## Récif-ventouse : un anneau rose posé sur une base de roche mouillée.
+static func sucker_reef(r: float, seed_value: int) -> Node3D:
+	var root := rock_cluster(r * 0.55, seed_value)
+	root.scale = Vector3(1.0, 0.45, 1.0)
+	var holder := Node3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = r * 0.55
+	ring.outer_radius = r * 1.0
+	ring.rings = 20
+	ring.ring_segments = 8
+	add(holder, ring, mat(KRAKEN_BELLY), Vector3(0, 0.35, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
+	var pit := CylinderMesh.new()
+	pit.top_radius = r * 0.6
+	pit.bottom_radius = r * 0.6
+	pit.height = 0.1
+	add(holder, pit, mat(KRAKEN_SKIN), Vector3(0, 0.3, 0))
+	var out := Node3D.new()
+	out.add_child(root)
+	out.add_child(holder)
+	return out

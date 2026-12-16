@@ -19,6 +19,10 @@ const SEABED := Color(0.36, 0.42, 0.38)
 static var _noise: FastNoiseLite
 ## Demi-hauteur du bassin, pour adoucir les falaises vers la plage.
 static var _hh: float = 18.0
+## Univers de l'arène en cours : la roche du kraken est mauve.
+static var _theme: String = ""
+const KRAKEN_ROCK := Color("8c7a86")
+const KRAKEN_ROCK_DARK := Color("4f4152")
 
 
 static func _n(p: Vector2) -> float:
@@ -41,7 +45,7 @@ static func sample(arena: ArenaDef, p: Vector2) -> Array:
 	if p.y > hh:
 		kind = "plage"
 	elif p.y < -hh:
-		kind = "quai"
+		kind = "falaise" if arena.theme == "kraken" else "quai"
 	for i in arena.islands.size():
 		var r := arena.islands[i]
 		var c := r.get_center()
@@ -62,13 +66,14 @@ static func sample(arena: ArenaDef, p: Vector2) -> Array:
 				elif rock.y > 0:
 					kind = "plage"
 				else:
-					kind = "quai"
+					kind = "falaise" if arena.theme == "kraken" else "quai"
 	return [best, kind]
 
 
 ## Hauteur du sol au point p.
 static func height(arena: ArenaDef, p: Vector2) -> float:
 	_hh = arena.size.y * 0.5
+	_theme = arena.theme
 	var s: Array = sample(arena, p)
 	return _profile(-float(s[0]), s[1], p)
 
@@ -87,6 +92,8 @@ static func _profile(depth: float, kind: String, p: Vector2) -> float:
 			var top := 2.2 if kind == "falaise" else 0.9
 			# Les falaises s'abaissent en approchant de la plage du sud.
 			top *= 1.0 - 0.8 * smoothstep(_hh - 8.0, _hh + 1.0, p.y)
+			if _theme == "kraken" and kind == "falaise":
+				top *= 1.5
 			return SEA_LEVEL_OFFSET + 0.2 * smoothstep(0.0, 0.35, depth) + top * smoothstep(0.35, 1.5, depth) + n * 0.5 * smoothstep(1.0, 3.0, depth)
 		"epave", "epave_poupe":
 			return SEA_LEVEL_OFFSET + 0.25 * smoothstep(0.0, 1.0, depth)
@@ -103,11 +110,11 @@ static func _color(depth: float, kind: String, h: float, slope: float, p: Vector
 	if depth < 0.0:
 		c = SEABED
 	elif slope > 0.9:
-		c = ROCK_DARK.lerp(ROCK, 0.5 + 0.5 * n)
+		c = _rock_dark().lerp(_rock(), 0.5 + 0.5 * n)
 	else:
 		match kind:
 			"falaise", "recif":
-				c = ROCK if depth < 0.6 else GRASS_DARK.lerp(GRASS, 0.5 + 0.5 * n)
+				c = _rock() if depth < 0.6 else GRASS_DARK.lerp(GRASS, 0.5 + 0.5 * n)
 			"plage":
 				if depth < 0.8:
 					c = WET_SAND
@@ -122,11 +129,20 @@ static func _color(depth: float, kind: String, h: float, slope: float, p: Vector
 	return c * (0.95 + 0.08 * n)
 
 
+static func _rock() -> Color:
+	return KRAKEN_ROCK if _theme == "kraken" else ROCK
+
+
+static func _rock_dark() -> Color:
+	return KRAKEN_ROCK_DARK if _theme == "kraken" else ROCK_DARK
+
+
 ## Construit le maillage du terrain sur la zone visible.
 static func build(root: Node3D, arena: ArenaDef) -> MeshInstance3D:
 	var hw := arena.size.x * 0.5
 	var hh := arena.size.y * 0.5
 	_hh = hh
+	_theme = arena.theme
 	var origin := Vector2(-hw - 14.0, -hh - 1.0)
 	var span := Vector2(arena.size.x + 28.0, arena.size.y + 16.0)
 	var nx := int(span.x / STEP) + 1

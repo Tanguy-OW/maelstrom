@@ -13,7 +13,7 @@ var _resume_button: Button
 var _cfg: GameConfig
 
 
-func setup(cfg: GameConfig) -> void:
+func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 	_cfg = cfg
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -27,7 +27,7 @@ func setup(cfg: GameConfig) -> void:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(band)
 	# Titre et aide
-	var title := _label("BASSIN D'ESSAI  ·  entraînement libre", 18, Color("f4ead2"))
+	var title := _label(arena_name.to_upper() + "  ·  entraînement libre", 18, Color("f4ead2"))
 	title.position = Vector2(20, 9)
 	root.add_child(title)
 	var help := _label("Stick : naviguer    Gâchettes : tirer à gauche / à droite    Start : pause", 16, Color(1, 1, 1, 0.8))

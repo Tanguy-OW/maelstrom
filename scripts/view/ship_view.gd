@@ -28,6 +28,7 @@ var _time: float = 0.0
 
 func build(p_slot: int, cfg: GameConfig) -> void:
 	slot = p_slot
+	add_to_group("ships")
 	_cfg = cfg
 	var col := Palette.color(slot)
 	_body = Node3D.new()
