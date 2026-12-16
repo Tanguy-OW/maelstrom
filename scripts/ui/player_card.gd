@@ -18,6 +18,14 @@ var left_ready: float = 1.0
 var right_ready: float = 1.0
 var alive: bool = true
 var respawn_in: int = 0
+## Réserve de boulets (0 à ammo_max), grappin (0..1 prêt, accroché), objet gardé et effet en cours.
+var ammo: int = 15
+var ammo_max: int = 15
+var hook_ready: float = 1.0
+var hooked: bool = false
+var item: String = ""
+var effect: String = ""
+var effect_left: float = 0.0
 var _time: float = 0.0
 var _font: Font
 
@@ -79,19 +87,44 @@ func _draw() -> void:
 		draw_rect(r, Color(1, 1, 1, 0.12))
 		if fill > 0.0:
 			draw_rect(Rect2(r.position, Vector2(seg_w * fill, 12)), hull_col)
-	# Deux canons (gauche, droite) qui se remplissent pendant la recharge.
-	_cannon(Vector2(x0 + 4, 64), left_ready, true)
-	_cannon(Vector2(x0 + 56, 64), right_ready, false)
-	# Grappin : grisé jusqu'à l'étape 1b.
-	_hook(Vector2(W - 34, 62), Color(1, 1, 1, 0.25))
+	# Deux canons (gauche, droite) qui se remplissent pendant la recharge ;
+	# éteints quand la réserve ne permet plus une bordée.
+	var dry := ammo < 3
+	if effect == "flammes":
+		_cannon(Vector2(x0 + 4, 64), 1.0, true, Color("f08a3a"))
+		_cannon(Vector2(x0 + 56, 64), 1.0, false, Color("f08a3a"))
+	else:
+		_cannon(Vector2(x0 + 4, 64), 0.0 if dry else left_ready, true)
+		_cannon(Vector2(x0 + 56, 64), 0.0 if dry else right_ready, false)
+	# Réserve de boulets : une rangée de petits boulets qui se vide.
+	for i in ammo_max:
+		var bp := Vector2(x0 + 106 + (i % 5) * 8.5, 56 + (i / 5) * 8.5)
+		draw_circle(bp, 3.2, Color(CREAM, 0.95) if i < ammo else Color(1, 1, 1, 0.13))
+	# Grappin : clair quand il est prêt, doré quand il est accroché.
+	var hc := Color("ffd27a") if hooked else (Color(CREAM, 1.0) if hook_ready >= 1.0 else Color(1, 1, 1, 0.12 + 0.3 * hook_ready))
+	_hook(Vector2(W - 64, 62), hc)
+	# Objet gardé (bouton X) ou effet en cours.
+	var shown := effect if effect != "" else item
+	if shown != "":
+		var ic := Vector2(W - 28, 56)
+		var icol: Color = ITEM_COLORS.get(shown, CREAM)
+		draw_circle(ic, 14, Color(INK, 0.9))
+		draw_circle(ic, 12, icol)
+		_item_icon(ic, shown)
+		if effect != "":
+			draw_arc(ic, 16, -PI * 0.5, -PI * 0.5 + TAU * clampf(effect_left, 0.0, 1.0), 24, CREAM, 3.0)
+		else:
+			_text("X", ic + Vector2(-5, 30), 12, Color(CREAM, 0.7 + 0.3 * sin(_time * 5.0)))
 
 
-func _cannon(p: Vector2, ready: float, faces_left: bool) -> void:
+func _cannon(p: Vector2, ready: float, faces_left: bool, tint := Color(0, 0, 0, 0)) -> void:
 	var full := ready >= 1.0
 	var base := Color(1, 1, 1, 0.18)
 	var lit := CREAM if full else Color(CREAM, 0.55)
 	if full:
 		lit = lit.lerp(Color("ffd27a"), 0.5 + 0.5 * sin(_time * 6.0))
+	if tint.a > 0.0:
+		lit = tint.lerp(Color("ffd27a"), 0.5 + 0.5 * sin(_time * 14.0))
 	var dir := -1.0 if faces_left else 1.0
 	var barrel := Rect2(p.x + (0.0 if faces_left else 10.0), p.y - 5, 30, 10)
 	draw_rect(barrel, base)
@@ -111,6 +144,28 @@ func _hook(p: Vector2, c: Color) -> void:
 	draw_arc(p + Vector2(-6, 4), 6, 0.0, PI, 10, c, 3.0)
 	draw_arc(p + Vector2(6, 4), 6, 0.0, PI, 10, c, 3.0)
 	draw_circle(p + Vector2(0, -16), 3, c)
+
+
+const ITEM_COLORS := {
+	"flammes": Color("e0602a"),
+	"reparation": Color("4f9a58"),
+	"vitesse": Color("3f86c9"),
+	"bouclier": Color("9fa9b4"),
+}
+
+
+func _item_icon(c: Vector2, it: String) -> void:
+	match it:
+		"flammes":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 4), c + Vector2(0, 7), c + Vector2(-6, 4)]), CREAM)
+		"reparation":
+			draw_rect(Rect2(c - Vector2(7, 2.5), Vector2(14, 5)), CREAM)
+			draw_rect(Rect2(c - Vector2(2.5, 7), Vector2(5, 14)), CREAM)
+		"vitesse":
+			for dx in [-4.0, 3.0]:
+				draw_polyline(PackedVector2Array([c + Vector2(dx - 3, -6), c + Vector2(dx + 3, 0), c + Vector2(dx - 3, 6)]), CREAM, 2.5)
+		"bouclier":
+			draw_arc(c, 7, 0, TAU, 20, CREAM, 2.5)
 
 
 func _symbol(c: Vector2, r: float, col: Color) -> void:

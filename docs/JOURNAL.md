@@ -137,3 +137,14 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Le bot produit les mêmes commandes qu'un joueur (stick + gâchettes), sans information cachée : il choisit une proie, s'approche de flanc, tourne autour, tire quand elle est dans l'axe d'un flanc chargé (avec un peu d'anticipation et d'imprécision), contourne obstacles et bords, recule en braquant s'il est coincé.
 - La démo (`--demo`) fait maintenant s'affronter quatre bots.
 - Contrôle sans affichage : `tests/bot_check.gd` (90 s simulées : ~100 bordées, 9 à 12 navires coulés, moins de 3 % du temps à l'arrêt).
+
+## Armes et recoins (16 déc.)
+- Demande de Tanguy : « il manque les nombreuses armes et plus de recoins dans la carte ». Armes de la bible, section 4, toutes en place :
+  - réserve de boulets (15, bordée 3, mine 5, +1 toutes les 1,3 s) et caisses de boulets (retour en 12 s) ;
+  - grappin (A / K) : navire tiré vers le lanceur, ou ancrage sur pieds du kraken et petits rochers (pivot) ; casse à 3 s, 14 u ou derrière un obstacle ; deux câbles au plus par cible ;
+  - mines (B / I) : armement 1 s, explosion pour tous, réaction en chaîne, un boulet les fait sauter, deux par joueur ;
+  - éperon : l'attaquant (proue dans le flanc) prend un tiers des dégâts ;
+  - objets (X / O), tonneaux qui reviennent en 15 s : flammes 6 s et réparation (immédiats), vitesse 3 s et bouclier 4 s (gardés).
+- Cartouche : réserve en petits boulets, grappin qui s'éclaire, objet ou effet en cours avec son temps.
+- Baie du Kraken : quatre criques à jetées recourbées (caisse de boulets au fond, une près de chaque départ), deux chenaux entre murs de récifs, objets au creux des bras du kraken. Récifs à la roche du kraken.
+- Bots : grappin, mines quand on les colle, objets, flammes au plus près, éperon à sec, détour par les caisses (par l'entrée des criques).

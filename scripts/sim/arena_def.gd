@@ -16,6 +16,9 @@ var rect_kinds: Array[String] = []
 var spawns: Array[Vector2] = []
 var spawn_headings: Array[float] = []
 var target_spots: Array[Vector2] = []
+## Caisses de boulets et caisses d'objets : positions fixes, symétriques.
+var ammo_spots: Array[Vector2] = []
+var pickup_spots: Array[Vector2] = []
 ## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
@@ -83,6 +86,8 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	# Caisses d'entraînement, par paires symétriques.
 	a.target_spots = [Vector2(-8, 1), Vector2(8, -1), Vector2(-20, -3), Vector2(20, 3), Vector2(-14, 11), Vector2(14, -11)]
+	a.ammo_spots = [Vector2(0, 0), Vector2(-22, 10), Vector2(22, -10)]
+	a.pickup_spots = [Vector2(-6, -9), Vector2(6, 9)]
 	return a
 
 
@@ -132,8 +137,29 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 			Vector3(-55.0, -19.0, 4.2), Vector3(-55.6, -5.0, 3.4), Vector3(-55.2, 13.0, 5.0), Vector3(-54.6, 23.5, 3.0),
 			Vector3(-55.0, -31.0, 8.0), Vector3(-55.0, 31.0, 6.0)]:
 		a.add_rock(c.x, c.y, c.z, "cote")
+	# Recoins.
+	# 1) Quatre criques de contrebandiers : deux jetées de roche qui partent de la côte,
+	#    la plus longue se recourbe et ne laisse qu'une passe étroite. Une crique près de
+	#    chaque départ, sa caisse de boulets au fond : on s'y abrite pour recharger.
+	for cx: float in [-24.0, 24.0]:
+		for sy: float in [-1.0, 1.0]:
+			var curl: float = signf(cx)
+			for k in 4:
+				var y: float = sy * (29.5 - k * 1.9)
+				a.add_rock(cx - 4.6, y, 1.35, "recif", false)
+				a.add_rock(cx + 4.6, y, 1.35 if k < 3 else 1.1, "recif", false)
+			# Le bout de la jetée se recourbe vers l'intérieur.
+			a.add_rock(cx - 4.6 * curl + 1.9 * curl, sy * 21.6, 1.25, "recif", false)
+			a.ammo_spots.append(Vector2(cx, sy * 26.6))
+	# 2) Deux chenaux étroits entre deux murs de récifs, entre l'épave et les îles :
+	#    on s'y faufile pour semer un poursuivant (ou y poser une mine).
+	for k in 4:
+		a.add_rock(-41.5 + k * 1.9, -10.0 - k * 1.0, 1.2, "recif")
+		a.add_rock(-38.0 + k * 1.9, -15.6 - k * 1.0, 1.2, "recif")
+	# 3) Objets à ramasser au creux des bras du kraken, là où l'on risque gros.
+	a.pickup_spots = [Vector2(0, -13.5), Vector2(0, 13.5), Vector2(19.0, -3.5), Vector2(-19.0, 3.5)]
 	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
-	a.target_spots = [Vector2(-20, 4), Vector2(20, -4), Vector2(-33, -4), Vector2(33, 4), Vector2(-12, -15),
-		Vector2(12, 15), Vector2(0, 14), Vector2(0, -14), Vector2(-40, -9), Vector2(40, 9)]
+	a.target_spots = [Vector2(-27, 7.5), Vector2(27, -7.5), Vector2(-31, -3), Vector2(31, 3), Vector2(-12, -16),
+		Vector2(12, 16), Vector2(-40, 0.5), Vector2(40, -0.5)]
 	return a

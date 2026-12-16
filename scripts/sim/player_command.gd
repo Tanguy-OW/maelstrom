@@ -9,3 +9,7 @@ var fire_left: bool = false
 var fire_right: bool = false
 ## Bouton A enfoncé à ce tick-ci (front montant). Grappin à partir de l'étape 1b.
 var action_pressed: bool = false
+## Bouton B (front montant) : larguer une mine.
+var mine_pressed: bool = false
+## Bouton X (front montant) : utiliser l'objet ramassé.
+var item_pressed: bool = false

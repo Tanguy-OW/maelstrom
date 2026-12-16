@@ -8,12 +8,23 @@ Le jeu s'ouvre en grand. Plein écran : **Cmd + F** (ou F11).
 - **Clavier** (un seul joueur d'appoint) : appuyez sur **Entrée**.
   - **Z Q S D** ou les flèches : naviguer
   - **J** : tirer à gauche · **L** : tirer à droite
+  - **K** : grappin · **I** : mine · **O** : utiliser l'objet ramassé
+- **Contre l'ordinateur** : dès que vous entrez, l'ordinateur prend les places libres. Un nouveau joueur prend la place d'un bot.
+
+## Les armes
+- **Bordées** (gâchettes) : 3 boulets chacune, puisés dans la **réserve** (les petits ronds du cartouche, 15 au départ). Elle se remplit seule, lentement.
+- **Caisses de boulets** (caisse avec des boulets dessus) : remplissent la réserve d'un coup. Dans la Baie du Kraken, elles sont au fond des **quatre criques**, une près de chaque départ.
+- **Grappin** (A / K) : lancé droit devant. Accroche un navire et le tire vers vous, ou s'ancre aux pieds du kraken et aux petits rochers pour virer serré. Rappuyer pour lâcher.
+- **Mine** (B / I) : tombe derrière vous, coûte 5 boulets, s'arme en 1 seconde, explose au contact de n'importe qui (vous compris). Deux par joueur au plus.
+- **Éperon** : à sec, foncez proue la première dans le flanc d'un adversaire : il prend trois fois plus que vous.
+- **Tonneaux à objets** (au creux des bras du kraken) : **flammes** (6 s de jets de feu au lieu des boulets) et **réparation** agissent tout de suite ; **vitesse** et **bouclier** se gardent pour le bouton X / O.
 - **Start** ou **Échap** : pause (Reprendre, Recommencer, Quitter).
 
 ## Les commandes à la manette
 - **Stick gauche** : on pousse vers où l'on veut aller, le navire s'y tourne.
 - **Gâchette gauche** : bordée à gauche (bâbord) · **gâchette droite** : bordée à droite (tribord). Les boutons LB / RB marchent aussi.
-- Les **deux éventails colorés** sur l'eau montrent où partent les boulets. Pleins et brillants : le canon est prêt. Pâles et courts : il recharge.
+- **A** : grappin · **B** : mine · **X** : objet.
+- Dans le cartouche, les deux canons s'éclairent quand ils sont prêts.
 
 ## Ce qu'il faut essayer (10 minutes)
 1. **Dix virages** : larges, serrés, demi-tours. Le navire glisse-t-il un peu, sans être une savonnette ?

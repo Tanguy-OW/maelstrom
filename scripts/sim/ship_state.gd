@@ -20,6 +20,24 @@ var respawn_timer: float = 0.0
 var spawn_pos: Vector2 = Vector2.ZERO
 var spawn_heading: float = 0.0
 var last_damage_author: int = -1
+## Réserve de boulets (commune aux bordées et aux mines) et son remplissage.
+var ammo: int = 15
+var ammo_timer: float = 0.0
+## Grappin : recharge, et le câble en cours (cible = place d'un navire, ou -1).
+var hook_cd: float = 0.0
+var hook_target: int = -1
+## Point fixe accroché (pied du kraken, rocher) quand hook_anchor_on.
+var hook_anchor: Vector2 = Vector2.ZERO
+var hook_anchor_on: bool = false
+var hook_len: float = 0.0
+var hook_time: float = 0.0
+## Objet gardé pour le bouton X ("" = aucun), effet en cours et son temps restant.
+var item: String = ""
+var effect: String = ""
+var effect_time: float = 0.0
+## Jets de feu en cours (flammes), pour l'affichage.
+var jet_left: bool = false
+var jet_right: bool = false
 
 
 func forward() -> Vector2:

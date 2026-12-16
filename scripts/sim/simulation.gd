@@ -15,6 +15,8 @@ var rng := RandomNumberGenerator.new()
 var ships: Array[ShipState] = []
 var balls: Array[ProjectileState] = []
 var floaters: Array[FloaterState] = []
+var mines: Array[MineState] = []
+var supplies: Array[SupplyState] = []
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -39,6 +41,19 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 		f.prev_pos = spot
 		f.hp = cfg.target_hp
 		floaters.append(f)
+	for spot in arena.ammo_spots:
+		var c := SupplyState.new()
+		c.id = _new_id()
+		c.kind = "boulets"
+		c.pos = spot
+		supplies.append(c)
+	for spot in arena.pickup_spots:
+		var c := SupplyState.new()
+		c.id = _new_id()
+		c.kind = "objet"
+		c.pos = spot
+		c.item = _random_item()
+		supplies.append(c)
 
 
 # --- Joueurs -----------------------------------------------------------------
@@ -91,6 +106,9 @@ func step(commands: Dictionary) -> void:
 		s.cd_left = maxf(0.0, s.cd_left - dt)
 		s.cd_right = maxf(0.0, s.cd_right - dt)
 		s.invuln = maxf(0.0, s.invuln - dt)
+		s.hook_cd = maxf(0.0, s.hook_cd - dt)
+		_tick_ammo(s)
+		_tick_effect(s)
 		s.pos += s.vel * dt
 	for f in floaters:
 		f.prev_pos = f.pos
@@ -106,6 +124,21 @@ func step(commands: Dictionary) -> void:
 				f.vel = Vector2.ZERO
 				f.hp = cfg.target_hp
 				_emit("target_back", {"author": -1, "target": f.id, "pos": f.pos})
+
+	for m in mines:
+		m.prev_pos = m.pos
+		m.vel *= exp(-2.0 * dt)
+		m.pos += m.vel * dt
+		m.arm = maxf(0.0, m.arm - dt)
+	for c in supplies:
+		if not c.active:
+			c.timer -= dt
+			if c.timer <= 0.0:
+				c.active = true
+				if c.kind == "objet":
+					c.item = _random_item()
+				_emit("supply_back", {"author": -1, "target": c.id, "pos": c.pos})
+	_update_hooks(commands)
 
 	# 2) Collisions (deux passes pour les empilements).
 	for _pass in 2:
@@ -127,11 +160,27 @@ func step(commands: Dictionary) -> void:
 		if not s.alive:
 			continue
 		var cmd := _command_for(commands, s.slot)
-		if cmd.fire_left and s.cd_left <= 0.0:
-			_fire(s, -1)
-		if cmd.fire_right and s.cd_right <= 0.0:
-			_fire(s, 1)
+		s.jet_left = false
+		s.jet_right = false
+		if s.effect == "flammes":
+			# Flammes : les gâchettes crachent du feu au lieu des boulets, sans réserve.
+			if cmd.fire_left:
+				_flame(s, -1)
+			if cmd.fire_right:
+				_flame(s, 1)
+		else:
+			if cmd.fire_left and s.cd_left <= 0.0 and s.ammo >= cfg.broadside_cost:
+				_fire(s, -1)
+			if cmd.fire_right and s.cd_right <= 0.0 and s.ammo >= cfg.broadside_cost:
+				_fire(s, 1)
+		if cmd.mine_pressed:
+			_drop_mine(s)
+		if cmd.item_pressed and s.item != "":
+			_use_item(s, s.item)
+			s.item = ""
+		_collect_supplies(s)
 	_move_balls()
+	_update_mines()
 	_apply_damage()
 
 	# 4) Naufrages et cibles détruites.
@@ -182,9 +231,10 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 	if mag > cfg.input_deadzone:
 		var diff_after := wrapf(m.angle() - s.heading, -PI, PI)
 		var align := maxf(0.0, cos(diff_after))
-		var target_speed := cfg.ship_max_speed * mag * (0.3 + 0.7 * align)
+		var boost := cfg.boost_speed if s.effect == "vitesse" else 1.0
+		var target_speed := cfg.ship_max_speed * boost * mag * (0.3 + 0.7 * align)
 		if v_fwd < target_speed:
-			v_fwd = minf(v_fwd + cfg.ship_accel * mag * dt, target_speed)
+			v_fwd = minf(v_fwd + cfg.ship_accel * boost * mag * dt, target_speed)
 		else:
 			v_fwd = maxf(v_fwd - cfg.ship_decel * dt, target_speed)
 	else:
@@ -216,6 +266,7 @@ func _fire(s: ShipState, side: int) -> void:
 		b.max_life = life
 		balls.append(b)
 	s.vel -= dir * cfg.cannon_recoil
+	s.ammo -= cfg.broadside_cost
 	if side < 0:
 		s.cd_left = cfg.cannon_cooldown
 	else:
@@ -293,7 +344,7 @@ func _apply_damage() -> void:
 		var amount: float = d["amount"]
 		if d.has("ship"):
 			var s: ShipState = d["ship"]
-			if not s.alive or s.invuln > 0.0:
+			if not s.alive or s.invuln > 0.0 or s.effect == "bouclier":
 				continue
 			s.hull = maxf(0.0, s.hull - amount)
 			s.last_damage_author = d["author"]
@@ -345,8 +396,17 @@ func _collide_ships() -> void:
 			var contact := (ca + cb) * 0.5
 			if impact > cfg.ram_damage_threshold:
 				var dmg := minf(cfg.ram_damage_max, (impact - cfg.ram_damage_threshold) * cfg.ram_damage_per_speed)
-				_pending_damage.append({"ship": a, "amount": dmg, "author": b.slot, "cause": "ram"})
-				_pending_damage.append({"ship": b, "amount": dmg, "author": a.slot, "cause": "ram"})
+				# L'attaquant est celui dont la proue frappe : il prend moins.
+				var a_bow := _rams_with_bow(a, contact, -n)
+				var b_bow := _rams_with_bow(b, contact, n)
+				var dmg_a := dmg
+				var dmg_b := dmg
+				if a_bow and not b_bow:
+					dmg_a = dmg * cfg.ram_attacker_share
+				elif b_bow and not a_bow:
+					dmg_b = dmg * cfg.ram_attacker_share
+				_pending_damage.append({"ship": a, "amount": dmg_a, "author": b.slot, "cause": "ram"})
+				_pending_damage.append({"ship": b, "amount": dmg_b, "author": a.slot, "cause": "ram"})
 				_contact_cooldowns[key] = cfg.ram_immunity
 				_emit("ram", {"author": a.slot, "target": b.slot, "pos": contact, "impact": impact, "amount": dmg})
 			elif impact > 1.5:
@@ -436,6 +496,14 @@ func _respawn(s: ShipState) -> void:
 	s.invuln = cfg.spawn_invulnerability
 	s.alive = true
 	s.last_damage_author = -1
+	s.ammo = cfg.ammo_max
+	s.ammo_timer = 0.0
+	s.hook_cd = 0.0
+	s.hook_target = -1
+	s.hook_anchor_on = false
+	s.item = ""
+	s.effect = ""
+	s.effect_time = 0.0
 
 
 func _spawn_is_free(s: ShipState) -> bool:
@@ -468,3 +536,294 @@ func _emit(type: String, data: Dictionary) -> void:
 	data["id"] = _next_event_id
 	_next_event_id += 1
 	events.append(data)
+
+
+# --- Réserve, objets ---------------------------------------------------------
+
+func _tick_ammo(s: ShipState) -> void:
+	if s.ammo >= cfg.ammo_max:
+		s.ammo_timer = 0.0
+		return
+	s.ammo_timer += dt
+	if s.ammo_timer >= cfg.ammo_regen:
+		s.ammo_timer -= cfg.ammo_regen
+		s.ammo += 1
+
+
+func _tick_effect(s: ShipState) -> void:
+	if s.effect == "":
+		return
+	s.effect_time -= dt
+	if s.effect_time <= 0.0:
+		s.effect = ""
+		s.effect_time = 0.0
+
+
+func _random_item() -> String:
+	var items := ["flammes", "reparation", "vitesse", "bouclier"]
+	return items[rng.randi() % items.size()]
+
+
+func _collect_supplies(s: ShipState) -> void:
+	for c in supplies:
+		if not c.active:
+			continue
+		var on := Geom.closest_on_segment(c.pos, s.stern_point(cfg.ship_half_length), s.bow_point(cfg.ship_half_length))
+		if on.distance_to(c.pos) > cfg.ship_radius + cfg.supply_radius:
+			continue
+		c.active = false
+		if c.kind == "boulets":
+			s.ammo = cfg.ammo_max
+			s.ammo_timer = 0.0
+			c.timer = cfg.supply_respawn
+		else:
+			c.timer = cfg.pickup_respawn
+			# Flammes et réparation agissent seules ; les autres attendent le bouton X.
+			if c.item == "flammes" or c.item == "reparation":
+				_use_item(s, c.item)
+			else:
+				s.item = c.item
+		_emit("pickup", {"author": s.slot, "target": c.id, "pos": c.pos, "kind": c.kind, "item": c.item})
+
+
+func _use_item(s: ShipState, item: String) -> void:
+	match item:
+		"reparation":
+			s.hull = minf(cfg.ship_hull, s.hull + cfg.repair_amount)
+		"flammes":
+			s.effect = "flammes"
+			s.effect_time = cfg.flames_time
+		"vitesse":
+			s.effect = "vitesse"
+			s.effect_time = cfg.boost_time
+		"bouclier":
+			s.effect = "bouclier"
+			s.effect_time = cfg.shield_time
+	_emit("item", {"author": s.slot, "target": s.slot, "pos": s.pos, "item": item})
+
+
+## Jet de feu continu sur un flanc : petits dégâts tant que la cible reste dedans.
+func _flame(s: ShipState, side: int) -> void:
+	var dir := s.left() if side < 0 else -s.left()
+	if side < 0:
+		s.jet_left = true
+	else:
+		s.jet_right = true
+	var fwd := s.forward()
+	for o in ships:
+		if o == s or not o.alive:
+			continue
+		var rel := o.pos - s.pos
+		var out := rel.dot(dir)
+		var along := absf(rel.dot(fwd))
+		if out > 0.0 and out < cfg.flames_length + cfg.ship_radius and along < cfg.flames_width * 0.5 + cfg.ship_half_length:
+			_pending_damage.append({"ship": o, "amount": cfg.flames_dps * dt, "author": s.slot, "cause": "flammes"})
+	for f in floaters:
+		if not f.active:
+			continue
+		var rel := f.pos - s.pos
+		var out := rel.dot(dir)
+		if out > 0.0 and out < cfg.flames_length and absf(rel.dot(fwd)) < cfg.flames_width * 0.5 + cfg.ship_half_length:
+			_pending_damage.append({"floater": f, "amount": cfg.flames_dps * dt, "author": s.slot, "cause": "flammes"})
+	for m in mines:
+		var rel := m.pos - s.pos
+		var out := rel.dot(dir)
+		if m.arm <= 0.0 and out > 0.0 and out < cfg.flames_length and absf(rel.dot(fwd)) < cfg.flames_width * 0.5 + cfg.ship_half_length:
+			m.arm = -1.0
+
+
+func _rams_with_bow(s: ShipState, contact: Vector2, toward: Vector2) -> bool:
+	var bow := s.bow_point(cfg.ship_half_length)
+	var stern := s.stern_point(cfg.ship_half_length)
+	return contact.distance_to(bow) < contact.distance_to(stern) * 0.6 and s.forward().dot(toward) > 0.5
+
+
+# --- Mines -------------------------------------------------------------------
+
+func _drop_mine(s: ShipState) -> void:
+	if s.ammo < cfg.mine_cost:
+		return
+	s.ammo -= cfg.mine_cost
+	var m := MineState.new()
+	m.id = _new_id()
+	m.author = s.slot
+	m.pos = s.pos - s.forward() * (cfg.ship_half_length + cfg.ship_radius + cfg.mine_radius + 0.3)
+	m.prev_pos = m.pos
+	m.vel = s.vel * 0.2
+	m.arm = cfg.mine_arm_time
+	m.born_tick = tick
+	mines.append(m)
+	# Pas plus de deux mines par joueur : la plus ancienne disparaît.
+	var mine_list: Array[MineState] = []
+	for o in mines:
+		if o.author == s.slot:
+			mine_list.append(o)
+	if mine_list.size() > cfg.mines_per_player:
+		mines.erase(mine_list[0])
+		_emit("mine_gone", {"author": s.slot, "target": mine_list[0].id, "pos": mine_list[0].pos})
+	_emit("mine_drop", {"author": s.slot, "target": m.id, "pos": m.pos})
+
+
+func _update_mines() -> void:
+	# Un boulet qui touche une mine la fait sauter ; un navire qui la touche aussi.
+	var blow: Array[MineState] = []
+	for m in mines:
+		if m.arm < 0.0:
+			blow.append(m)
+			continue
+		if m.arm > 0.0:
+			continue
+		for s in ships:
+			if not s.alive:
+				continue
+			var on := Geom.closest_on_segment(m.pos, s.stern_point(cfg.ship_half_length), s.bow_point(cfg.ship_half_length))
+			if on.distance_to(m.pos) <= cfg.ship_radius + cfg.mine_radius:
+				blow.append(m)
+				break
+	for b in balls:
+		for m in mines:
+			if not blow.has(m) and b.pos.distance_to(m.pos) <= cfg.mine_radius + cfg.ball_radius + 0.2:
+				blow.append(m)
+				b.life = 0.0
+	var i := 0
+	while i < blow.size():
+		var m := blow[i]
+		i += 1
+		_emit("mine_blast", {"author": m.author, "target": m.id, "pos": m.pos})
+		for s in ships:
+			if not s.alive:
+				continue
+			var d := s.pos.distance_to(m.pos)
+			if d <= cfg.mine_blast:
+				var k := 1.0 - 0.5 * clampf(d / cfg.mine_blast, 0.0, 1.0)
+				_pending_damage.append({"ship": s, "amount": cfg.mine_damage * k, "author": m.author, "cause": "mine"})
+				var away := (s.pos - m.pos).normalized() if d > 0.01 else Vector2.RIGHT
+				s.vel += away * cfg.mine_knockback * k
+		for f in floaters:
+			if f.active and f.pos.distance_to(m.pos) <= cfg.mine_blast:
+				_pending_damage.append({"floater": f, "amount": cfg.mine_damage, "author": m.author, "cause": "mine"})
+		# Réaction en chaîne.
+		for o in mines:
+			if not blow.has(o) and o.pos.distance_to(m.pos) <= cfg.mine_blast:
+				blow.append(o)
+	for m in blow:
+		mines.erase(m)
+
+
+# --- Grappin -----------------------------------------------------------------
+
+func _update_hooks(commands: Dictionary) -> void:
+	for s in ships:
+		if not s.alive:
+			if s.hook_target >= 0 or s.hook_anchor_on:
+				_break_hook(s)
+			continue
+		var cmd := _command_for(commands, s.slot)
+		var hooked := s.hook_target >= 0 or s.hook_anchor_on
+		if cmd.action_pressed:
+			if hooked:
+				_break_hook(s)
+				continue
+			if s.hook_cd <= 0.0:
+				_throw_hook(s)
+				hooked = s.hook_target >= 0 or s.hook_anchor_on
+		if not hooked:
+			continue
+		s.hook_time += dt
+		var end := s.hook_anchor
+		if s.hook_target >= 0:
+			var t := get_ship(s.hook_target)
+			if t == null or not t.alive:
+				_break_hook(s)
+				continue
+			end = t.pos
+		var bow := s.bow_point(cfg.ship_half_length)
+		var dist := bow.distance_to(end)
+		if s.hook_time > cfg.hook_max_time or dist > cfg.hook_break_distance or _cable_blocked(bow, end, s):
+			_break_hook(s)
+			continue
+		var dir := (end - bow) / maxf(dist, 0.001)
+		if s.hook_target >= 0:
+			# Le lanceur tire sa cible vers lui ; la cible garde ses commandes.
+			var t := get_ship(s.hook_target)
+			t.vel -= dir * cfg.hook_pull * dt
+			s.vel += dir * cfg.hook_pull * 0.25 * dt
+		else:
+			# Point fixe : on pivote autour, le câble ne s'allonge pas.
+			if dist > s.hook_len:
+				var outward := -dir
+				var vo := s.vel.dot(outward)
+				if vo > 0.0:
+					s.vel -= outward * vo
+				s.pos += dir * (dist - s.hook_len)
+
+
+func _throw_hook(s: ShipState) -> void:
+	var a := s.bow_point(cfg.ship_half_length)
+	var e := a + s.forward() * cfg.hook_range
+	var best_t := 2.0
+	var target: ShipState = null
+	var anchor := Vector2.ZERO
+	var anchored := false
+	for o in ships:
+		if o == s or not o.alive:
+			continue
+		var res := Geom.closest_segments(a, e, o.stern_point(cfg.ship_half_length), o.bow_point(cfg.ship_half_length))
+		var c1: Vector2 = res[0]
+		var c2: Vector2 = res[1]
+		var t: float = res[2]
+		if c1.distance_to(c2) <= cfg.ship_radius + 0.45 and t < best_t:
+			best_t = t
+			target = o
+			anchored = false
+	for i in arena.rocks.size():
+		var rock := arena.rocks[i]
+		var t4 := Geom.segment_circle_t(a, e, Vector2(rock.x, rock.y), rock.z + 0.3)
+		if t4 >= 0.0 and t4 < best_t:
+			best_t = t4
+			target = null
+			# Les petits rochers et les pieds du kraken servent de points d'ancrage.
+			anchored = rock.z <= 2.0
+			anchor = a.lerp(e, t4)
+	if target != null:
+		var count := 0
+		for o in ships:
+			if o.hook_target == target.slot:
+				count += 1
+		if count >= cfg.hook_max_on_target:
+			target = null
+	if target == null and not anchored:
+		s.hook_cd = cfg.hook_miss_cooldown
+		_emit("hook_miss", {"author": s.slot, "target": -1, "pos": e if best_t > 1.0 else a.lerp(e, best_t)})
+		return
+	s.hook_time = 0.0
+	if target != null:
+		s.hook_target = target.slot
+		_emit("hook", {"author": s.slot, "target": target.slot, "pos": target.pos})
+	else:
+		s.hook_anchor = anchor
+		s.hook_anchor_on = true
+		s.hook_len = a.distance_to(anchor)
+		_emit("hook", {"author": s.slot, "target": -1, "pos": anchor})
+
+
+func _break_hook(s: ShipState) -> void:
+	s.hook_target = -1
+	s.hook_anchor_on = false
+	s.hook_cd = cfg.hook_cooldown
+	_emit("hook_break", {"author": s.slot, "target": -1, "pos": s.pos})
+
+
+func _cable_blocked(a: Vector2, b: Vector2, s: ShipState) -> bool:
+	for rock in arena.rocks:
+		var c := Vector2(rock.x, rock.y)
+		if s.hook_anchor_on and c.distance_to(s.hook_anchor) <= rock.z + 0.5:
+			continue
+		var t := Geom.segment_circle_t(a, b, c, rock.z * 0.85)
+		if t >= 0.0 and t < 0.97:
+			return true
+	for rect in arena.islands:
+		var t := Geom.segment_rect_t(a, b, rect)
+		if t >= 0.0 and t < 0.97:
+			return true
+	return false

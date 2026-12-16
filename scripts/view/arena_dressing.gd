@@ -245,6 +245,8 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 				_on(root, "q:Prop_Chest_Closed", p + Vector2(0.9, 0.9), 0.45, rng.randf() * TAU, 0.0)
 			else:
 				_put(root, DioramaModels.rock_cluster(r * 0.62, 100 + i, true), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
+		"recif" when arena.theme == "kraken":
+			_cliff(root, rng, p, r * 0.95)
 		"recif":
 			_put(root, DioramaModels.rock_cluster(r * 0.95, 200 + i), p, rng.randf() * TAU, 0.0)
 		"falaise":

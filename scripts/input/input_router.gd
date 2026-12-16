@@ -60,19 +60,29 @@ func collect_commands() -> Dictionary:
 			continue
 		var c := PlayerCommand.new()
 		var action_down := false
+		var mine_down := false
+		var item_down := false
 		if device == KEYBOARD:
 			c.move = _keyboard_move()
 			c.fire_left = Input.is_physical_key_pressed(KEY_J)
 			c.fire_right = Input.is_physical_key_pressed(KEY_L)
 			action_down = Input.is_physical_key_pressed(KEY_K)
+			mine_down = Input.is_physical_key_pressed(KEY_I)
+			item_down = Input.is_physical_key_pressed(KEY_O)
 		elif device.begins_with("pad:"):
 			var id := int(device.substr(4))
 			c.move = _pad_move(id)
 			c.fire_left = Input.get_joy_axis(id, JOY_AXIS_TRIGGER_LEFT) > 0.4 or Input.is_joy_button_pressed(id, JOY_BUTTON_LEFT_SHOULDER)
 			c.fire_right = Input.get_joy_axis(id, JOY_AXIS_TRIGGER_RIGHT) > 0.4 or Input.is_joy_button_pressed(id, JOY_BUTTON_RIGHT_SHOULDER)
 			action_down = Input.is_joy_button_pressed(id, JOY_BUTTON_A)
+			mine_down = Input.is_joy_button_pressed(id, JOY_BUTTON_B)
+			item_down = Input.is_joy_button_pressed(id, JOY_BUTTON_X)
 		c.action_pressed = action_down and not _action_was_down.get(slot, false)
 		_action_was_down[slot] = action_down
+		c.mine_pressed = mine_down and not _action_was_down.get(slot + 10, false)
+		_action_was_down[slot + 10] = mine_down
+		c.item_pressed = item_down and not _action_was_down.get(slot + 20, false)
+		_action_was_down[slot + 20] = item_down
 		out[slot] = c
 	return out
 

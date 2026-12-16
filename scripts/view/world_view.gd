@@ -70,6 +70,7 @@ var _floaters: Dictionary = {}
 var _ball_mesh: SphereMesh
 var _ball_mat: Material
 var _arena_root: Node3D
+var weapons: WeaponsView
 const CAMERA_PITCH := 53.0
 const CAM_FOV := 32.0
 const CAM_DIST := 60.0
@@ -92,6 +93,9 @@ func setup(p_sim: Simulation) -> void:
 	add_child(fx)
 	sfx = Sfx.new()
 	add_child(sfx)
+	weapons = WeaponsView.new()
+	add_child(weapons)
+	weapons.reset(sim)
 	_ball_mesh = SphereMesh.new()
 	_ball_mesh.radius = 0.24
 	_ball_mesh.height = 0.48
@@ -105,6 +109,7 @@ func setup(p_sim: Simulation) -> void:
 ## Nouvelle simulation (recommencer) : on vide les objets dynamiques.
 func reset(p_sim: Simulation) -> void:
 	sim = p_sim
+	weapons.reset(sim)
 	for d in [_ships, _balls, _floaters]:
 		for k in d.keys():
 			d[k].queue_free()
@@ -167,6 +172,7 @@ func sync(frac: float, delta: float) -> void:
 		node.position = Vector3(fp.x, bob, fp.y)
 		var dmg := 1.0 - f.hp / sim.cfg.target_hp
 		node.rotation.z = dmg * 0.35
+	weapons.sync(frac, delta)
 
 
 func handle_events(events: Array[Dictionary]) -> void:
@@ -204,8 +210,28 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"respawn", "join":
 				fx.pop(p, Palette.color(e["target"]))
 				sfx.play("pop", -6.0)
-			"target_back":
+			"target_back", "supply_back":
 				fx.splash(p, 0.8)
+			"mine_drop":
+				fx.splash(p, 0.6)
+				sfx.play("splash", -10.0)
+			"mine_gone":
+				fx.splash(p, 0.5)
+			"mine_blast":
+				fx.sink(p)
+				sfx.play("sink", -2.0)
+			"pickup":
+				fx.pop(p, Color("f2d27a") if e["kind"] == "boulets" else WeaponsView.ITEM_COLORS.get(e["item"], Color.WHITE))
+				sfx.play("pop", -4.0)
+			"item":
+				fx.pop(p, WeaponsView.ITEM_COLORS.get(e["item"], Color.WHITE))
+				sfx.play("pop", -6.0)
+			"hook":
+				fx.splash(p, 0.7)
+				sfx.play("thud", -6.0)
+			"hook_miss":
+				fx.splash(p, 0.5)
+				sfx.play("splash", -12.0)
 
 
 func _prune(d: Dictionary, seen: Dictionary) -> void:

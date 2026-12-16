@@ -30,7 +30,7 @@ func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 	var title := _label(arena_name.to_upper() + "  ·  entraînement libre", 18, Color("f4ead2"))
 	title.position = Vector2(20, 9)
 	root.add_child(title)
-	var help := _label("Stick : naviguer    Gâchettes : tirer à gauche / à droite    Start : pause", 16, Color(1, 1, 1, 0.8))
+	var help := _label("Gâchettes (J L) : tirer    A (K) : grappin    B (I) : mine    X (O) : objet", 16, Color(1, 1, 1, 0.8))
 	help.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	help.offset_right = -24
@@ -69,6 +69,14 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.left_ready = 1.0 - s.cd_left / _cfg.cannon_cooldown
 		card.right_ready = 1.0 - s.cd_right / _cfg.cannon_cooldown
 		card.alive = s.alive
+		card.ammo = s.ammo
+		card.ammo_max = _cfg.ammo_max
+		card.hooked = s.hook_target >= 0 or s.hook_anchor_on
+		card.hook_ready = 1.0 - s.hook_cd / _cfg.hook_cooldown
+		card.item = s.item
+		card.effect = s.effect
+		var dur := {"flammes": _cfg.flames_time, "vitesse": _cfg.boost_time, "bouclier": _cfg.shield_time}
+		card.effect_left = s.effect_time / dur.get(s.effect, 1.0)
 		card.respawn_in = ceili(maxf(0.0, s.respawn_timer))
 
 

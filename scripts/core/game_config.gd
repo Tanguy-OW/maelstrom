@@ -53,3 +53,45 @@ extends Resource
 
 @export_group("Simulation")
 @export var tick_rate: int = 60
+
+@export_group("Réserve de boulets")
+@export var ammo_max: int = 15
+@export var broadside_cost: int = 3
+@export var mine_cost: int = 5
+## Secondes pour regagner un boulet.
+@export var ammo_regen: float = 1.3
+@export var supply_respawn: float = 12.0
+@export var supply_radius: float = 1.1
+
+@export_group("Éperon")
+## Part des dégâts prise par l'attaquant quand sa proue frappe le flanc de l'autre.
+@export var ram_attacker_share: float = 0.33
+
+@export_group("Grappin")
+@export var hook_range: float = 10.0
+@export var hook_cooldown: float = 6.0
+@export var hook_miss_cooldown: float = 1.5
+@export var hook_max_time: float = 3.0
+@export var hook_break_distance: float = 14.0
+## Accélération de traction (u/s²), plafonnée.
+@export var hook_pull: float = 22.0
+@export var hook_max_on_target: int = 2
+
+@export_group("Mines")
+@export var mine_arm_time: float = 1.0
+@export var mine_radius: float = 0.55
+@export var mine_blast: float = 3.2
+@export var mine_damage: float = 26.0
+@export var mines_per_player: int = 2
+@export var mine_knockback: float = 7.0
+
+@export_group("Objets à ramasser")
+@export var pickup_respawn: float = 15.0
+@export var flames_time: float = 6.0
+@export var flames_length: float = 5.0
+@export var flames_width: float = 2.4
+@export var flames_dps: float = 20.0
+@export var repair_amount: float = 35.0
+@export var boost_time: float = 3.0
+@export var boost_speed: float = 1.6
+@export var shield_time: float = 4.0
