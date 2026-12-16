@@ -19,8 +19,14 @@ uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_tex = false;
 uniform bool use_vertex = false;
 uniform float grade = 0.0;
+// Matière peinte : grain de bois et coups de pinceau, projetés depuis le monde.
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform float grain_strength = 1.0;
+uniform float grain_scale = 1.0;
 
 varying vec3 vcol;
+varying vec3 wpos;
+varying vec3 wnrm;
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -38,7 +44,21 @@ vec3 hsv2rgb(vec3 c) {
 }
 
 void vertex() {
-	vcol = COLOR.rgb;
+	// Couleurs de sommets données en sRGB : on les ramène en linéaire.
+	vcol = pow(COLOR.rgb, vec3(2.2));
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float grain_at(vec3 p, vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	// Étiré dans un sens : on lit des fibres de bois et des traînées de pinceau.
+	float gx = texture(grain, p.zy * vec2(0.35, 1.4) * grain_scale).r;
+	float gy = texture(grain, p.xz * vec2(0.35, 1.4) * grain_scale).r;
+	float gz = texture(grain, p.xy * vec2(0.35, 1.4) * grain_scale).r;
+	float big = texture(grain, p.xz * 0.06 * grain_scale + 0.37).r;
+	return (gx * w.x + gy * w.y + gz * w.z) * 0.7 + big * 0.3;
 }
 
 void fragment() {
@@ -47,11 +67,13 @@ void fragment() {
 	if (use_vertex) { c *= vcol; }
 	if (grade > 0.0) {
 		vec3 h = rgb2hsv(c);
-		h.y = min(h.y * 0.9, 0.62);
-		h.z = 0.09 + h.z * 0.84;
+		h.y = min(h.y * 1.0, 0.72);
+		h.z = 0.03 + h.z * 0.9;
 		vec3 g = hsv2rgb(h) * vec3(1.04, 1.0, 0.9);
 		c = mix(c, g, grade);
 	}
+	float g = grain_at(wpos, wnrm);
+	c *= mix(1.0, mix(0.78, 1.16, g), clamp(grain_strength, 0.0, 2.0) * 0.6);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }
@@ -96,6 +118,23 @@ static var _paint_shader_2s: Shader
 static var _outline_shader: Shader
 static var _outline: ShaderMaterial
 static var _cache: Dictionary = {}
+static var _grain: NoiseTexture2D
+
+
+static func grain_texture() -> NoiseTexture2D:
+	if _grain == null:
+		var n := FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = 0.035
+		n.fractal_octaves = 4
+		n.fractal_gain = 0.55
+		_grain = NoiseTexture2D.new()
+		_grain.width = 256
+		_grain.height = 256
+		_grain.seamless = true
+		_grain.generate_mipmaps = true
+		_grain.noise = n
+	return _grain
 
 
 static func _shader(two_sided: bool = false) -> Shader:
@@ -135,6 +174,8 @@ static func paint(c: Color, tex: Texture2D = null, vertex: bool = false, grade: 
 		m.set_shader_parameter("use_tex", true)
 	m.set_shader_parameter("use_vertex", vertex)
 	m.set_shader_parameter("grade", grade)
+	m.set_shader_parameter("grain", grain_texture())
+	m.set_shader_parameter("grain_strength", 1.6 if vertex and not outlined else 1.0)
 	if outlined:
 		m.next_pass = outline()
 	_cache[key] = m

@@ -223,12 +223,12 @@ func _build_environment() -> void:
 	env.background_color = Color("33454a")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("8fa9c4")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.85
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.12
 	# Rendu complet (ordinateur) : ombre douce dans les creux, halo des explosions.
 	# La version web, en rendu léger, ignore ces réglages sans erreur.
 	env.ssao_enabled = true
@@ -248,7 +248,7 @@ func _build_environment() -> void:
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -58, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 1.15
 	sun.light_color = Color("ffdcae")
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.65
