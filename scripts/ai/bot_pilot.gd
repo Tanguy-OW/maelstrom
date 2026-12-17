@@ -144,6 +144,12 @@ func command(sim: Simulation) -> PlayerCommand:
 				break
 	if sim.mode == "colline" and not (dry and supply != null):
 		want = _hill_course(sim, s, want)
+	if sim.mode == "course":
+		# Course : la route d'abord ; on ne fait un détour que pour une caisse toute proche.
+		if not (supply != null and s.pos.distance_to(supply.pos) < 7.0):
+			want = _race_course(sim, s)
+		if s.item == "vitesse" and want.dot(s.forward()) > 0.9:
+			c.item_pressed = true
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
 	if want != Vector2.ZERO and s.vel.length() < 1.2:
@@ -178,6 +184,25 @@ func _hill_course(sim: Simulation, s: ShipState, fight: Vector2) -> Vector2:
 	if fight != Vector2.ZERO and sim.hill_holder == -2:
 		return (orbit * 0.6 + fight.normalized() * 0.4).normalized()
 	return orbit
+
+
+## Course : viser un point de la porte suivante, du côté qui coupe vers la porte d'après.
+func _race_course(sim: Simulation, s: ShipState) -> Vector2:
+	var gi := sim.next_gate(s.slot)
+	var g := sim.arena.race_gates[gi]
+	var along := (g[1] - g[0])
+	var inset := minf(2.0, along.length() * 0.3)
+	var a := g[0] + along.normalized() * inset
+	var b := g[1] - along.normalized() * inset
+	var after := sim.gate_center(gi + 1)
+	var aim := Geometry2D.get_closest_point_to_segment((s.pos + after) * 0.5, a, b)
+	# Tout près de la porte : on vise un peu au-delà pour la franchir franchement.
+	var normal := along.orthogonal().normalized()
+	if normal.dot(after - sim.gate_center(gi)) < 0.0:
+		normal = -normal
+	if s.pos.distance_to(aim) < 4.0:
+		aim += normal * 4.0
+	return (aim - s.pos).normalized()
 
 
 ## Un équipier entre nous et la proie : on retient sa bordée.

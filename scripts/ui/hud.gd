@@ -9,7 +9,7 @@ signal mode_chosen(mode: String)
 signal replay_pressed
 signal menu_pressed
 
-const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2", "colline": "L'Œil du kraken"}
+const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2", "colline": "L'Œil du kraken", "course": "Le tour du kraken"}
 
 var _cards: Array[PlayerCard] = []
 var _pause_root: Control
@@ -21,6 +21,7 @@ var _arena_name: String = ""
 var _portrait_team: bool = false
 var _playing: bool = false
 var _center: Label
+var _count: Label
 var _menu_root: Control
 var _menu_first: Button
 var _end_root: Control
@@ -54,6 +55,17 @@ func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_center.offset_top = 5
 	root.add_child(_center)
+	# Compte à rebours du départ de la course, en grand au milieu de l'écran.
+	_count = _label("", 120, Color("ffd27a"))
+	_count.set_anchors_preset(Control.PRESET_CENTER)
+	_count.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_count.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count.offset_top = -160
+	_count.add_theme_constant_override("outline_size", 14)
+	_count.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.09, 0.8))
+	root.add_child(_count)
 	var help := _label("Gâchettes (J L) : tirer    A (K) : grappin    B (I) : mine    X (O) : objet", 16, Color(1, 1, 1, 0.8))
 	help.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -96,6 +108,8 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.right_ready = 1.0 - s.cd_right / _cfg.cannon_cooldown
 		card.alive = s.alive
 		card.score = sim.scores[slot] if _playing else -1
+		if _playing and sim.mode == "course":
+			card.score = sim.race_rank(slot)
 		card.ammo = s.ammo
 		card.ammo_max = _cfg.ammo_max
 		card.hooked = s.hook_target >= 0 or s.hook_anchor_on
@@ -111,6 +125,7 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 ## Bandeau du haut : chrono, et en équipes le score des deux camps.
 func refresh_match(sim: Simulation, playing: bool) -> void:
 	_playing = playing
+	_count.text = ""
 	if not playing:
 		_center.text = ""
 		return
@@ -118,7 +133,21 @@ func refresh_match(sim: Simulation, playing: bool) -> void:
 	var clock := "%d:%02d" % [t / 60, t % 60]
 	if sim.overtime:
 		clock = "PROLONGATION : le prochain naufrage gagne"
-	if sim.mode == "colline":
+	if sim.mode == "course":
+		if sim.race_countdown > 0.0:
+			_count.text = str(ceili(sim.race_countdown))
+		elif sim.tick * sim.dt < _cfg.race_countdown + 1.0:
+			_count.text = "PARTEZ !"
+		var lead := -1
+		for s in sim.ships:
+			if sim.race_rank(s.slot) == 1:
+				lead = s.slot
+		var lap := 1
+		if lead >= 0:
+			lap = mini(sim.race_lap(lead) + 1, _cfg.race_laps)
+		var who := (Palette.name_of(lead) + " en tête") if lead >= 0 else ""
+		_center.text = "%s   ·   %s   ·   tour %d / %d" % [clock, who, lap, _cfg.race_laps]
+	elif sim.mode == "colline":
 		var who := "personne ne tient l'Œil"
 		if sim.hill_holder >= 0:
 			who = Palette.name_of(sim.hill_holder) + " tient l'Œil"
@@ -167,13 +196,27 @@ func show_end(sim: Simulation) -> void:
 		_end_title.text = Palette.name_of(sim.winner).to_upper() + " GAGNE !"
 		_end_title.add_theme_color_override("font_color", Palette.color(sim.winner).lightened(0.25))
 		var order: Array[ShipState] = sim.ships.duplicate()
-		order.sort_custom(func(a: ShipState, b: ShipState) -> bool: return sim.scores[a.slot] > sim.scores[b.slot])
+		if sim.mode == "course":
+			order.sort_custom(func(a: ShipState, b: ShipState) -> bool: return sim.race_progress(a.slot) > sim.race_progress(b.slot))
+		else:
+			order.sort_custom(func(a: ShipState, b: ShipState) -> bool: return sim.scores[a.slot] > sim.scores[b.slot])
 		for s in order:
 			var what := ("%d s dans l'Œil" % sim.scores[s.slot]) if sim.mode == "colline" else _sinks(sim.scores[s.slot])
+			if sim.mode == "course":
+				what = _race_line(sim, s.slot)
 			var row := _label("%s : %s" % [Palette.name_of(s.slot), what], 24, Palette.color(s.slot).lightened(0.3))
 			row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_end_list.add_child(row)
 	_end_first.grab_focus()
+
+
+func _race_line(sim: Simulation, slot: int) -> String:
+	var laps := sim.race_lap(slot)
+	if laps >= _cfg.race_laps:
+		return "arrivé"
+	var n := sim.arena.race_gates.size()
+	var gates := sim.race_passed[slot] % n
+	return "%d tour%s et %d porte%s sur %d" % [laps, "s" if laps > 1 else "", gates, "s" if gates > 1 else "", n]
 
 
 func _sinks(n: int) -> String:
@@ -258,7 +301,8 @@ func _build_menu(root: Control) -> void:
 	_menu_first = _mode_button(v, "Chacun pour soi", "premier à %d naufrages, ou le meilleur au bout de 3 minutes" % _cfg.ffa_target, "ffa")
 	_mode_button(v, "Équipes 2 contre 2", "le nord contre le sud, premier camp à %d naufrages" % _cfg.team_target, "equipes")
 	_mode_button(v, "L'Œil du kraken  (roi de la colline)", "reste seul dans le cercle doré ; il change de place toutes les 30 s ; premier à %d s" % _cfg.hill_target, "colline")
-	for later in ["Course", "Capture du drapeau"]:
+	_mode_button(v, "Le tour du kraken  (course)", "%d tours de baie en passant les portes de bouées dans l'ordre ; les armes restent" % _cfg.race_laps, "course")
+	for later in ["Capture du drapeau"]:
 		var b := _button(later + "  ·  bientôt", v)
 		b.disabled = true
 	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())

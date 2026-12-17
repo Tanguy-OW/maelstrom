@@ -22,6 +22,11 @@ var pickup_spots: Array[Vector2] = []
 var weapon_spots: Array[Vector2] = []
 ## Places successives de l'Œil du kraken (roi de la colline).
 var hill_spots: Array[Vector2] = []
+## Course : portes de bouées, chacune deux points (les bouées), à passer dans l'ordre.
+## La porte 0 est la ligne d'arrivée ; on part juste avant, sur la grille de départ.
+var race_gates: Array[PackedVector2Array] = []
+var race_grid: Array[Vector2] = []
+var race_heading: float = 0.0
 ## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
@@ -93,6 +98,17 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.pickup_spots = [Vector2(-6, -9), Vector2(6, 9)]
 	a.weapon_spots = [Vector2(-14, 6), Vector2(14, -6)]
 	a.hill_spots = [Vector2(0, -10), Vector2(-20, 6), Vector2(0, 10), Vector2(20, -6)]
+	# Course : un tour du bassin, dans le sens des aiguilles d'une montre.
+	a.race_gates = [
+		PackedVector2Array([Vector2(0, -11.5), Vector2(0, -5.0)]),
+		PackedVector2Array([Vector2(22, -17.0), Vector2(22, -6.0)]),
+		PackedVector2Array([Vector2(18, 4.0), Vector2(30, 4.0)]),
+		PackedVector2Array([Vector2(0, 11.5), Vector2(0, 5.0)]),
+		PackedVector2Array([Vector2(-22, 17.0), Vector2(-22, 6.0)]),
+		PackedVector2Array([Vector2(-18, -4.0), Vector2(-30, -4.0)]),
+	]
+	a.race_grid = [Vector2(-5, -10.0), Vector2(-5, -6.5), Vector2(-8.5, -10.0), Vector2(-8.5, -6.5)]
+	a.race_heading = 0.0
 	return a
 
 
@@ -169,6 +185,21 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 	a.pickup_spots = [Vector2(0, -13.5), Vector2(0, 13.5), Vector2(19.0, -3.5), Vector2(-19.0, 3.5)]
 	# 4) L'Œil du kraken : six places, chacune avec son reflet (même distance pour tous les départs).
 	a.hill_spots = [Vector2(0, 20), Vector2(-30, 5), Vector2(20, 10), Vector2(0, -20), Vector2(30, -5), Vector2(-20, -10)]
+	# 5) Le tour du kraken : huit portes de bouées autour de la tête, dans le sens des
+	#    aiguilles d'une montre vu d'en haut. Deux portes passent sous les arches des bras.
+	#    Le circuit est symétrique par rapport au centre (porte i+4 = reflet de la porte i).
+	var half_gates := [
+		[Vector2(0, -27.0), Vector2(0, -16.0)],
+		[Vector2(16.6, -9.4), Vector2(21.6, -12.7)],
+		[Vector2(31.0, 0.0), Vector2(45.0, 0.0)],
+		[Vector2(14.9, 13.4), Vector2(18.3, 18.4)],
+	]
+	for g in half_gates:
+		a.race_gates.append(PackedVector2Array([g[0], g[1]]))
+	for g in half_gates:
+		a.race_gates.append(PackedVector2Array([-g[0], -g[1]]))
+	a.race_grid = [Vector2(-6.0, -19.0), Vector2(-6.0, -23.5), Vector2(-10.0, -19.0), Vector2(-10.0, -23.5)]
+	a.race_heading = 0.0
 	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	a.target_spots = [Vector2(-27, 7.5), Vector2(27, -7.5), Vector2(-31, -3), Vector2(31, 3), Vector2(-12, -16),

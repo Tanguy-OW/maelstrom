@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_targets_respawn()
 	_test_match_rules()
 	_test_hill()
+	_test_race()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -403,3 +404,44 @@ func _test_hill() -> void:
 	sim.hill_timer = sim.dt * 0.5
 	sim.step({})
 	_check(sim.hill_center() != c, "l'Œil change de place quand le temps est écoulé")
+
+
+## Fait franchir à un navire la porte i, dans le sens voulu ou à rebours.
+func _cross(sim: Simulation, s: ShipState, i: int, forward: bool = true) -> void:
+	var c := sim.gate_center(i)
+	var g := sim.arena.race_gates[i]
+	var n := (g[1] - g[0]).orthogonal().normalized()
+	if n.dot(sim.gate_center(i + 1) - c) < 0.0:
+		n = -n
+	if not forward:
+		n = -n
+	_place(s, c - n * 0.3, n.angle())
+	s.vel = n * 40.0
+	sim.step({})
+	_place(s, s.pos, n.angle())
+
+
+func _test_race() -> void:
+	print("Course")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("kraken", cfg), 1)
+	sim.set_mode("course")
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	var start := a.pos
+	for i in 60:
+		sim.step({0: _cmd(Vector2(1, 0))})
+	_check(a.pos == start and sim.race_countdown > 0.0, "pendant le compte à rebours, personne ne bouge")
+	sim.race_countdown = 0.0
+	var n := sim.arena.race_gates.size()
+	_cross(sim, a, 2)
+	_check(sim.race_passed[0] == 0, "une porte passée hors de l'ordre ne compte pas")
+	_cross(sim, a, 1, false)
+	_check(sim.race_passed[0] == 0, "une porte passée à rebours ne compte pas")
+	_cross(sim, a, 1)
+	_check(sim.race_passed[0] == 1 and sim.next_gate(0) == 2, "une porte passée dans l'ordre compte")
+	_check(a.spawn_pos == sim.gate_center(1), "un navire coulé repartira de la dernière porte passée")
+	_check(sim.race_rank(0) == 1 and sim.race_rank(1) == 2, "classement : le plus avancé est premier")
+	for lap in cfg.race_laps:
+		for k in n:
+			_cross(sim, a, (sim.race_passed[0] + 1) % n)
+	_check(sim.over and sim.winner == 0, "%d tours bouclés : la course est gagnée (%d portes)" % [cfg.race_laps, sim.race_passed[0]])

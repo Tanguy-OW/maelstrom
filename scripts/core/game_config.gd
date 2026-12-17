@@ -123,3 +123,9 @@ extends Resource
 ## Secondes avant que l'Œil change de place, et secondes de présence pour gagner.
 @export var hill_move: float = 30.0
 @export var hill_target: int = 60
+
+@export_group("Course")
+## Tours de baie pour gagner, durée maximale de la course, et compte à rebours du départ.
+@export var race_laps: int = 5
+@export var race_time: float = 240.0
+@export var race_countdown: float = 3.0

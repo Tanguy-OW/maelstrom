@@ -25,6 +25,8 @@ var _hill: Node3D
 var _hill_next: Node3D
 var _hill_pos: Vector3 = Vector3.ZERO
 var _time: float = 0.0
+var _race: Node3D
+var _arrows: Dictionary = {}
 
 
 func reset(p_sim: Simulation) -> void:
@@ -37,6 +39,12 @@ func reset(p_sim: Simulation) -> void:
 		_hill.queue_free()
 		_hill_next.queue_free()
 		_hill = null
+	if _race != null:
+		_race.queue_free()
+		_race = null
+	for k in _arrows.keys():
+		_arrows[k].queue_free()
+	_arrows.clear()
 
 
 func sync(frac: float, delta: float) -> void:
@@ -45,6 +53,7 @@ func sync(frac: float, delta: float) -> void:
 	_sync_supplies()
 	_sync_shells()
 	_sync_hill(delta)
+	_sync_race()
 	for s in sim.ships:
 		var p := s.prev_pos.lerp(s.pos, frac)
 		var h := lerp_angle(s.prev_heading, s.heading, frac)
@@ -280,6 +289,107 @@ func _make_hill(alpha: float) -> Node3D:
 	beam.position.y = 1.5
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(beam)
+	return root
+
+
+# --- Course : bouées et flèches ---------------------------------------------
+
+const BUOY_RED := Color("c8443a")
+const BUOY_WHITE := Color("efe6d2")
+const BUOY_BLACK := Color("2a2a30")
+
+
+func _sync_race() -> void:
+	if sim.mode != "course":
+		return
+	if _race == null:
+		_race = Node3D.new()
+		add_child(_race)
+		for i in sim.arena.race_gates.size():
+			_race.add_child(_make_gate(i))
+	# Flotteurs et bouées qui dansent sur l'eau.
+	for gate in _race.get_children():
+		var k := 0
+		for f in gate.get_children():
+			f.position.y = (f.get_meta("y0", 0.0) as float) + sin(_time * 2.2 + k * 0.7) * 0.05
+			k += 1
+	# Une flèche par navire, de sa couleur, vers sa prochaine porte.
+	var seen := {}
+	for s in sim.ships:
+		if not s.alive or sim.over:
+			continue
+		seen[s.slot] = true
+		var arrow: Node3D = _arrows.get(s.slot)
+		if arrow == null:
+			arrow = _make_arrow(s.slot)
+			add_child(arrow)
+			_arrows[s.slot] = arrow
+		var to := sim.gate_center(sim.next_gate(s.slot)) - s.pos
+		var dir := to.normalized()
+		var p := s.pos + dir * 3.4
+		arrow.position = Vector3(p.x, 0.35 + 0.06 * sin(_time * 5.0), p.y)
+		arrow.rotation.y = -dir.angle()
+	for k in _arrows.keys():
+		_arrows[k].visible = seen.has(k)
+
+
+## Une porte : deux bouées à fanion, reliées par une ligne de flotteurs.
+## La ligne d'arrivée (porte 0) est en noir et blanc, avec des drapeaux à damier.
+func _make_gate(i: int) -> Node3D:
+	var g := sim.arena.race_gates[i]
+	var finish := i == 0
+	var root := Node3D.new()
+	var a := Vector3(g[0].x, 0.0, g[0].y)
+	var b := Vector3(g[1].x, 0.0, g[1].y)
+	var light := BUOY_BLACK if finish else BUOY_WHITE
+	var dark := BUOY_WHITE if finish else BUOY_RED
+	var count := maxi(2, int(a.distance_to(b) / 0.9))
+	var cork := ToyModels.sph(0.17, 10)
+	var mat_l := ToyModels.paint(light, false)
+	var mat_d := ToyModels.paint(dark, false)
+	for k in range(1, count):
+		var f := ToyModels.part(root, cork, a.lerp(b, float(k) / count), mat_d if k % 2 == 0 else mat_l, Vector3(1.0, 0.7, 1.0))
+		f.set_meta("y0", 0.02)
+	for end: Vector3 in [a, b]:
+		var buoy := Node3D.new()
+		buoy.position = end
+		buoy.set_meta("y0", 0.0)
+		root.add_child(buoy)
+		var paint_d := ToyModels.paint(dark)
+		var paint_l := ToyModels.paint(light)
+		ToyModels.part(buoy, ToyModels.cyl(0.42, 0.55, 0.7, 14), Vector3(0, 0.2, 0), paint_d)
+		ToyModels.part(buoy, ToyModels.cyl(0.44, 0.44, 0.2, 14), Vector3(0, 0.38, 0), paint_l)
+		ToyModels.part(buoy, ToyModels.cyl(0.08, 0.42, 0.55, 14), Vector3(0, 0.82, 0), paint_d)
+		ToyModels.part(buoy, ToyModels.cyl(0.04, 0.04, 1.5, 6), Vector3(0, 1.6, 0), ToyModels.paint(Color("5a4632")))
+		var flag := Node3D.new()
+		flag.position = Vector3(0, 2.1, 0)
+		buoy.add_child(flag)
+		if finish:
+			for fx in 3:
+				for fy in 2:
+					var cc := BUOY_BLACK if (fx + fy) % 2 == 0 else BUOY_WHITE
+					ToyModels.part(flag, ToyModels.box(Vector3(0.24, 0.24, 0.04)), Vector3(0.14 + fx * 0.24, 0.12 - fy * 0.24, 0), ToyModels.paint(cc, false))
+		else:
+			# Fanion triangulaire.
+			var pen := ToyModels.part(flag, ToyModels.cyl(0.0, 0.26, 0.04, 3), Vector3(0.36, 0, 0), ToyModels.paint(BUOY_RED), Vector3(1.0, 1.0, 1.0), Vector3(PI * 0.5, 0, PI * 0.5))
+			pen.scale = Vector3(1.0, 1.0, 1.6)
+		# Le fanion flotte vers l'extérieur de la porte.
+		var out := (end - (a + b) * 0.5).normalized()
+		flag.rotation.y = -atan2(out.z, out.x)
+	return root
+
+
+func _make_arrow(slot: int) -> Node3D:
+	var root := Node3D.new()
+	var m := Palette.flat(Color(Palette.color(slot).lightened(0.15), 0.92))
+	for sgn in [-1.0, 1.0]:
+		var bar := MeshInstance3D.new()
+		bar.mesh = ToyModels.box(Vector3(1.1, 0.08, 0.3))
+		bar.material_override = m
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bar.rotation.y = sgn * 0.75
+		bar.position = Vector3(-0.38, 0, sgn * 0.36)
+		root.add_child(bar)
 	return root
 
 

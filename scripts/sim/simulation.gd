@@ -35,6 +35,9 @@ var hill_index: int = 0
 var hill_timer: float = 0.0
 var hill_points: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var hill_holder: int = -1
+## Course : portes passées par chaque place (depuis le départ), et compte à rebours.
+var race_passed: Array[int] = [0, 0, 0, 0]
+var race_countdown: float = 0.0
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -100,6 +103,8 @@ func add_ship(slot: int) -> ShipState:
 	s.slot = slot
 	s.spawn_pos = arena.spawns[slot]
 	s.spawn_heading = arena.spawn_headings[slot]
+	if mode == "course":
+		_race_start(s)
 	_respawn(s)
 	ships.append(s)
 	ships.sort_custom(func(x: ShipState, y: ShipState) -> bool: return x.slot < y.slot)
@@ -117,6 +122,13 @@ func step(commands: Dictionary) -> void:
 	events.clear()
 	_pending_damage.clear()
 	tick += 1
+	if mode == "course" and race_countdown > 0.0:
+		# Compte à rebours du départ : personne ne bouge ni ne tire.
+		var before := ceili(race_countdown)
+		race_countdown = maxf(0.0, race_countdown - dt)
+		if ceili(race_countdown) != before:
+			_emit("countdown", {"author": -1, "target": ceili(race_countdown), "pos": Vector2.ZERO})
+		commands = {}
 
 	# 1) Commandes et mouvements.
 	for s in ships:
@@ -934,6 +946,82 @@ func set_mode(m: String) -> void:
 	mode = m
 	hill_index = 0
 	hill_timer = cfg.hill_move
+	time_left = cfg.match_time
+	if mode == "course":
+		time_left = cfg.race_time
+		race_countdown = cfg.race_countdown
+		for s in ships:
+			_race_start(s)
+			_respawn(s)
+
+
+# --- Course ------------------------------------------------------------------
+
+## Place sur la grille de départ.
+func _race_start(s: ShipState) -> void:
+	race_passed[s.slot] = 0
+	if arena.race_grid.size() > s.slot:
+		s.spawn_pos = arena.race_grid[s.slot]
+		s.spawn_heading = arena.race_heading
+
+
+func gate_center(i: int) -> Vector2:
+	var g := arena.race_gates[posmod(i, arena.race_gates.size())]
+	return (g[0] + g[1]) * 0.5
+
+
+## La prochaine porte à passer pour cette place.
+func next_gate(slot: int) -> int:
+	return (race_passed[slot] + 1) % arena.race_gates.size()
+
+
+func race_lap(slot: int) -> int:
+	return race_passed[slot] / maxi(arena.race_gates.size(), 1)
+
+
+## Avancement dans la course : portes passées, puis proximité de la porte suivante.
+func race_progress(slot: int) -> float:
+	var s := get_ship(slot)
+	var d := 0.0
+	if s != null:
+		d = s.pos.distance_to(gate_center(next_gate(slot)))
+	return race_passed[slot] * 1000.0 - d
+
+
+## Rang de chaque place dans la course (1 = en tête).
+func race_rank(slot: int) -> int:
+	var r := 1
+	for o in ships:
+		if o.slot != slot and race_progress(o.slot) > race_progress(slot):
+			r += 1
+	return r
+
+
+func _tick_race() -> void:
+	var n := arena.race_gates.size()
+	if n == 0:
+		return
+	for s in ships:
+		if not s.alive or s.pos == s.prev_pos:
+			continue
+		var gi := next_gate(s.slot)
+		var g := arena.race_gates[gi]
+		var hit = Geometry2D.segment_intersects_segment(s.prev_pos, s.pos, g[0], g[1])
+		if hit == null:
+			continue
+		# Seulement dans le sens de la course : vers la porte d'après.
+		var normal := (g[1] - g[0]).orthogonal()
+		if normal.dot(gate_center(gi + 1) - gate_center(gi)) < 0.0:
+			normal = -normal
+		if (s.pos - s.prev_pos).dot(normal) <= 0.0:
+			continue
+		race_passed[s.slot] += 1
+		# Un navire coulé repart de la dernière porte passée, tourné vers la suivante.
+		s.spawn_pos = gate_center(gi)
+		s.spawn_heading = (gate_center(gi + 1) - gate_center(gi)).angle()
+		var lap := gi == 0
+		scores[s.slot] = race_lap(s.slot)
+		_emit("lap" if lap else "gate", {"author": s.slot, "target": gi, "pos": gate_center(gi)})
 
 
 func hill_center() -> Vector2:
@@ -983,6 +1071,23 @@ func _tick_match() -> void:
 	if over:
 		return
 	var changed := false
+	if mode == "course":
+		if race_countdown > 0.0:
+			return
+		_tick_race()
+		for s in ships:
+			if race_lap(s.slot) >= cfg.race_laps:
+				_finish(s.slot)
+				return
+		time_left = maxf(0.0, time_left - dt)
+		if time_left <= 0.0 and not ships.is_empty():
+			# Temps écoulé : le plus avancé gagne.
+			var lead := ships[0].slot
+			for s in ships:
+				if race_progress(s.slot) > race_progress(lead):
+					lead = s.slot
+			_finish(lead)
+		return
 	if mode == "colline":
 		var before := scores.duplicate()
 		_tick_hill()

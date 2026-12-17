@@ -254,6 +254,15 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"hook_miss":
 				fx.splash(p, 0.5)
 				sfx.play("splash", -12.0)
+			"gate":
+				fx.pop(p, Palette.color(e["author"]))
+				sfx.play("pop", -8.0)
+			"lap":
+				fx.pop(p, Palette.color(e["author"]))
+				fx.splash(p, 1.2)
+				sfx.play("pop", -2.0)
+			"countdown":
+				sfx.play("thud", -2.0 if e["target"] == 0 else -8.0)
 
 
 func _prune(d: Dictionary, seen: Dictionary) -> void:

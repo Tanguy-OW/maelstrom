@@ -174,3 +174,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Couleur du cercle : celle du joueur qui le tient, blanc clignotant quand il est disputé.
 - Bots : rejoignent l'Œil, y tournent en rond, se battent quand il est disputé, partent vers la place suivante juste avant qu'il bouge.
 - 3 nouveaux tests (38 en tout). Partie de bots : Œil tenu 53 % du temps, disputé 33 %, vainqueur à 57 s.
+
+## Course : « Le tour du kraken » (17 déc.)
+- Huit portes de bouées autour de la tête du kraken, dans le sens des aiguilles d'une montre ; deux passent sous les arches des bras. Circuit symétrique par rapport au centre. Une porte ne compte que franchie dans l'ordre et dans le bon sens (croisement du segment entre les deux bouées).
+- Départ sur une grille de quatre places derrière la ligne d'arrivée (bouées blanches, drapeaux à damier), compte à rebours de 3 s pendant lequel personne ne bouge ni ne tire, puis « PARTEZ ! ».
+- 5 tours pour gagner (3 tours bouclés en ~1 min par les bots : trop court), 4 min au plus, sinon le plus avancé gagne. Armes permises ; un navire coulé repart de la dernière porte passée, tourné vers la suivante.
+- Affichage : flèche de la couleur du joueur devant son navire, vers sa prochaine porte ; lignes de flotteurs rouges et blancs entre les bouées ; rang dans le médaillon du cartouche ; bandeau « Rouge en tête · tour 2 / 5 » ; écran de fin avec tours et portes de chacun.
+- Bots : visent le point de la porte qui coupe vers la suivante, ne se détournent que pour une caisse toute proche, utilisent la vitesse en ligne droite ; ils tirent toujours sur qui passe à portée.
+- 7 nouveaux tests (45 en tout). Courses de bots : 111 s et 129 s dans la Baie, arrivées serrées. Également un tracé de 6 portes dans le Bassin d'essai.
