@@ -29,6 +29,9 @@ static func build(root: Node3D, arena: ArenaDef) -> void:
 	rng.seed = 7
 	_arena = arena
 	ArenaTerrain.build(root, arena)
+	if arena.theme == "port":
+		PortDressing.build(root, arena)
+		return
 	if arena.theme == "kraken":
 		_build_kraken_land(root, arena, rng)
 	else:

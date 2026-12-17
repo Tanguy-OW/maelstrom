@@ -4,7 +4,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var cfg := GameConfig.new()
-	for arena_id in ["kraken", "bassin"]:
+	for arena_id in ["kraken", "bassin", "port"]:
 		var sim := Simulation.new(cfg, ArenaDef.by_name(arena_id, cfg), 3)
 		var bots := {}
 		for slot in 4:

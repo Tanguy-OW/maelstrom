@@ -8,6 +8,7 @@ signal quit_pressed
 signal mode_chosen(mode: String)
 signal replay_pressed
 signal menu_pressed
+signal arena_toggled
 
 const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2", "colline": "L'Œil du kraken", "course": "Le tour du kraken", "drapeau": "Coffres volés"}
 
@@ -25,6 +26,7 @@ var _count: Label
 var _news: Label
 var _menu_root: Control
 var _menu_first: Button
+var _arena_button: Button
 var _end_root: Control
 var _end_title: Label
 var _end_list: VBoxContainer
@@ -190,6 +192,21 @@ func set_mode(mode: String) -> void:
 			_cards[slot].portrait = _portrait(slot)
 
 
+## Nouvelle carte choisie dans le menu.
+func set_arena(arena_name: String) -> void:
+	_arena_name = arena_name
+	_show_arena_name()
+
+
+func _show_arena_name() -> void:
+	if _arena_button != null:
+		_arena_button.text = "◂   Carte : %s   ▸" % _arena_name
+
+
+func focus_arena() -> void:
+	_arena_button.grab_focus()
+
+
 func show_menu(visible_state: bool) -> void:
 	_menu_root.visible = visible_state
 	if visible_state:
@@ -319,14 +336,19 @@ func _build_menu(root: Control) -> void:
 	var title := _label("MAELSTROM", 64, Color("f4ead2"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := _label("Choisis le mode  (flèches ou stick, puis A ou Entrée)", 20, Color("ffd27a"))
+	var sub := _label("Choisis la carte et le mode  (flèches ou stick, puis A ou Entrée)", 20, Color("ffd27a"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	# La carte : un bouton qui passe de l'une à l'autre ; la baie change derrière le menu.
+	_arena_button = _button("", v)
+	_arena_button.custom_minimum_size = Vector2(560, 44)
+	_arena_button.pressed.connect(func() -> void: arena_toggled.emit())
+	_show_arena_name()
 	_menu_first = _mode_button(v, "Chacun pour soi", "premier à %d naufrages, ou le meilleur au bout de 3 minutes" % _cfg.ffa_target, "ffa")
 	_mode_button(v, "Équipes 2 contre 2", "le nord contre le sud, premier camp à %d naufrages" % _cfg.team_target, "equipes")
 	_mode_button(v, "L'Œil du kraken  (roi de la colline)", "reste seul dans le cercle doré ; il change de place toutes les 30 s ; premier à %d s" % _cfg.hill_target, "colline")
-	_mode_button(v, "Le tour du kraken  (course)", "%d tours de baie en passant les portes de bouées dans l'ordre ; les armes restent" % _cfg.race_laps, "course")
-	_mode_button(v, "Coffres volés  (capture du drapeau)", "rouges contre bleus : vole le coffre adverse au fond de sa crique et rapporte-le au tien ; premiers à %d" % _cfg.flag_target, "drapeau")
+	_mode_button(v, "Le tour du kraken  (course)", "%d tours en passant les portes de bouées dans l'ordre ; les armes restent" % _cfg.race_laps, "course")
+	_mode_button(v, "Coffres volés  (capture du drapeau)", "rouges contre bleus : vole le coffre adverse dans son repaire et rapporte-le au tien ; premiers à %d" % _cfg.flag_target, "drapeau")
 	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
 
 
