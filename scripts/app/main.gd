@@ -20,6 +20,7 @@ var sim: Simulation
 var router: InputRouter
 var view: WorldView
 var hud: Hud
+var _sans_hud := false  ## --sans-hud : capture du décor seul (maquettes d'interface).
 var paused: bool = false
 
 var _demo: DemoDriver = null
@@ -87,6 +88,8 @@ func _ready() -> void:
 	if _window_size != Vector2i.ZERO:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(_window_size)
+	if _sans_hud:
+		hud.visible = false
 	if _focus.z > 0.0:
 		view.focus_on(Vector2(_focus.x, _focus.y), _focus.z)
 		hud.visible = false
@@ -282,6 +285,8 @@ func _parse_args() -> void:
 		elif arg.begins_with("--mode="):
 			_mode = arg.substr(7)
 			_mode_from_args = true
+		elif arg == "--sans-hud":
+			_sans_hud = true
 		elif arg == "--vitrine-feu":
 			_vitrine_feu = true
 		elif arg.begins_with("--arena="):
