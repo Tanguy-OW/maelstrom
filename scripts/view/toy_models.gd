@@ -277,46 +277,49 @@ static func sail_mesh(w: float, h: float, belly: float, tears: int = 0, seed_val
 
 
 ## Le navire complet d'un joueur : galion miniature trapu, un grand mât, voile bombée.
+## Matières du navire Sculta, d'après leur nom ; les parties de coque noircissent sous les coups.
+const SHIP_PAINT := {
+	"bois": WOOD, "bois_clair": WOOD_LIGHT, "bois_fonce": WOOD_DARK, "carene": HULL_LOW,
+	"fer": IRON, "or": DioramaModels.GOLD, "jaune": Color("f2c14e"), "corde": Color("3a2c20"),
+}
+const SHIP_HULL_PARTS := ["coque", "liseret", "carene", "ceintes", "plat_bord"]
+
+
+## Navire-jouet : la partie fixe (coque, château, canons, mât, gréement, proue) vient de Sculta
+## (assets/sculta/navire.sculta, produit par navire_gen.py) ; la voile, le foc, le fanion et
+## les dégâts restent faits ici parce qu'ils bougent ou changent en jeu.
 static func ship(slot: int) -> Node3D:
 	var col := Palette.color(slot)
 	var root := Node3D.new()
-	var h := MeshInstance3D.new()
-	h.name = "Hull"
-	h.mesh = hull(col)
-	# Matériau propre à ce navire : ShipView le noircit quand il prend des coups.
-	h.material_override = vertex_paint().duplicate()
-	root.add_child(h)
-	var D := DioramaModels
-	# Château arrière surélevé : le pont du capitaine, toit à la couleur du joueur.
-	D.add(root, D.bevel_box(Vector3(0.95, 0.44, 1.5), 0.07), paint(WOOD, false), Vector3(-1.0, 0.62, 0))
-	D.add(root, D.bevel_box(Vector3(1.02, 0.08, 1.6), 0.03), paint(col, false), Vector3(-1.0, 0.84, 0))
-	for side in [-1.0, 1.0]:
-		D.add(root, D.bevel_box(Vector3(0.06, 0.18, 0.28), 0.02), paint(Color("f2c14e"), false), Vector3(-0.51, 0.62, side * 0.4))
-	# Lanterne dorée à la poupe.
-	D.add(root, D.bevel_cyl(0.09, 0.11, 0.24, 6, 0.03), paint(DioramaModels.GOLD, false), Vector3(-1.55, 0.88, 0))
-	D.add(root, D.bevel_cyl(0.13, 0.03, 0.12, 6, 0.02), paint(DioramaModels.GOLD, false), Vector3(-1.55, 1.12, 0))
-	# Canons surdimensionnés : trois par flanc, qui dépassent pour qu'on lise le tir.
-	for side in [-1.0, 1.0]:
-		for i in 3:
-			var x := -0.45 + i * 0.55
-			var hw := _half_width(x)
-			var c := Node3D.new()
-			c.position = Vector3(x, 0.5, side * (hw - 0.12))
-			c.rotation = Vector3(PI * 0.5 * side, 0, 0)
-			root.add_child(c)
-			D.add(c, D.bevel_cyl(0.2, 0.15, 0.62, 10, 0.035), paint(IRON, false))
-			D.add(c, D.bevel_cyl(0.18, 0.18, 0.08, 10, 0.02), paint(IRON, false), Vector3(0, 0.55, 0))
-			D.add(c, D.bevel_cyl(0.22, 0.22, 0.07, 10, 0.02), paint(DioramaModels.GOLD, false), Vector3(0, 0.08, 0))
-	# Grand mât épais, hune, vergues, grande voile gonflée vers l'avant.
+	var src: Node3D = (load("res://assets/sculta/navire.glb") as PackedScene).instantiate()
+	var soot: Array = []
+	for n in src.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var xf := mi.global_transform if mi.is_inside_tree() else _local_to(src, mi)
+		mi.get_parent().remove_child(mi)
+		mi.owner = null
+		mi.transform = xf
+		root.add_child(mi)
+		var hull_part := String(mi.name) in SHIP_HULL_PARTS
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			var key := m.resource_name if m != null else ""
+			var c: Color = col if key == "joueur" else SHIP_PAINT.get(key, WOOD)
+			var pmat := paint(c, hull_part)
+			if hull_part:
+				# Matière propre à ce navire : ShipView la noircit quand il prend des coups.
+				pmat = pmat.duplicate()
+				soot.append([pmat, c])
+			mi.set_surface_override_material(i, pmat)
+		if mi.name == "coque":
+			mi.name = "Hull"
+	src.free()
+	root.set_meta("soot", soot)
 	var mx := 0.1
 	var mh := 3.0
-	D.add(root, D.bevel_cyl(0.12, 0.09, mh, 8, 0.03), paint(WOOD_DARK, false), Vector3(mx, 0.35, 0))
-	D.add(root, D.bevel_cyl(0.3, 0.36, 0.22, 8, 0.04), paint(WOOD, false), Vector3(mx, 0.35 + mh * 0.82, 0))
 	var yard_top := 0.35 + mh * 0.78
 	var sw := 2.3
 	var sh := 1.75
-	D.add(root, D.bevel_box(Vector3(0.11, 0.11, sw + 0.3), 0.03), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top, 0))
-	D.add(root, D.bevel_box(Vector3(0.09, 0.09, sw * 0.92), 0.025), paint(WOOD_DARK, false), Vector3(mx + 0.1, yard_top - sh, 0))
 	var sail := MeshInstance3D.new()
 	sail.name = "Sail"
 	sail.mesh = sail_mesh(sw, sh, 0.55)
@@ -326,13 +329,7 @@ static func ship(slot: int) -> Node3D:
 	# Voiles de rechange, de plus en plus déchirées : ShipView les échange selon la coque.
 	sail.set_meta("tears", [sail.mesh, sail_mesh(sw, sh, 0.55, 1, 11 + slot), sail_mesh(sw, sh, 0.55, 3, 11 + slot), sail_mesh(sw, sh, 0.55, 5, 11 + slot)])
 	_damage_stages(root)
-	# Beaupré épais et petite voile d'étai triangulaire.
 	var bow_tip := Vector3(BOW + 0.75, 1.3, 0)
-	var sprit := Node3D.new()
-	sprit.position = Vector3(BOW - 0.2, 0.85, 0)
-	sprit.rotation.z = -PI * 0.5 + 0.55
-	root.add_child(sprit)
-	D.add(sprit, D.bevel_cyl(0.08, 0.05, 1.15, 7, 0.02), paint(WOOD_DARK, false))
 	var jib := SurfaceTool.new()
 	jib.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var j0 := bow_tip
@@ -343,9 +340,7 @@ static func ship(slot: int) -> Node3D:
 		for v in tri:
 			jib.add_vertex(v)
 	jib.generate_normals()
-	D.add(root, jib.commit(), ToyShader.paint(col, null, false, 0.0, false, true))
-	# Figure de proue dorée.
-	D.add(root, D.bevel_box(Vector3(0.22, 0.3, 0.2), 0.05), paint(DioramaModels.GOLD, false), Vector3(BOW - 0.05, 0.86, 0))
+	DioramaModels.add(root, jib.commit(), ToyShader.paint(col, null, false, 0.0, false, true))
 	# Fanion : longue flamme à la couleur du joueur en tête de mât.
 	# Le pivot est en tête de mât : ShipView le fait flotter selon la vitesse.
 	var pennant := Node3D.new()
@@ -356,6 +351,17 @@ static func ship(slot: int) -> Node3D:
 	pm.size = Vector3(0.45, 1.6, 0.03)
 	part(pennant, pm, Vector3(-0.8, 0, 0), paint(col, false), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	return root
+
+
+## Transformation d'un nœud relative à « top », hors de l'arbre de scène.
+static func _local_to(top: Node, n: Node3D) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p != null and p != top:
+		if p is Node3D:
+			xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
 
 
 ## Quatre paliers de dégâts, cachés au départ (« Dmg1 » à « Dmg4 ») : brèches noires
