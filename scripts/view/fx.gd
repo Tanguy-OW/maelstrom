@@ -37,7 +37,7 @@ func splash(p: Vector2, size: float = 1.0) -> void:
 	_puff(_ring, at, Color(1, 1, 1, 0.9), 0.4 * size, 2.2 * size, 0.6, 0.0)
 	if _efk_water:
 		# Gerbe d'eau cartoon, coupée avant qu'elle ne devienne un geyser.
-		_efk(_efk_water, at, 0.45 * size, 0.3, 1.6)
+		_efk(_efk_water, at, 0.45 * minf(size, 1.3), 0.3, 1.6)
 	else:
 		_puff(_column, at + Vector3(0, 0.4 * size, 0), Color(0.9, 0.97, 1.0, 0.85), 0.6 * size, 1.1 * size, 0.45, 0.6 * size)
 
