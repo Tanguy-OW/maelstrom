@@ -623,8 +623,7 @@ func _sync_zones() -> void:
 					# Le nœud reste à l'échelle 1 : les particules ne doivent pas s'aplatir.
 					var flick := 1.0 + sin(_time * 21.0 + z.id) * 0.05
 					var r := z.radius * fade
-					node.get_node("Disc").scale = Vector3(r, 1.0, r)
-					node.get_node("Embers").scale = Vector3(r * flick, 1.0, r * flick)
+					node.get_node("Disc").scale = Vector3(r * flick, 1.0, r * flick)
 					var blaze: Node3D = node.get_node("Blaze")
 					FlameFx.set_blaze_radius(blaze, r * 0.85)
 					FlameFx.flicker(blaze, _time, z.id)
@@ -637,13 +636,11 @@ func _make_zone(z: ZoneState, fire: bool) -> Node3D:
 	var root := Node3D.new()
 	var no_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if fire:
-		# Nappe de feu : braises rougeoyantes sur l'eau, langues de flammes, fumée brune.
-		var disc := DioramaModels.add(root, ToyModels.cyl(1.0, 1.0, 0.05, 18), Palette.flat(Color(0.55, 0.12, 0.04, 0.8)))
+		# Nappe de feu : bois et huile carbonisés, fissures de braise, halo orange sur l'eau.
+		var disc := FlameFx.pool(float(z.id) * 1.37)
 		disc.name = "Disc"
-		disc.cast_shadow = no_shadow
-		var embers := DioramaModels.add(root, ToyModels.cyl(0.55, 0.55, 0.06, 14), Palette.flat(Color(1.15, 0.42, 0.1, 0.5)), Vector3(0, 0.02, 0))
-		embers.name = "Embers"
-		embers.cast_shadow = no_shadow
+		disc.position.y = 0.02
+		root.add_child(disc)
 		var blaze := FlameFx.blaze(z.radius * 0.85)
 		blaze.name = "Blaze"
 		root.add_child(blaze)
@@ -756,12 +753,15 @@ func _sync_burn(s: ShipState, p: Vector2) -> void:
 	if not on:
 		return
 	if node == null:
-		# Le pont du navire prend feu : flammes réparties sur la coque, qui traînent derrière.
-		node = FlameFx.blaze(0.8, 1.6, 1.5)
-		node.add_child(FlameFx.light(4.0, 1.4))
+		# Le pont du navire prend feu : foyers sur le château, le flanc et l'avant, fumée qui traîne.
+		node = FlameFx.ship_fire(1.25)
+		var l := FlameFx.light(4.0, 1.4)
+		l.position = Vector3(0, 1.2, 0)
+		node.add_child(l)
 		add_child(node)
 		_burns[s.slot] = node
-	node.position = Vector3(p.x, 1.3, p.y)
+	node.position = Vector3(p.x, 0.0, p.y)
+	node.rotation.y = -s.heading
 	FlameFx.flicker(node, _time, s.slot)
 
 
