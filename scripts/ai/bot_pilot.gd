@@ -152,7 +152,7 @@ func command(sim: Simulation) -> PlayerCommand:
 			goal = _race_goal
 		if s.front == "belier" and want.dot(s.forward()) > 0.95:
 			c.front_held = true
-	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.of(sim.arena, cfg).clear(s.pos, goal):
+	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.of(sim.arena, cfg).clear(s.pos, goal, sim.closed_drawbridges()):
 		want = (_route(sim, s, goal) - s.pos).normalized()
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
@@ -243,7 +243,7 @@ func _route(sim: Simulation, s: ShipState, goal: Vector2) -> Vector2:
 	_route_wait -= sim.dt
 	if _route_wait <= 0.0 or goal.distance_to(_route_goal) > 4.0 or s.pos.distance_to(_route_point) < 1.5:
 		_route_goal = goal
-		_route_point = BotNav.of(sim.arena, sim.cfg).next_point(s.pos, goal)
+		_route_point = BotNav.of(sim.arena, sim.cfg).next_point(s.pos, goal, sim.closed_drawbridges())
 		_route_wait = 0.5
 	return _route_point
 
@@ -429,7 +429,7 @@ func _free(sim: Simulation, s: ShipState, d: Vector2, dist: float) -> bool:
 		var t := Geom.segment_circle_t(a, b, c, rock.z + pad)
 		if t >= 0.0 and t <= 1.0:
 			return false
-	for rect in sim.arena.islands:
+	for rect in sim.solid_rects:
 		var g := rect.grow(pad)
 		if g.has_point(a):
 			if d.dot(g.get_center() - a) > 0.0:

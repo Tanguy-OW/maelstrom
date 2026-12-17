@@ -135,8 +135,21 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.respawn_in = ceili(maxf(0.0, s.respawn_timer))
 
 
-## Bandeau du haut : chrono, et en équipes le score des deux camps.
+## Bandeau du haut : chrono, score, et l'annonce des ponts-levis par-dessus.
 func refresh_match(sim: Simulation, playing: bool) -> void:
+	_refresh_match(sim, playing)
+	if not playing or sim.arena.drawbridges.is_empty():
+		return
+	match sim.drawbridge_phase:
+		"warn":
+			_news.text = "La cloche sonne : les ponts-levis vont se baisser !"
+		"lowering":
+			_news.text = "Les ponts-levis se baissent : canaux de l'est et de l'ouest fermés"
+		"raising":
+			_news.text = "Les ponts-levis se lèvent"
+
+
+func _refresh_match(sim: Simulation, playing: bool) -> void:
 	_playing = playing
 	_count.text = ""
 	_news.text = ""

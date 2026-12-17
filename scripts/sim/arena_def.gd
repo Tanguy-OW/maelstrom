@@ -36,6 +36,10 @@ var theme: String = ""
 var arms: Array[PackedVector2Array] = []
 ## Pour l'habillage seulement : les ponts, chacun deux points (ses deux appuis). On passe dessous.
 var bridges: Array[PackedVector2Array] = []
+## Ponts-levis : le tablier pivote autour de a et se pose sur b. Baissé, il ferme le canal
+## (rectangle drawbridge_rects). Toujours par paires symétriques.
+var drawbridges: Array[PackedVector2Array] = []
+var drawbridge_rects: Array[Rect2] = []
 
 
 ## L'arène demandée par son nom court : "kraken" (par défaut), "port" ou "bassin".
@@ -54,6 +58,17 @@ func add_block(x0: float, y0: float, x1: float, y1: float, kind: String, mirrore
 	if mirrored:
 		islands.append(Rect2(-x1, -y1, x1 - x0, y1 - y0))
 		rect_kinds.append(kind)
+
+
+func add_drawbridge(a: Vector2, b: Vector2, thick := 1.4) -> void:
+	for sgn: float in [1.0, -1.0]:
+		var pa := a * sgn
+		var pb := b * sgn
+		drawbridges.append(PackedVector2Array([pa, pb]))
+		var r := Rect2(pa, Vector2.ZERO).expand(pb)
+		drawbridge_rects.append(r.grow_individual(
+			thick * 0.5 if r.size.x < 0.01 else 0.0, thick * 0.5 if r.size.y < 0.01 else 0.0,
+			thick * 0.5 if r.size.x < 0.01 else 0.0, thick * 0.5 if r.size.y < 0.01 else 0.0))
 
 
 func add_bridge(a: Vector2, b: Vector2) -> void:
@@ -260,7 +275,8 @@ static func port_contrebande(_cfg: GameConfig) -> ArenaDef:
 	# Ponts de pierre : on passe dessous.
 	a.add_bridge(Vector2(-28, -19.5), Vector2(-28, -13))
 	a.add_bridge(Vector2(28, -19.5), Vector2(28, -13))
-	a.add_bridge(Vector2(-42, -9), Vector2(-35, -9))
+	# Pont-levis sur les canaux de l'ouest et de l'est : il ferme le passage nord-sud.
+	a.add_drawbridge(Vector2(-35, -9), Vector2(-42, -9))
 	a.add_bridge(Vector2(-2, -23), Vector2(5, -23))
 	a.add_bridge(Vector2(-40, -22), Vector2(-33, -22))
 	# Caisses : boulets au fond de deux culs-de-sac, armes au fond des deux autres

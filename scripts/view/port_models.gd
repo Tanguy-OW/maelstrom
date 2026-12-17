@@ -167,6 +167,110 @@ static func bridge(a: Vector2, b: Vector2) -> Node3D:
 	return root
 
 
+## Pont-levis à deux volées de bois : chaque volée pivote sur son quai, tirée par deux
+## chaînes depuis un portique à lanternes rouges. Levé, le canal est libre ; baissé, le
+## tablier passe à hauteur de quai et ferme le canal. Animé par set_drawbridge().
+static func drawbridge(a: Vector2, b: Vector2) -> Node3D:
+	var root := Node3D.new()
+	root.add_to_group("drawbridge")
+	var span := a.distance_to(b)
+	root.position = Vector3(a.x, 0.0, a.y)
+	root.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+	var leaf_len := span * 0.5 + 0.02
+	var width := 2.1
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color("6e1c16")
+	red.emission_enabled = true
+	red.emission = Color("ff3a22")
+	red.emission_energy_multiplier = 0.0
+	var pivots: Array[Node3D] = []
+	var chains: Array = []
+	for side in 2:
+		var base_x := 0.0 if side == 0 else span
+		var out := -1.0 if side == 0 else 1.0
+		# Portique de bois sur le quai, derrière l'axe de la volée.
+		var f := _f()
+		for sz: float in [-1.0, 1.0]:
+			_box(f, Vector3(0.32, 2.9, 0.32), TIMBER, Vector3(base_x + 0.6 * out, 0.9 + 1.45, (width * 0.5 + 0.25) * sz), 0.04)
+			_box(f, Vector3(0.5, 0.4, 0.5), QUAY_SIDE, Vector3(base_x + 0.6 * out, 0.9 + 0.2, (width * 0.5 + 0.25) * sz), 0.05)
+		_box(f, Vector3(0.36, 0.3, width + 0.9), TIMBER.darkened(0.15), Vector3(base_x + 0.6 * out, 0.9 + 2.85, 0), 0.04)
+		# Treuil.
+		_box(f, Vector3(0.6, 0.5, 0.9), DioramaModels.DOCK_WOOD_DARK, Vector3(base_x + 1.5 * out, 0.9 + 0.25, -width * 0.5), 0.05)
+		DioramaModels.add(root, f.commit(), DioramaModels.vmat())
+		for sz: float in [-1.0, 1.0]:
+			var lamp_glass := MeshInstance3D.new()
+			lamp_glass.mesh = DioramaModels.bevel_cyl(0.16, 0.16, 0.3, 6, 0.03)
+			lamp_glass.material_override = red
+			lamp_glass.position = Vector3(base_x + 0.6 * out, 0.9 + 3.05, (width * 0.5 + 0.25) * sz)
+			lamp_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(lamp_glass)
+		# La volée : tablier de planches, bandes de fer, garde-corps bas.
+		var yaw := Node3D.new()
+		yaw.position = Vector3(base_x, 0.9, 0)
+		yaw.rotation.y = 0.0 if side == 0 else PI
+		root.add_child(yaw)
+		var pivot := Node3D.new()
+		yaw.add_child(pivot)
+		var lf := _f()
+		var planks := 7
+		for k in planks:
+			var x0 := leaf_len * k / planks
+			var col := DioramaModels.DOCK_WOOD if k % 2 == 0 else DioramaModels.DOCK_WOOD.darkened(0.12)
+			_box(lf, Vector3(leaf_len / planks + 0.01, 0.26, width), col, Vector3(x0 + leaf_len / planks * 0.5, -0.13, 0), 0.03)
+		for bx: float in [0.25, leaf_len - 0.2]:
+			_box(lf, Vector3(0.14, 0.05, width + 0.04), IRON, Vector3(bx, 0.01, 0), 0.01)
+		for sz: float in [-1.0, 1.0]:
+			_box(lf, Vector3(leaf_len, 0.22, 0.14), DioramaModels.DOCK_WOOD_DARK, Vector3(leaf_len * 0.5, 0.11, (width * 0.5 - 0.07) * sz), 0.03)
+		var leaf_mi := DioramaModels.add(pivot, lf.commit(), DioramaModels.vmat())
+		leaf_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pivots.append(pivot)
+		# Chaînes du sommet du portique au bout de la volée (mises à jour à chaque image).
+		for sz: float in [-1.0, 1.0]:
+			var ch := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.05
+			cyl.bottom_radius = 0.05
+			cyl.height = 1.0
+			cyl.radial_segments = 5
+			ch.mesh = cyl
+			ch.material_override = Palette.mat(IRON)
+			ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(ch)
+			chains.append([ch, Vector3(base_x + 0.6 * out, 0.9 + 2.75, (width * 0.5 - 0.1) * sz), side, (width * 0.5 - 0.1) * sz])
+	root.set_meta("pivots", pivots)
+	root.set_meta("chains", chains)
+	root.set_meta("lamp", red)
+	root.set_meta("span", span)
+	root.set_meta("leaf", leaf_len)
+	set_drawbridge(root, 1.0, false, false)
+	return root
+
+
+## Levée du pont (1 = levé), lanternes rouges allumées ou non.
+static func set_drawbridge(root: Node3D, lift: float, lamps_on: bool, _down: bool) -> void:
+	var ang := deg_to_rad(76.0) * smoothstep(0.0, 1.0, lift)
+	var span: float = root.get_meta("span")
+	var leaf: float = root.get_meta("leaf")
+	for p: Node3D in root.get_meta("pivots"):
+		p.rotation.z = ang
+	for c: Array in root.get_meta("chains"):
+		var ch: MeshInstance3D = c[0]
+		var top: Vector3 = c[1]
+		var tip := Vector3(leaf * cos(ang), 0.9 + leaf * sin(ang) + 0.1, c[3])
+		if c[2] == 1:
+			tip.x = span - tip.x
+		var d := tip - top
+		var y := d.normalized()
+		var x := y.cross(Vector3.BACK).normalized()
+		if x.length() < 0.1:
+			x = Vector3.RIGHT
+		var z := x.cross(y)
+		ch.transform = Transform3D(Basis(x, y * d.length(), z), (top + tip) * 0.5)
+	var red: StandardMaterial3D = root.get_meta("lamp")
+	red.emission_energy_multiplier = 3.0 if lamps_on else 0.0
+	red.albedo_color = Color("ff5a3c") if lamps_on else Color("6e1c16")
+
+
 ## Lanterne de quai : poteau de fer, cage et verre qui luit doucement.
 static func lamp(s := 1.0) -> Node3D:
 	var root := Node3D.new()

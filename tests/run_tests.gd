@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_hill()
 	_test_race()
 	_test_flags()
+	_test_drawbridge()
 	_test_weapons()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
@@ -450,6 +451,42 @@ func _test_race() -> void:
 		for k in n:
 			_cross(sim, a, (sim.race_passed[0] + 1) % n)
 	_check(sim.over and sim.winner == 0, "%d tours bouclés : la course est gagnée (%d portes)" % [cfg.race_laps, sim.race_passed[0]])
+
+
+func _test_drawbridge() -> void:
+	print("Pont-levis")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("port", cfg), 1)
+	sim.set_mode("ffa")
+	var a := sim.add_ship(0)
+	_check(sim.arena.drawbridges.size() == 2 and sim.drawbridge_lift == 1.0 and not sim.drawbridge_down, "deux ponts-levis, levés au début")
+	var warned := false
+	var downed := false
+	var steps := int((cfg.drawbridge_open + cfg.drawbridge_move + 1.0) * cfg.tick_rate)
+	for i in steps:
+		sim.step({})
+		for e in sim.events:
+			warned = warned or e["type"] == "bridge_warn"
+			downed = downed or e["type"] == "bridge_down"
+	_check(warned and downed and sim.drawbridge_down and sim.drawbridge_lift == 0.0, "avertissement, puis le pont se baisse")
+	_check(sim.solid_rects.size() == sim.arena.islands.size() + 2, "baissé, il devient un obstacle")
+	# Un navire qui fonce vers le pont baissé ne le traverse pas.
+	var r := sim.arena.drawbridge_rects[0]
+	_place(a, Vector2(r.get_center().x, r.position.y - 4.0), PI * 0.5)
+	var cmd := PlayerCommand.new()
+	cmd.move = Vector2(0, 1)
+	for i in 180:
+		sim.step({0: cmd})
+	_check(a.pos.y < r.position.y, "le pont baissé ferme le canal")
+	var nav := BotNav.of(sim.arena, cfg)
+	_check(not nav.clear(Vector2(r.get_center().x, r.position.y - 3.0), Vector2(r.get_center().x, r.end.y + 3.0), sim.closed_drawbridges()), "les bots savent que le canal est fermé")
+	for i in int((cfg.drawbridge_closed + cfg.drawbridge_move) * cfg.tick_rate):
+		sim.step({})
+	_check(not sim.drawbridge_down and sim.drawbridge_lift == 1.0 and sim.solid_rects.size() == sim.arena.islands.size(), "puis il se relève")
+	var race := Simulation.new(cfg, ArenaDef.by_name("port", cfg), 1)
+	race.set_mode("course")
+	for i in int((cfg.drawbridge_open + cfg.drawbridge_move + 2.0) * cfg.tick_rate):
+		race.step({})
+	_check(not race.drawbridge_down, "en course, il reste levé")
 
 
 func _test_flags() -> void:

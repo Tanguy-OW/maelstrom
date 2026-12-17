@@ -26,6 +26,14 @@ var teams: Array[int] = [0, 1, 0, 1]
 var scores: Array[int] = [0, 0, 0, 0]
 var team_scores: Array[int] = [0, 0]
 var time_left: float = 0.0
+## Pont-levis : levée du tablier (1 = levé, canal ouvert ; 0 = baissé, canal fermé).
+var drawbridge_lift: float = 1.0
+var drawbridge_down: bool = false
+## "up", "warn", "lowering", "down" ou "raising" : pour l'affichage.
+var drawbridge_phase: String = "up"
+var _drawbridge_clock: float = 0.0
+## Obstacles rectangulaires du moment : les îles, plus les ponts-levis baissés.
+var solid_rects: Array[Rect2] = []
 var overtime: bool = false
 var over: bool = false
 ## Vainqueur : une place (chacun pour soi) ou une équipe ; -1 = personne encore.
@@ -61,6 +69,7 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 	rng.seed = seed_value
 	_bounds = Rect2(-arena.size * 0.5, arena.size)
 	time_left = cfg.match_time
+	solid_rects = arena.islands.duplicate()
 	for spot in arena.target_spots:
 		var f := FloaterState.new()
 		f.id = _new_id()
@@ -126,6 +135,7 @@ func step(commands: Dictionary) -> void:
 	events.clear()
 	_pending_damage.clear()
 	tick += 1
+	_tick_drawbridges()
 	if mode == "course" and race_countdown > 0.0:
 		# Compte à rebours du départ : personne ne bouge ni ne tire.
 		var before := ceili(race_countdown)
@@ -407,7 +417,7 @@ func _move_balls() -> void:
 				if tw < best_t:
 					best_t = tw
 					hit_kind = "wall"
-		for rect in arena.islands:
+		for rect in solid_rects:
 			var t3 := Geom.segment_rect_t(a, e, rect.grow(cfg.ball_radius))
 			if t3 >= 0.0 and t3 < best_t:
 				best_t = t3
@@ -566,7 +576,7 @@ func _collide_ship_world(s: ShipState) -> void:
 	for p in points:
 		var q := p + total
 		var push := Geom.circle_into_bounds(q, cfg.ship_radius, _bounds)
-		for rect in arena.islands:
+		for rect in solid_rects:
 			push += Geom.circle_out_of_rect(q + push, cfg.ship_radius, rect)
 		total += push
 	for rock in arena.rocks:
@@ -588,7 +598,7 @@ func _collide_ship_world(s: ShipState) -> void:
 
 func _collide_floater_world(f: FloaterState) -> void:
 	var push := Geom.circle_into_bounds(f.pos, cfg.target_radius, _bounds)
-	for rect in arena.islands:
+	for rect in solid_rects:
 		push += Geom.circle_out_of_rect(f.pos + push, cfg.target_radius, rect)
 	for rock in arena.rocks:
 		push += Geom.circle_out_of_circle(f.pos + push, cfg.target_radius, Vector2(rock.x, rock.y), rock.z)
@@ -1131,11 +1141,64 @@ func _cable_blocked(a: Vector2, b: Vector2, s: ShipState) -> bool:
 		var t := Geom.segment_circle_t(a, b, c, rock.z * 0.85)
 		if t >= 0.0 and t < 0.97:
 			return true
-	for rect in arena.islands:
+	for rect in solid_rects:
 		var t := Geom.segment_rect_t(a, b, rect)
 		if t >= 0.0 and t < 0.97:
 			return true
 	return false
+
+
+# --- Pont-levis ----------------------------------------------------------------
+
+## Cycle : levé, avertissement, descente, baissé, montée. En course, il reste levé
+## (les portes de bouées passent par ce canal).
+func _tick_drawbridges() -> void:
+	if arena.drawbridges.is_empty():
+		return
+	var was_down := drawbridge_down
+	if mode == "course":
+		drawbridge_lift = 1.0
+		drawbridge_down = false
+		drawbridge_phase = "up"
+	else:
+		var before := _drawbridge_clock
+		_drawbridge_clock += dt
+		var o := cfg.drawbridge_open
+		var m := cfg.drawbridge_move
+		var cycle := o + m + cfg.drawbridge_closed + m
+		var t := fmod(_drawbridge_clock, cycle)
+		var tb := fmod(before, cycle)
+		var warn_at := o - cfg.drawbridge_warn
+		if t < o:
+			drawbridge_lift = 1.0
+			drawbridge_phase = "warn" if t >= warn_at else "up"
+		elif t < o + m:
+			drawbridge_lift = 1.0 - (t - o) / m
+			drawbridge_phase = "lowering"
+		elif t < o + m + cfg.drawbridge_closed:
+			drawbridge_lift = 0.0
+			drawbridge_phase = "down"
+		else:
+			drawbridge_lift = (t - o - m - cfg.drawbridge_closed) / m
+			drawbridge_phase = "raising"
+		if tb < warn_at and t >= warn_at:
+			_emit("bridge_warn", {"author": -1, "target": -1, "pos": Vector2.ZERO})
+		if tb < o + m + cfg.drawbridge_closed and t >= o + m + cfg.drawbridge_closed:
+			_emit("bridge_up", {"author": -1, "target": -1, "pos": Vector2.ZERO})
+		# Le canal est fermé dès que le tablier est à mi-course.
+		drawbridge_down = drawbridge_lift < 0.5
+	if drawbridge_down != was_down or solid_rects.size() < arena.islands.size():
+		solid_rects = arena.islands.duplicate()
+		if drawbridge_down:
+			solid_rects.append_array(arena.drawbridge_rects)
+			_emit("bridge_down", {"author": -1, "target": -1, "pos": Vector2.ZERO})
+
+
+## Les rectangles des ponts-levis baissés (pour la navigation des bots).
+func closed_drawbridges() -> Array[Rect2]:
+	if drawbridge_down:
+		return arena.drawbridge_rects
+	return []
 
 
 # --- Tirs en cloche : mortier, soufre, appât ---------------------------------

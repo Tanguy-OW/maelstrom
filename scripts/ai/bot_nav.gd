@@ -58,7 +58,11 @@ func _free_point(p: Vector2) -> bool:
 	return true
 
 
-func clear(a: Vector2, b: Vector2) -> bool:
+func clear(a: Vector2, b: Vector2, closed: Array[Rect2] = []) -> bool:
+	for rect in closed:
+		var t := Geom.segment_rect_t(a, b, rect.grow(_pad - 0.3))
+		if t >= 0.0 and t <= 1.0:
+			return false
 	for r in _arena.rocks:
 		var t := Geom.segment_circle_t(a, b, Vector2(r.x, r.y), r.z + _pad - 0.3)
 		if t >= 0.0 and t <= 1.0:
@@ -71,11 +75,12 @@ func clear(a: Vector2, b: Vector2) -> bool:
 
 
 ## Le prochain point à viser pour aller de « from » à « goal ».
-func next_point(from: Vector2, goal: Vector2) -> Vector2:
-	if clear(from, goal):
+## « closed » : obstacles du moment (ponts-levis baissés), qui coupent certains liens.
+func next_point(from: Vector2, goal: Vector2, closed: Array[Rect2] = []) -> Vector2:
+	if clear(from, goal, closed):
 		return goal
-	var start := _nearest_visible(from)
-	var end := _nearest_visible(goal)
+	var start := _nearest_visible(from, closed)
+	var end := _nearest_visible(goal, closed)
 	if start < 0 or end < 0:
 		return goal
 	# Dijkstra sur une centaine de points : c'est immédiat.
@@ -92,6 +97,8 @@ func next_point(from: Vector2, goal: Vector2) -> Vector2:
 		if u == end:
 			break
 		for v in links[u]:
+			if not closed.is_empty() and not clear(points[u], points[v], closed):
+				continue
 			var nd: float = dist[u] + points[u].distance_to(points[v])
 			if not dist.has(v) or nd < dist[v]:
 				if not dist.has(v):
@@ -108,17 +115,17 @@ func next_point(from: Vector2, goal: Vector2) -> Vector2:
 		path.push_front(points[cur])
 	# Le point le plus lointain du chemin déjà en vue.
 	for k in range(path.size() - 1, -1, -1):
-		if clear(from, path[k]):
+		if clear(from, path[k], closed):
 			return path[k]
 	return path[0]
 
 
-func _nearest_visible(p: Vector2) -> int:
+func _nearest_visible(p: Vector2, closed: Array[Rect2] = []) -> int:
 	var best := -1
 	var best_d := INF
 	for k in points.size():
 		var d := p.distance_squared_to(points[k])
-		if d < best_d and d < 100.0 and clear(p, points[k]):
+		if d < best_d and d < 100.0 and clear(p, points[k], closed):
 			best_d = d
 			best = k
 	return best

@@ -23,6 +23,8 @@ func _ready() -> void:
 	_streams["ram"] = _make(0.5, 8.0, 0.15, 2.4, 70.0, 0.35, 5)
 	_streams["sink"] = _make(1.4, 2.2, 0.2, 1.3, 45.0, 0.3, 6)
 	_streams["pop"] = _make(0.25, 10.0, 0.6, 0.3, 660.0, 0.6, 7)
+	_streams["bell"] = _bell()
+	_streams["creak"] = _make(1.6, 1.8, 0.04, 1.6, 38.0, 0.5, 8)
 
 
 func play(name: String, volume_db: float = 0.0) -> void:
@@ -34,6 +36,31 @@ func play(name: String, volume_db: float = 0.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.9, 1.1)
 	p.play()
+
+
+## Cloche de port : trois coups, partiels inharmoniques qui s'éteignent lentement.
+func _bell() -> AudioStreamWAV:
+	var dur := 3.2
+	var n := int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var partials := [[1.0, 1.0, 1.6], [2.0, 0.5, 2.4], [2.76, 0.35, 3.2], [5.4, 0.18, 5.0], [0.5, 0.3, 1.2]]
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for strike in 3:
+			var ts := t - strike * 0.75
+			if ts < 0.0:
+				continue
+			for pr in partials:
+				v += sin(TAU * 620.0 * pr[0] * ts) * pr[1] * exp(-ts * pr[2]) * minf(1.0, ts * 400.0)
+		data.encode_s16(i * 2, int(clampf(v * 0.22, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
 
 
 ## Bruit filtré à décroissance exponentielle, mêlé d'un peu de son grave.

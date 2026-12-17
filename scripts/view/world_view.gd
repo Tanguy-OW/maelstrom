@@ -159,6 +159,7 @@ func sync(frac: float, delta: float) -> void:
 			var p := s.prev_pos.lerp(s.pos, frac)
 			sv.set_hidden_amount(1.0 if _hidden_from_camera(p) else 0.0, delta)
 	_prune(_ships, seen)
+	_sync_drawbridges()
 	# Boulets, avec une petite courbe en cloche pour l'effet de tir en cloche.
 	seen = {}
 	for b in sim.balls:
@@ -321,6 +322,10 @@ func handle_events(events: Array[Dictionary]) -> void:
 				fx.pop(p, Palette.color(e["author"]))
 				fx.splash(p, 1.5)
 				sfx.play("cannon", -2.0)
+			"bridge_warn":
+				sfx.play("bell", -6.0)
+			"bridge_down", "bridge_up":
+				sfx.play("creak", -4.0)
 			"flag_drop":
 				fx.splash(p, 1.0)
 				sfx.play("splash", -6.0)
@@ -545,6 +550,17 @@ func _build_arena() -> void:
 	_apply_theme()
 
 
+## Les ponts-levis suivent la simulation ; leurs lanternes rouges clignotent pendant
+## l'avertissement et la manœuvre.
+func _sync_drawbridges() -> void:
+	if sim.arena.drawbridges.is_empty():
+		return
+	var alarm := sim.drawbridge_phase in ["warn", "lowering", "raising"]
+	var blink := alarm and fmod(_shake_time, 0.6) < 0.32
+	for n in get_tree().get_nodes_in_group("drawbridge"):
+		PortModels.set_drawbridge(n as Node3D, sim.drawbridge_lift, blink, sim.drawbridge_down)
+
+
 ## Le navire en p est-il caché par un pâté de maisons ou un pont ? La caméra regarde
 ## vers le nord (−Z) avec une plongée fixe : ce qui masque un navire se trouve juste au sud.
 func _hidden_from_camera(p: Vector2) -> bool:
@@ -557,7 +573,10 @@ func _hidden_from_camera(p: Vector2) -> bool:
 				if (kind == "pate" or kind == "douane") and arena.islands[i].has_point(q):
 					return true
 		if t <= 2.0:
-			for b in arena.bridges:
+			var spans: Array[PackedVector2Array] = arena.bridges.duplicate()
+			if sim.drawbridge_lift < 0.9:
+				spans.append_array(arena.drawbridges)
+			for b in spans:
 				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, b[0], b[1])) < 1.3:
 					return true
 	return false

@@ -174,6 +174,16 @@ extends Resource
 @export var hill_move: float = 30.0
 @export var hill_target: int = 60
 
+@export_group("Pont-levis")
+## Secondes pendant lesquelles le pont-levis reste levé (canal ouvert).
+@export var drawbridge_open: float = 24.0
+## Secondes pendant lesquelles il reste baissé (canal fermé).
+@export var drawbridge_closed: float = 16.0
+## Durée de la manœuvre (descente ou montée).
+@export var drawbridge_move: float = 2.5
+## Avertissement (cloche, lanternes rouges) avant la descente.
+@export var drawbridge_warn: float = 4.0
+
 @export_group("Course")
 ## Tours de baie pour gagner, durée maximale de la course, et compte à rebours du départ.
 @export var race_laps: int = 5

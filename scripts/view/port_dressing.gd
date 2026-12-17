@@ -57,6 +57,8 @@ static func build(root: Node3D, arena: ArenaDef) -> void:
 			root.add_child(p)
 	for b in arena.bridges:
 		root.add_child(PortModels.bridge(b[0], b[1]))
+	for b in arena.drawbridges:
+		root.add_child(PortModels.drawbridge(b[0], b[1]))
 
 
 static func _quay(root: Node3D, r: Rect2) -> void:

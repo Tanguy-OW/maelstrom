@@ -205,3 +205,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Silhouette : quand un pâté de maisons ou un pont se trouve juste au sud du navire (la caméra regarde vers le nord), la coque et le cercle se redessinent en couleur du joueur, mais seulement sur la partie cachée (test de profondeur inversé + stencil pour que le navire ne se masque pas lui-même). Apparition et disparition en douceur.
 - Version navigateur (rendu Compatibilité, sans stencil) : seul le cercle passe par-dessus le décor.
 - Nom du joueur au-dessus du mât pendant 3 s à l'entrée en jeu et après chaque naufrage.
+
+## Pont-levis (17 déc.)
+- Idée validée par Tanguy : donner au port sa propre façon de jouer.
+- Les ponts des canaux de l'ouest et de l'est (x ±35 à ±42, y ∓9) deviennent des ponts-levis à deux volées de bois, avec un portique, des chaînes et des lanternes rouges. Levés pendant 24 s, ils laissent passer. La cloche sonne 4 s avant la descente, puis ils se baissent en 2,5 s. Baissés pendant 16 s, ils ferment le passage nord-sud par les côtés : il faut passer par le Grand Bassin. Ils se relèvent ensuite en 2,5 s.
+- Simulation : `solid_rects` (îles + ponts baissés) sert à toutes les collisions (navires, boulets, objets flottants, ligne de visée). Le canal est fermé dès que le tablier est à mi-course. En course, les ponts restent levés, parce que les portes de bouées passent par ces canaux.
+- Bots : BotNav reçoit les ponts baissés et coupe les liens qui les traversent. mode_check sur le port : tous les modes se terminent, 1 à 2 % du temps à l'arrêt.
+- Annonces sous le bandeau, son de cloche et grincement de la manœuvre (synthétisés). 7 tests.
+- Réglages dans GameConfig, groupe « Pont-levis ».
