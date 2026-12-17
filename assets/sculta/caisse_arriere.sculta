@@ -1,0 +1,10 @@
+# Tonneau rouge « armes d'arrière » : tonneau de poudre cerclé de fer, mèche sur le couvercle
+R = 0.6
+profil = [(0,0),(0.52,0),(0.565,0.2),(0.62,0.75),(0.565,1.3),(0.52,1.5),(0.47,1.5),(0.47,1.44),(0,1.44)]
+tonneau = revolve(profil, segs=40)
+tonneau = tonneau | cut([box(0.2, 0.018, 1.7, at=(0.62*cos(i*pi/8), 0.62*sin(i*pi/8), 0.75), rot=(0, 0, i*180/8)) for i in range(16)]) | mat("peint", color=(0.8,0.2,0.16), roughness=0.8)
+def cercle(z, r) = pipe(r + 0.03, r - 0.02, 0.1) | move(0, 0, z)
+cercles = union([cercle(0.12, 0.545), cercle(0.45, 0.603), cercle(1.05, 0.603), cercle(1.38, 0.545)]) | mat("fer", color=(0.2,0.21,0.24), metallic=0.85, roughness=0.35)
+bonde = cyl(0.09, 0.1, at=(0.2, 0, 1.47)) | bevel(top_rim, 0.02) | mat("peint_fonce", color=(0.45,0.1,0.08), roughness=0.8)
+meche = tube([(0.2,0,1.5),(0.2,0,1.62),(0.12,0,1.74),(0.0,0,1.8)], r=0.028) | mat("corde", color=(0.85,0.75,0.55), roughness=0.9)
+etincelle = icosphere(0.07, subdiv=1, at=(-0.02,0,1.81)) | mat("or", color=(1.0,0.75,0.2), emissive=(1.0,0.6,0.1))

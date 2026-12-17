@@ -6,16 +6,16 @@ e = 0.05       # saillie des montants
 
 # Corps : planches horizontales séparées par de fines rainures
 corps = box(S - 0.04, S - 0.04, H - 0.04, at=(0,0,H/2)) | bevel(all, 0.02)
-corps = corps | cut([box(S + 0.1, S + 0.1, 0.025, at=(0,0,z)) | cut(box(S - 0.1, S - 0.1, 0.1, at=(0,0,z))) for z in [0.3, 0.57, 0.84]]) | mat("bois", color=(0.93,0.72,0.2), roughness=0.85)
+corps = corps | cut([box(S + 0.1, S + 0.1, 0.025, at=(0,0,z)) | cut(box(S - 0.1, S - 0.1, 0.1, at=(0,0,z))) for z in [0.3, 0.57, 0.84]]) | mat("peint", color=(0.93,0.72,0.2), roughness=0.85)
 
 # Cadre : montants verticaux aux 4 coins, ceintures haute et basse
 montants = [box(f, f, H, at=(x*(S/2 - f/2 + e/2), y*(S/2 - f/2 + e/2), H/2)) | bevel(vertical, 0.025) for (x,y) in [(1,1),(1,-1),(-1,1),(-1,-1)]]
 ceintures = [box(S + e, S + e, f, at=(0,0,z)) | cut(box(S - 2*f, S - 2*f, f + 0.1, at=(0,0,z))) | bevel(all, 0.02) for z in [f/2, H - f/2]]
-cadre = union(montants + ceintures) | mat("bois_fonce", color=(0.62,0.42,0.1), roughness=0.8)
+cadre = union(montants + ceintures) | mat("peint_fonce", color=(0.62,0.42,0.1), roughness=0.8)
 
 # Diagonale en X sur chaque face
 def diag(cx, cy, ang, rz) = box(0.09, 0.045, (S - 2*f) * 1.38, at=(cx, cy, H/2), rot=(0, ang, rz))
-croix = union([diag(0, -(S/2 + 0.01), a, 0) for a in [44, -44]] + [diag(0, S/2 + 0.01, a, 0) for a in [44, -44]] + [diag(S/2 + 0.01, 0, a, 90) for a in [44, -44]] + [diag(-(S/2 + 0.01), 0, a, 90) for a in [44, -44]]) | mat("bois_fonce", color=(0.62,0.42,0.1), roughness=0.8)
+croix = union([diag(0, -(S/2 + 0.01), a, 0) for a in [44, -44]] + [diag(0, S/2 + 0.01, a, 0) for a in [44, -44]] + [diag(S/2 + 0.01, 0, a, 90) for a in [44, -44]] + [diag(-(S/2 + 0.01), 0, a, 90) for a in [44, -44]]) | mat("peint_fonce", color=(0.62,0.42,0.1), roughness=0.8)
 croix = croix | intersect(box(S + 0.2, S + 0.2, H - 2*f, at=(0,0,H/2)))
 
 # Équerres de fer aux 8 coins
@@ -24,6 +24,6 @@ ferrures = [equerre(x, y, 0.1) for (x,y) in [(1,1),(1,-1),(-1,1),(-1,-1)]] + [eq
 fer = union(ferrures) | mat("fer", color=(0.22,0.23,0.26), metallic=0.8, roughness=0.4)
 
 # Deux petits canons croisés sur le couvercle
-def canon(r) = revolve([(0,0),(0.03,0.005),(0.05,0.03),(0.05,0.06),(0.035,0.08),(0.035,0.1),(0.115,0.11),(0.12,0.16),(0.11,0.22),(0.1,0.24),(0.08,0.26),(0.07,0.56),(0.09,0.58),(0.095,0.66),(0.05,0.66),(0.05,0.6),(0,0.6)], segs=24) | scale(1.35, 1.35, 1.35) | rot(0, 90, 0) | move(-0.44, 0, 0) | rot(0, 0, r) | move(0, 0, H + 0.17)
+def canon(r) = revolve([(0,0),(0.03,0.005),(0.05,0.03),(0.05,0.06),(0.035,0.08),(0.035,0.1),(0.115,0.11),(0.12,0.16),(0.11,0.22),(0.1,0.24),(0.08,0.26),(0.07,0.56),(0.09,0.58),(0.095,0.66),(0.05,0.66),(0.05,0.6),(0,0.6)], segs=24) | scale(1.75, 1.75, 1.75) | rot(0, 90, 0) | move(-0.58, 0, 0) | rot(0, 0, r) | move(0, 0, H + 0.24)
 canons = union([canon(36), canon(-36) | move(0, 0, 0.03)]) | mat("fer", color=(0.2,0.21,0.24), metallic=0.85, roughness=0.35)
-affut = box(0.62, 0.3, 0.08, at=(0,0,H + 0.03)) | bevel(all, 0.02) | mat("bois_fonce", color=(0.62,0.42,0.1), roughness=0.8)
+affut = box(0.8, 0.36, 0.1, at=(0,0,H + 0.03)) | bevel(all, 0.02) | mat("peint_fonce", color=(0.62,0.42,0.1), roughness=0.8)

@@ -137,41 +137,33 @@ func _sync_supplies() -> void:
 ## Une caisse par catégorie, reconnaissable à sa forme autant qu'à sa couleur :
 ## tonneau rouge (arrière), caisse carrée jaune (flancs), caisse en pointe bleue (avant),
 ## caisse blanche à croix verte (réparation). Au-dessus, une gemme à sa couleur tourne.
+## Fichier, hauteur et orientation de chaque caisse.
+const CRATE_PLACE := {
+	"arriere": {"file": "arriere", "y": -0.2, "rot": 0.0},
+	"flancs": {"file": "flancs", "y": -0.15, "rot": 0.3},
+	"avant": {"file": "avant", "y": 0.0, "rot": 0.0},
+	"soin": {"file": "soin", "y": -0.1, "rot": 0.4},
+}
+
+
 func _make_crate(kind: String) -> Node3D:
 	var root := Node3D.new()
 	var col: Color = CRATE_COLORS.get(kind, Color.WHITE)
 	var paint := DioramaModels.mat(col)
 	var dark := DioramaModels.mat(col.darkened(0.35))
 	var iron := DioramaModels.mat(Palette.IRON)
-	match kind:
-		"arriere":
-			DioramaModels.add(root, ToyModels.cyl(0.62, 0.62, 1.5, 14), paint, Vector3(0, 0.55, 0))
-			for y in [0.05, 0.55, 1.05]:
-				DioramaModels.add(root, ToyModels.cyl(0.66, 0.66, 0.12, 14), dark, Vector3(0, y + 0.05, 0))
-			DioramaModels.add(root, ToyModels.cyl(0.5, 0.5, 0.06, 14), dark, Vector3(0, 1.32, 0))
-		"flancs":
-			# Essai : caisse modélisée avec Sculta (assets/sculta/caisse_flancs.sculta).
-			var model: Node3D = (load("res://assets/sculta/caisse_flancs.glb") as PackedScene).instantiate()
-			model.position = Vector3(0, -0.15, 0)
-			model.rotation.y = 0.3
-			_repaint(model, {"bois": paint, "bois_fonce": dark, "fer": iron})
-			root.add_child(model)
-		"flancs_ancienne":
-			DioramaModels.add(root, ToyModels.box(Vector3(1.4, 1.2, 1.4)), paint, Vector3(0, 0.45, 0), Vector3(0, 0.3, 0))
-			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.95, 0), Vector3(0, 0.3, 0))
-			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.0, 0), Vector3(0, 0.3, 0))
-			for a in [0.6, -0.6]:
-				DioramaModels.add(root, ToyModels.cyl(0.07, 0.1, 1.0, 8), iron, Vector3(0, 1.12, 0), Vector3(PI * 0.5, 0.3 + a, 0))
-		"avant":
-			# En pointe : deux pyramides tête-bêche, qu'on ne confond pas avec la caisse carrée.
-			DioramaModels.add(root, ToyModels.cyl(0.0, 0.95, 1.05, 4), paint, Vector3(0, 1.3, 0))
-			DioramaModels.add(root, ToyModels.cyl(0.95, 0.0, 0.75, 4), dark, Vector3(0, 0.4, 0))
-			DioramaModels.add(root, ToyModels.cyl(0.99, 0.99, 0.1, 4), DioramaModels.mat(col.lightened(0.3)), Vector3(0, 0.78, 0))
-		_:
-			DioramaModels.add(root, ToyModels.box(Vector3(1.2, 1.0, 1.2)), paint, Vector3(0, 0.4, 0), Vector3(0, 0.4, 0))
-			var green := DioramaModels.mat(Color("3f9a52"))
-			DioramaModels.add(root, ToyModels.box(Vector3(0.8, 0.12, 0.26)), green, Vector3(0, 0.96, 0), Vector3(0, 0.4, 0))
-			DioramaModels.add(root, ToyModels.box(Vector3(0.26, 0.12, 0.8)), green, Vector3(0, 0.96, 0), Vector3(0, 0.4, 0))
+	# Les modèles viennent de Sculta (recettes dans assets/sculta/*.sculta) ;
+	# on les repeint aux matières du jeu d'après le nom de chaque matière.
+	var place: Dictionary = CRATE_PLACE.get(kind, CRATE_PLACE["soin"])
+	var model: Node3D = (load("res://assets/sculta/caisse_%s.glb" % place.file) as PackedScene).instantiate()
+	model.position = Vector3(0, place.y, 0)
+	model.rotation.y = place.rot
+	_repaint(model, {
+		"peint": paint, "peint_fonce": dark, "fer": iron,
+		"clair": DioramaModels.mat(col.lightened(0.3)),
+		"vert": DioramaModels.mat(Color("3f9a52")),
+	})
+	root.add_child(model)
 	# Anneau sur l'eau, à la couleur de la caisse : on la repère de loin.
 	var ring := MeshInstance3D.new()
 	ring.mesh = ToyModels.torus(1.25, 1.42)

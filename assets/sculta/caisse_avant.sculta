@@ -1,0 +1,9 @@
+# Caisse en pointe bleue « armes d'avant » : deux pyramides tête-bêche, arêtes ferrées, pointes dorées
+E = 0.775      # hauteur de la ceinture
+haut = cone(0.95, 0.0, 1.05, segs=4, at=(0,0,E + 0.525)) | mat("peint", color=(0.2,0.45,0.85), roughness=0.7)
+bas = cone(0.0, 0.95, 0.75, segs=4, at=(0,0,E - 0.375)) | mat("peint_fonce", color=(0.12,0.28,0.55), roughness=0.7)
+ceinture = cone(0.995, 0.995, 0.1, segs=4, at=(0,0,E)) | cut(cone(0.85, 0.85, 0.4, segs=4, at=(0,0,E))) | mat("clair", color=(0.55,0.75,1.0), roughness=0.6)
+coins = [(0.97,0),(0,0.97),(-0.97,0),(0,-0.97)]
+aretes = union([tube([(x, y, E), (0, 0, E + 1.05)], r=0.035) for (x,y) in coins] + [tube([(x, y, E), (0, 0, E - 0.75)], r=0.035) for (x,y) in coins]) | mat("fer", color=(0.2,0.21,0.24), metallic=0.85, roughness=0.35)
+rivets = union([icosphere(0.045, subdiv=1, at=(x*0.55 + y*0.45, y*0.55 - x*0.45, E)) for (x,y) in coins] + [icosphere(0.045, subdiv=1, at=(x*0.55 - y*0.45, y*0.55 + x*0.45, E)) for (x,y) in coins]) | mat("fer", color=(0.2,0.21,0.24), metallic=0.85, roughness=0.35)
+pointes = union([cone(0.13, 0.0, 0.22, segs=4, at=(0,0,E + 1.05)), cone(0.0, 0.13, 0.18, segs=4, at=(0,0,E - 0.75))]) | mat("or", color=(1.0,0.78,0.25), metallic=0.8, roughness=0.3)
