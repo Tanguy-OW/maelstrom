@@ -20,6 +20,8 @@ var target_spots: Array[Vector2] = []
 var ammo_spots: Array[Vector2] = []
 var pickup_spots: Array[Vector2] = []
 var weapon_spots: Array[Vector2] = []
+## Places successives de l'Œil du kraken (roi de la colline).
+var hill_spots: Array[Vector2] = []
 ## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
@@ -90,6 +92,7 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.ammo_spots = [Vector2(0, 0), Vector2(-22, 10), Vector2(22, -10)]
 	a.pickup_spots = [Vector2(-6, -9), Vector2(6, 9)]
 	a.weapon_spots = [Vector2(-14, 6), Vector2(14, -6)]
+	a.hill_spots = [Vector2(0, -10), Vector2(-20, 6), Vector2(0, 10), Vector2(20, -6)]
 	return a
 
 
@@ -164,6 +167,8 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 		a.weapon_spots.append(Vector2(sx * 38.8, 12.6))
 	# 3) Objets à ramasser au creux des bras du kraken, là où l'on risque gros.
 	a.pickup_spots = [Vector2(0, -13.5), Vector2(0, 13.5), Vector2(19.0, -3.5), Vector2(-19.0, 3.5)]
+	# 4) L'Œil du kraken : six places, chacune avec son reflet (même distance pour tous les départs).
+	a.hill_spots = [Vector2(0, 20), Vector2(-30, 5), Vector2(20, 10), Vector2(0, -20), Vector2(30, -5), Vector2(-20, -10)]
 	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	a.target_spots = [Vector2(-27, 7.5), Vector2(27, -7.5), Vector2(-31, -3), Vector2(31, 3), Vector2(-12, -16),

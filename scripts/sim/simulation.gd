@@ -29,6 +29,12 @@ var overtime: bool = false
 var over: bool = false
 ## Vainqueur : une place (chacun pour soi) ou une équipe ; -1 = personne encore.
 var winner: int = -1
+## Roi de la colline : place de l'Œil, temps avant qu'il bouge, secondes de présence,
+## et qui le tient (-1 personne, -2 disputé).
+var hill_index: int = 0
+var hill_timer: float = 0.0
+var hill_points: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var hill_holder: int = -1
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -926,6 +932,43 @@ func _update_shells() -> void:
 
 func set_mode(m: String) -> void:
 	mode = m
+	hill_index = 0
+	hill_timer = cfg.hill_move
+
+
+func hill_center() -> Vector2:
+	if arena.hill_spots.is_empty():
+		return Vector2.ZERO
+	return arena.hill_spots[hill_index % arena.hill_spots.size()]
+
+
+func next_hill_center() -> Vector2:
+	if arena.hill_spots.is_empty():
+		return Vector2.ZERO
+	return arena.hill_spots[(hill_index + 1) % arena.hill_spots.size()]
+
+
+func _tick_hill() -> void:
+	hill_timer -= dt
+	if hill_timer <= 0.0:
+		hill_index += 1
+		hill_timer = cfg.hill_move
+		_emit("hill_move", {"author": -1, "target": hill_index, "pos": hill_center()})
+	var inside: Array[int] = []
+	for s in ships:
+		if s.alive and s.pos.distance_to(hill_center()) <= cfg.hill_radius:
+			inside.append(s.slot)
+	var holder := -1
+	if inside.size() == 1:
+		holder = inside[0]
+	elif inside.size() > 1:
+		holder = -2
+	if holder != hill_holder:
+		hill_holder = holder
+		_emit("hill_holder", {"author": holder, "target": -1, "pos": hill_center()})
+	if holder >= 0:
+		hill_points[holder] += dt
+		scores[holder] = floori(hill_points[holder] + 0.0001)
 
 
 func same_team(a: int, b: int) -> bool:
@@ -940,19 +983,25 @@ func _tick_match() -> void:
 	if over:
 		return
 	var changed := false
+	if mode == "colline":
+		var before := scores.duplicate()
+		_tick_hill()
+		changed = before != scores
 	for e in events:
 		if e["type"] != "sunk":
 			continue
 		var a: int = e["author"]
 		var t: int = e["target"]
 		# Seul compte un naufrage infligé à un adversaire (pas à soi, pas à un équipier).
-		if a < 0 or not is_enemy(a, t):
+		if a < 0 or not is_enemy(a, t) or mode == "colline":
 			continue
 		scores[a] += 1
 		team_scores[teams[a]] += 1
 		changed = true
 		_emit("score", {"author": a, "target": t, "pos": e["pos"]})
 	var target := cfg.team_target if mode == "equipes" else cfg.ffa_target
+	if mode == "colline":
+		target = cfg.hill_target
 	var best := _leaders()
 	if best.size() == 1 and _score_of(best[0]) >= target:
 		_finish(best[0])

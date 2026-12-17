@@ -167,3 +167,10 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Équipes : nord (Rouge, Orange) contre sud (Bleu, Turquoise), premier camp à 15 ; tir ami à 50 %, sans point. Bots : ne visent pas les équipiers, retiennent la bordée si un équipier est dans la ligne.
 - 8 nouveaux tests (35 en tout). Partie de bots en équipes : 5 à 2 au bout des 3 min, aucun équipier coulé.
 - Options : `--mode=ffa|equipes` (sans menu), `--chrono=S`.
+
+## Roi de la colline : « L'Œil du kraken » (17 déc.)
+- Cercle doré de 6,5 u (pupille fendue dessinée sur l'eau, colonne de lumière légère) ; seul dedans = 1 point par seconde ; à plusieurs = disputé, personne ne marque. Il glisse vers une nouvelle place toutes les 30 s ; la place suivante clignote 6 s avant. Premier à 60 s, sinon le meilleur au bout des 3 min (prolongation en cas d'égalité). Les naufrages ne rapportent rien.
+- Six places dans la Baie, par paires symétriques (même distance pour tous les départs).
+- Couleur du cercle : celle du joueur qui le tient, blanc clignotant quand il est disputé.
+- Bots : rejoignent l'Œil, y tournent en rond, se battent quand il est disputé, partent vers la place suivante juste avant qu'il bouge.
+- 3 nouveaux tests (38 en tout). Partie de bots : Œil tenu 53 % du temps, disputé 33 %, vainqueur à 57 s.

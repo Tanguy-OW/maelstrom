@@ -142,6 +142,8 @@ func command(sim: Simulation) -> PlayerCommand:
 				c.mine_pressed = true
 				_mine_wait = rng.randf_range(3.0, 6.0)
 				break
+	if sim.mode == "colline" and not (dry and supply != null):
+		want = _hill_course(sim, s, want)
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
 	if want != Vector2.ZERO and s.vel.length() < 1.2:
@@ -157,6 +159,25 @@ func command(sim: Simulation) -> PlayerCommand:
 		want = _unstick_dir
 	c.move = want
 	return c
+
+
+## Roi de la colline : rejoindre l'Œil, puis y tourner en rond en gardant les flancs
+## vers les intrus. Si l'Œil va bientôt bouger, on part déjà vers la place suivante.
+func _hill_course(sim: Simulation, s: ShipState, fight: Vector2) -> Vector2:
+	var c := sim.hill_center()
+	if sim.hill_timer < 4.0 and s.pos.distance_to(c) > sim.cfg.hill_radius * 1.5:
+		c = sim.next_hill_center()
+	var to := c - s.pos
+	var r := sim.cfg.hill_radius
+	if to.length() > r * 0.7:
+		return to.normalized()
+	var tangent := to.normalized().rotated(PI * 0.5 * _orbit)
+	var pull := (to.length() - r * 0.4) / r
+	var orbit := (tangent + to.normalized() * pull).normalized()
+	# Un intrus dans l'Œil : on se bat, sans sortir du cercle.
+	if fight != Vector2.ZERO and sim.hill_holder == -2:
+		return (orbit * 0.6 + fight.normalized() * 0.4).normalized()
+	return orbit
 
 
 ## Un équipier entre nous et la proie : on retient sa bordée.

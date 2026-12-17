@@ -21,6 +21,9 @@ var _jets: Dictionary = {}
 var _shields: Dictionary = {}
 var _shells: Dictionary = {}
 var _chains: Dictionary = {}
+var _hill: Node3D
+var _hill_next: Node3D
+var _hill_pos: Vector3 = Vector3.ZERO
 var _time: float = 0.0
 
 
@@ -30,6 +33,10 @@ func reset(p_sim: Simulation) -> void:
 		for k in d.keys():
 			d[k].queue_free()
 		d.clear()
+	if _hill != null:
+		_hill.queue_free()
+		_hill_next.queue_free()
+		_hill = null
 
 
 func sync(frac: float, delta: float) -> void:
@@ -37,6 +44,7 @@ func sync(frac: float, delta: float) -> void:
 	_sync_mines(frac)
 	_sync_supplies()
 	_sync_shells()
+	_sync_hill(delta)
 	for s in sim.ships:
 		var p := s.prev_pos.lerp(s.pos, frac)
 		var h := lerp_angle(s.prev_heading, s.heading, frac)
@@ -184,6 +192,94 @@ func _make_weapon_crate(item: String) -> Node3D:
 	var iron := DioramaModels.mat(Palette.IRON)
 	for a in [0.6, -0.6]:
 		DioramaModels.add(root, ToyModels.cyl(0.08, 0.11, 1.1, 8), iron, Vector3(0, 1.12, 0), Vector3(PI * 0.5, 0.3 + a, 0))
+	return root
+
+
+# --- L'Œil du kraken (roi de la colline) -------------------------------------
+
+const HILL_GOLD := Color("f2c14e")
+
+
+func _sync_hill(delta: float) -> void:
+	if sim.mode != "colline":
+		return
+	if _hill == null:
+		_hill = _make_hill(1.0)
+		add_child(_hill)
+		_hill_next = _make_hill(0.45)
+		add_child(_hill_next)
+		var c0 := sim.hill_center()
+		_hill_pos = Vector3(c0.x, 0.0, c0.y)
+	var c := sim.hill_center()
+	# L'Œil glisse vers sa nouvelle place au lieu de sauter.
+	_hill_pos = _hill_pos.lerp(Vector3(c.x, 0.0, c.y), clampf(delta * 3.0, 0.0, 1.0))
+	_hill.position = _hill_pos
+	var r := sim.cfg.hill_radius
+	var col := HILL_GOLD
+	if sim.hill_holder >= 0:
+		col = Palette.color(sim.hill_holder).lerp(HILL_GOLD, 0.25)
+	elif sim.hill_holder == -2:
+		col = Color.WHITE if fmod(_time * 4.0, 1.0) < 0.5 else HILL_GOLD
+	var ring: MeshInstance3D = _hill.get_node("Ring")
+	(ring.material_override as StandardMaterial3D).albedo_color = Color(col, 0.95)
+	var disc: MeshInstance3D = _hill.get_node("Disc")
+	var disc_col := HILL_GOLD if sim.hill_holder == -2 else col
+	(disc.material_override as StandardMaterial3D).albedo_color = Color(disc_col, 0.16 + 0.06 * sin(_time * 3.0))
+	var beam: MeshInstance3D = _hill.get_node("Beam")
+	(beam.material_override as StandardMaterial3D).albedo_color = Color(disc_col, 0.10)
+	_hill.scale = Vector3(r, 1.0, r) * (1.0 + 0.02 * sin(_time * 2.5))
+	_hill.get_node("Pupil").rotation.y = _time * 0.6
+	# Prochaine place : apparaît dans les 6 dernières secondes, et clignote.
+	var soon := sim.hill_timer < 6.0
+	_hill_next.visible = soon and fmod(_time * 2.0, 1.0) < 0.6
+	var n := sim.next_hill_center()
+	_hill_next.position = Vector3(n.x, 0.0, n.y)
+	_hill_next.scale = Vector3(r, 1.0, r)
+
+
+func _make_hill(alpha: float) -> Node3D:
+	var root := Node3D.new()
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	ring.mesh = ToyModels.torus(0.93, 1.0)
+	ring.material_override = Palette.flat(Color(HILL_GOLD, alpha))
+	ring.position.y = 0.12
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	if alpha < 1.0:
+		return root
+	var disc := MeshInstance3D.new()
+	disc.name = "Disc"
+	disc.mesh = ToyModels.cyl(1.0, 1.0, 0.02, 40)
+	disc.material_override = Palette.flat(Color(HILL_GOLD, 0.18))
+	disc.position.y = 0.08
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disc)
+	# Pupille fendue au centre : c'est l'œil du kraken, dessiné sur l'eau.
+	var pupil := Node3D.new()
+	pupil.name = "Pupil"
+	root.add_child(pupil)
+	var dark := Palette.flat(Color(0.12, 0.05, 0.12, 0.45))
+	var slit := MeshInstance3D.new()
+	slit.mesh = ToyModels.cyl(1.0, 1.0, 0.02, 24)
+	slit.material_override = dark
+	slit.scale = Vector3(0.12, 1.0, 0.5)
+	slit.position.y = 0.1
+	slit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pupil.add_child(slit)
+	# Colonne de lumière légère, pour repérer l'Œil de loin.
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	var bmesh := ToyModels.cyl(0.98, 1.0, 3.0, 40)
+	bmesh.cap_top = false
+	bmesh.cap_bottom = false
+	beam.mesh = bmesh
+	var bm := Palette.flat(Color(HILL_GOLD, 0.1))
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.material_override = bm
+	beam.position.y = 1.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
 	return root
 
 

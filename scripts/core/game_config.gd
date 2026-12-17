@@ -117,3 +117,9 @@ extends Resource
 @export var team_target: int = 15
 ## Part des dégâts qu'on inflige à un équipier.
 @export var friendly_fire: float = 0.5
+
+@export_group("Roi de la colline")
+@export var hill_radius: float = 6.5
+## Secondes avant que l'Œil change de place, et secondes de présence pour gagner.
+@export var hill_move: float = 30.0
+@export var hill_target: int = 60

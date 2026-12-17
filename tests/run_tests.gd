@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_ram_damage_threshold_and_immunity()
 	_test_targets_respawn()
 	_test_match_rules()
+	_test_hill()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -378,3 +379,27 @@ func _test_match_rules() -> void:
 	sim._pending_damage.append({"ship": red1, "amount": 20.0, "author": 2, "cause": "ball"})
 	sim._apply_damage()
 	_check(is_equal_approx(red1.hull, cfg.ship_hull - 20.0 * cfg.friendly_fire), "un tir ami fait %d %% des dégâts" % int(cfg.friendly_fire * 100))
+
+
+func _test_hill() -> void:
+	print("Roi de la colline")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("kraken", cfg), 1)
+	sim.set_mode("colline")
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	var c := sim.hill_center()
+	_place(a, c, 0.0)
+	_place(b, c + Vector2(30, 0), 0.0)
+	for i in 120:
+		_place(a, c, 0.0)
+		_place(b, c + Vector2(30, 0), 0.0)
+		sim.step({})
+	_check(sim.scores[0] == 2 and sim.scores[1] == 0, "seul dans l'Œil : un point par seconde (%d)" % sim.scores[0])
+	for i in 120:
+		_place(a, c + Vector2(1, 0), 0.0)
+		_place(b, c - Vector2(2, 0), PI)
+		sim.step({})
+	_check(sim.scores[0] == 2 and sim.hill_holder == -2, "à deux dans l'Œil : personne ne marque")
+	sim.hill_timer = sim.dt * 0.5
+	sim.step({})
+	_check(sim.hill_center() != c, "l'Œil change de place quand le temps est écoulé")

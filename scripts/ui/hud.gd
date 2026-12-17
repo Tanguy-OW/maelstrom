@@ -9,7 +9,7 @@ signal mode_chosen(mode: String)
 signal replay_pressed
 signal menu_pressed
 
-const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2"}
+const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2", "colline": "L'Œil du kraken"}
 
 var _cards: Array[PlayerCard] = []
 var _pause_root: Control
@@ -118,7 +118,14 @@ func refresh_match(sim: Simulation, playing: bool) -> void:
 	var clock := "%d:%02d" % [t / 60, t % 60]
 	if sim.overtime:
 		clock = "PROLONGATION : le prochain naufrage gagne"
-	if sim.mode == "equipes":
+	if sim.mode == "colline":
+		var who := "personne ne tient l'Œil"
+		if sim.hill_holder >= 0:
+			who = Palette.name_of(sim.hill_holder) + " tient l'Œil"
+		elif sim.hill_holder == -2:
+			who = "l'Œil est disputé"
+		_center.text = "%s   ·   %s   ·   il bouge dans %d s" % [clock, who, ceili(sim.hill_timer)]
+	elif sim.mode == "equipes":
 		_center.text = "ROUGE %d   ·   %s   ·   %d BLEU" % [sim.team_scores[0], clock, sim.team_scores[1]]
 	else:
 		_center.text = clock + "   ·   premier à %d naufrages" % _cfg.ffa_target
@@ -162,7 +169,8 @@ func show_end(sim: Simulation) -> void:
 		var order: Array[ShipState] = sim.ships.duplicate()
 		order.sort_custom(func(a: ShipState, b: ShipState) -> bool: return sim.scores[a.slot] > sim.scores[b.slot])
 		for s in order:
-			var row := _label("%s : %s" % [Palette.name_of(s.slot), _sinks(sim.scores[s.slot])], 24, Palette.color(s.slot).lightened(0.3))
+			var what := ("%d s dans l'Œil" % sim.scores[s.slot]) if sim.mode == "colline" else _sinks(sim.scores[s.slot])
+			var row := _label("%s : %s" % [Palette.name_of(s.slot), what], 24, Palette.color(s.slot).lightened(0.3))
 			row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_end_list.add_child(row)
 	_end_first.grab_focus()
@@ -249,7 +257,8 @@ func _build_menu(root: Control) -> void:
 	v.add_child(sub)
 	_menu_first = _mode_button(v, "Chacun pour soi", "premier à %d naufrages, ou le meilleur au bout de 3 minutes" % _cfg.ffa_target, "ffa")
 	_mode_button(v, "Équipes 2 contre 2", "le nord contre le sud, premier camp à %d naufrages" % _cfg.team_target, "equipes")
-	for later in ["Roi de la colline", "Course", "Capture du drapeau"]:
+	_mode_button(v, "L'Œil du kraken  (roi de la colline)", "reste seul dans le cercle doré ; il change de place toutes les 30 s ; premier à %d s" % _cfg.hill_target, "colline")
+	for later in ["Course", "Capture du drapeau"]:
 		var b := _button(later + "  ·  bientôt", v)
 		b.disabled = true
 	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
