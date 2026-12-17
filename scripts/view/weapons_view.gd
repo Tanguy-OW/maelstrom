@@ -150,6 +150,13 @@ func _make_crate(kind: String) -> Node3D:
 				DioramaModels.add(root, ToyModels.cyl(0.66, 0.66, 0.12, 14), dark, Vector3(0, y + 0.05, 0))
 			DioramaModels.add(root, ToyModels.cyl(0.5, 0.5, 0.06, 14), dark, Vector3(0, 1.32, 0))
 		"flancs":
+			# Essai : caisse modélisée avec Sculta (assets/sculta/caisse_flancs.sculta).
+			var model: Node3D = (load("res://assets/sculta/caisse_flancs.glb") as PackedScene).instantiate()
+			model.position = Vector3(0, -0.15, 0)
+			model.rotation.y = 0.3
+			_repaint(model, {"bois": paint, "bois_fonce": dark, "fer": iron})
+			root.add_child(model)
+		"flancs_ancienne":
 			DioramaModels.add(root, ToyModels.box(Vector3(1.4, 1.2, 1.4)), paint, Vector3(0, 0.45, 0), Vector3(0, 0.3, 0))
 			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.95, 0), Vector3(0, 0.3, 0))
 			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.0, 0), Vector3(0, 0.3, 0))
@@ -178,6 +185,18 @@ func _make_crate(kind: String) -> Node3D:
 	var gem := DioramaModels.add(icon, ToyModels.sph(0.32, 6), Palette.flat(col.lightened(0.15)))
 	gem.scale = Vector3(1.0, 1.4, 1.0)
 	return root
+
+
+## Remplace les matières d'un modèle importé par celles du jeu, d'après leur nom.
+func _repaint(node: Node, mats: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m != null and mats.has(m.resource_name):
+				mi.set_surface_override_material(i, mats[m.resource_name])
+	for ch in node.get_children():
+		_repaint(ch, mats)
 
 
 # --- L'Œil du kraken (roi de la colline) -------------------------------------
