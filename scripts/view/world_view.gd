@@ -83,6 +83,11 @@ var _full_size: float = 0.0
 var _cam_size: float = 0.0
 var _cam_center: Vector2 = Vector2.ZERO
 var _cam_ready: bool = false
+var _sun: DirectionalLight3D
+var _env: Environment
+var _sky_mat: ProceduralSkyMaterial
+var _water_mat: ShaderMaterial
+var _arena_name: String = ""
 
 
 func setup(p_sim: Simulation) -> void:
@@ -109,6 +114,12 @@ func setup(p_sim: Simulation) -> void:
 ## Nouvelle simulation (recommencer) : on vide les objets dynamiques.
 func reset(p_sim: Simulation) -> void:
 	sim = p_sim
+	# Autre carte : on refait le décor et le cadrage.
+	if sim.arena.name != _arena_name:
+		_arena_root.queue_free()
+		_build_arena()
+		_cam_ready = false
+		_fit_camera()
 	weapons.reset(sim)
 	for d in [_ships, _balls, _floaters]:
 		for k in d.keys():
@@ -332,6 +343,8 @@ func _build_environment() -> void:
 	env.background_color = Color("33454a")
 	# Lumière du ciel : ombres bleu-violet, jamais grises ni noires.
 	var sky_mat := ProceduralSkyMaterial.new()
+	_sky_mat = sky_mat
+	_env = env
 	sky_mat.sky_top_color = Color("7ec8e3")
 	sky_mat.sky_horizon_color = Color("a9d6e5")
 	sky_mat.ground_horizon_color = Color("3d6470")
@@ -371,6 +384,7 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
+	_sun = sun
 	sun.rotation_degrees = Vector3(-56, -45, 0)
 	sun.light_energy = 1.2
 	sun.light_color = Color("fff2d6")
@@ -521,7 +535,29 @@ func _build_arena() -> void:
 	water.material_override = sm
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arena_root.add_child(water)
+	_water_mat = sm
+	_arena_name = sim.arena.name
 	ArenaDressing.build(_arena_root, sim.arena)
+	_apply_theme()
+
+
+## Lumière et couleur de l'eau propres à chaque carte. Le Port de contrebande est pris
+## à l'heure dorée : soleil bas et chaud, ciel ambré, eau de port vert sombre.
+func _apply_theme() -> void:
+	var port := sim.arena.theme == "port"
+	_sun.rotation_degrees = Vector3(-42, -58, 0) if port else Vector3(-56, -45, 0)
+	_sun.light_color = Color("ffe3bd") if port else Color("fff2d6")
+	_sun.light_energy = 1.15 if port else 1.2
+	_sky_mat.sky_top_color = Color("8fb4c9") if port else Color("7ec8e3")
+	_sky_mat.sky_horizon_color = Color("e8c49a") if port else Color("a9d6e5")
+	_sky_mat.ground_horizon_color = Color("5a5248") if port else Color("3d6470")
+	_sky_mat.ground_bottom_color = Color("3a3a3a") if port else Color("2b4c59")
+	_env.ambient_light_energy = 0.5 if port else 0.55
+	if port:
+		_water_mat.set_shader_parameter("deep", Color(0.03, 0.2, 0.23))
+		_water_mat.set_shader_parameter("mid", Color(0.05, 0.29, 0.3))
+		_water_mat.set_shader_parameter("lagoon", Color(0.09, 0.38, 0.36))
+		_water_mat.set_shader_parameter("sand_floor", Color(0.36, 0.4, 0.34))
 
 
 func _make_buoy() -> Node3D:

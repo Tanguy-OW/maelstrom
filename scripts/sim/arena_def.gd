@@ -29,18 +29,36 @@ var race_grid: Array[Vector2] = []
 var race_heading: float = 0.0
 ## Capture du drapeau : le coffre de chaque équipe (0 = nord, 1 = sud).
 var flag_homes: Array[Vector2] = []
-## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
+## Univers visuel : "" (port du Bassin d'essai), "kraken" ou "port" (Port de contrebande).
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
 ## (racine dans la tête, puis les pieds posés dans l'eau). On passe sous les arches.
 var arms: Array[PackedVector2Array] = []
+## Pour l'habillage seulement : les ponts, chacun deux points (ses deux appuis). On passe dessous.
+var bridges: Array[PackedVector2Array] = []
 
 
-## L'arène demandée par son nom court : "kraken" (par défaut) ou "bassin".
+## L'arène demandée par son nom court : "kraken" (par défaut), "port" ou "bassin".
 static func by_name(id: String, cfg: GameConfig) -> ArenaDef:
 	if id == "bassin":
 		return bassin_essai(cfg)
+	if id == "port":
+		return port_contrebande(cfg)
 	return baie_kraken(cfg)
+
+
+## Ajoute un rectangle et, sauf demande contraire, son reflet par rapport au centre.
+func add_block(x0: float, y0: float, x1: float, y1: float, kind: String, mirrored: bool = true) -> void:
+	islands.append(Rect2(x0, y0, x1 - x0, y1 - y0))
+	rect_kinds.append(kind)
+	if mirrored:
+		islands.append(Rect2(-x1, -y1, x1 - x0, y1 - y0))
+		rect_kinds.append(kind)
+
+
+func add_bridge(a: Vector2, b: Vector2) -> void:
+	bridges.append(PackedVector2Array([a, b]))
+	bridges.append(PackedVector2Array([-a, -b]))
 
 
 func add_rock(x: float, y: float, radius: float, kind: String, mirrored: bool = true) -> void:
@@ -209,4 +227,67 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	a.target_spots = [Vector2(-27, 7.5), Vector2(27, -7.5), Vector2(-31, -3), Vector2(31, 3), Vector2(-12, -16),
 		Vector2(12, 16), Vector2(-40, 0.5), Vector2(40, -0.5)]
+	return a
+
+
+## Le Port de contrebande : une ville de pierre et de bois serrée autour de ses canaux.
+## Tout l'inverse de la Baie du Kraken : pas de grand large, des rues d'eau étroites entre
+## les pâtés de maisons, des culs-de-sac où l'on se cache, des ponts sous lesquels on passe,
+## et au milieu le Grand Bassin, seule vraie place, avec la Douane et son phare.
+## Symétrie centrale : chaque pâté du nord a son reflet au sud.
+static func port_contrebande(_cfg: GameConfig) -> ArenaDef:
+	var a := ArenaDef.new()
+	a.name = "Port de contrebande"
+	a.theme = "port"
+	a.size = Vector2(100, 58)
+	# Rangée du nord, adossée aux remparts : quatre culs-de-sac entre les pâtés.
+	a.add_block(-50, -29, -40, -19.5, "pate")
+	a.add_block(-33, -29, -15, -19.5, "pate")
+	a.add_block(-9, -29, -2, -19.5, "pate")
+	a.add_block(5, -29, 20, -19.5, "pate")
+	a.add_block(27, -29, 50, -19.5, "pate")
+	# Bande du milieu, à l'ouest (le reflet donne l'est) : quatre pâtés autour d'un carrefour.
+	a.add_block(-50, -13, -42, -4.5, "pate")
+	a.add_block(-50, 4.5, -42, 13, "pate")
+	a.add_block(-35, -13, -22, -4, "pate")
+	a.add_block(-35, 4, -22, 13, "pate")
+	# Le Grand Bassin : la Douane au milieu (une seule, au centre), deux pontons de bois.
+	a.add_block(-4.5, -3.0, 4.5, 3.0, "douane", false)
+	a.add_block(-22, -10.5, -17, -8.8, "ponton_bois")
+	# Ducs-d'albe (faisceaux de pieux) où l'on s'abrite dans le Bassin.
+	a.add_rock(-12.0, 8.0, 1.0, "pieux")
+	a.add_rock(-15.5, -3.0, 0.8, "pieux")
+	# Ponts de pierre : on passe dessous.
+	a.add_bridge(Vector2(-28, -19.5), Vector2(-28, -13))
+	a.add_bridge(Vector2(28, -19.5), Vector2(28, -13))
+	a.add_bridge(Vector2(-42, -9), Vector2(-35, -9))
+	a.add_bridge(Vector2(-2, -23), Vector2(5, -23))
+	a.add_bridge(Vector2(-40, -22), Vector2(-33, -22))
+	# Caisses : boulets au fond de deux culs-de-sac, armes au fond des deux autres
+	# et au bout des canaux de l'ouest et de l'est, objets dans le Bassin et les canaux.
+	a.ammo_spots = [Vector2(1.5, -25.5), Vector2(-1.5, 25.5), Vector2(23.5, -25.5), Vector2(-23.5, 25.5)]
+	a.weapon_spots = [Vector2(-12.0, -25.5), Vector2(12.0, 25.5), Vector2(-47.0, 0.0), Vector2(47.0, 0.0)]
+	a.pickup_spots = [Vector2(-11.0, 0.0), Vector2(11.0, 0.0), Vector2(14.0, -16.2), Vector2(-14.0, 16.2)]
+	a.target_spots = [Vector2(-15, -7), Vector2(15, 7), Vector2(-8, 10), Vector2(8, -10)]
+	# L'Œil : trois places et leurs reflets.
+	a.hill_spots = [Vector2(0, -9), Vector2(-38.5, 0), Vector2(14, 8), Vector2(0, 9), Vector2(38.5, 0), Vector2(-14, -8)]
+	# Coffres : au fond d'un cul-de-sac sous un pont, dans deux coins opposés.
+	a.flag_homes = [Vector2(-36.5, -25.5), Vector2(36.5, 25.5)]
+	# Course : le tour des canaux, dans le sens des aiguilles d'une montre vu d'en haut.
+	# Chaque porte ferme un canal d'un quai à l'autre ; l'arrivée est juste après un pont.
+	var half_gates := [
+		[Vector2(-25, -19.5), Vector2(-25, -13.0)],
+		[Vector2(30, -19.5), Vector2(30, -13.0)],
+		[Vector2(35, -8.0), Vector2(42, -8.0)],
+		[Vector2(35, 8.0), Vector2(42, 8.0)],
+	]
+	for g in half_gates:
+		a.race_gates.append(PackedVector2Array([g[0], g[1]]))
+	for g in half_gates:
+		a.race_gates.append(PackedVector2Array([-g[0], -g[1]]))
+	a.race_grid = [Vector2(-30.5, -17.6), Vector2(-30.5, -14.9), Vector2(-34.0, -17.6), Vector2(-34.0, -14.9)]
+	a.race_heading = 0.0
+	# Départs : dans les canaux du nord et du sud, loin les uns des autres.
+	a.spawns = [Vector2(-37, -16.2), Vector2(37, 16.2), Vector2(37, -16.2), Vector2(-37, 16.2)]
+	a.spawn_headings = [0.0, PI, PI, 0.0]
 	return a

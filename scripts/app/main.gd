@@ -6,7 +6,7 @@ extends Node
 ##   --demo            quatre navires pilotés automatiquement
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
 ##   --sans-bots       personne ne prend les places libres
-##   --arena=NOM       "kraken" (par défaut) ou "bassin"
+##   --arena=NOM       "kraken" (par défaut), "port" ou "bassin"
 ##   --chrono=S        durée de la manche en secondes (essais)
 ##   --mode=NOM        "ffa", "equipes", "colline", "course" ou "drapeau" : lance directement la manche, sans menu
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
@@ -30,6 +30,8 @@ var _bots: Dictionary = {}
 var _with_bots: bool = true
 ## Arène jouée : "kraken" (Baie du Kraken, par défaut) ou "bassin" (Bassin d'essai).
 var _arena_id: String = "kraken"
+## Pour les essais : passe une fois à la carte suivante dans le menu (--changer-carte).
+var _toggle_once: bool = false
 var _clip: int = 0
 var _clip_done: int = 0
 var _frame_count: int = 0
@@ -65,6 +67,7 @@ func _ready() -> void:
 	hud.mode_chosen.connect(_start_mode)
 	hud.replay_pressed.connect(restart)
 	hud.menu_pressed.connect(_open_menu)
+	hud.arena_toggled.connect(_toggle_arena)
 	router = InputRouter.new()
 	add_child(router)
 	router.deadzone = cfg.input_deadzone
@@ -93,6 +96,8 @@ func _ready() -> void:
 				_add_bot(slot)
 	else:
 		_open_menu()
+		if _toggle_once:
+			_toggle_arena()
 
 
 func _physics_process(_delta: float) -> void:
@@ -172,6 +177,16 @@ func _open_menu() -> void:
 	hud.show_menu(true)
 
 
+## Le bouton « Carte » du menu : on passe à l'autre carte, les bots continuent derrière.
+func _toggle_arena() -> void:
+	var order := ["kraken", "port"]
+	_arena_id = order[(order.find(_arena_id) + 1) % order.size()]
+	hud.set_arena(ArenaDef.by_name(_arena_id, cfg).name)
+	_open_menu()
+	hud.set_mode(_mode)
+	hud.focus_arena()
+
+
 func _start_mode(mode: String) -> void:
 	_mode = mode
 	_in_menu = false
@@ -235,6 +250,8 @@ func _parse_args() -> void:
 			_mode_from_args = true
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
+		elif arg == "--changer-carte":
+			_toggle_once = true
 		elif arg.begins_with("--clip="):
 			_clip = int(arg.substr(7))
 		elif arg.begins_with("--frames="):

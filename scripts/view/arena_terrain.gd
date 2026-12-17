@@ -42,7 +42,9 @@ static func sample(arena: ArenaDef, p: Vector2) -> Array:
 	var out := maxf(absf(p.x) - hw, absf(p.y) - hh)
 	var best := -out
 	var kind := "falaise"
-	if p.y > hh:
+	if arena.theme == "port":
+		kind = "quai"
+	elif p.y > hh:
 		kind = "plage"
 	elif p.y < -hh:
 		kind = "falaise" if arena.theme == "kraken" else "quai"

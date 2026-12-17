@@ -31,6 +31,8 @@ var _route_goal := Vector2.INF
 var _route_point := Vector2.ZERO
 ## Certains bots aiment foncer proue en avant quand ils ont une arme d'avant.
 var _bow_mood := true
+var _hill_goal := Vector2.INF
+var _race_goal := Vector2.INF
 
 
 func _init(p_slot: int, seed_value: int = 1) -> void:
@@ -66,14 +68,14 @@ func command(sim: Simulation) -> PlayerCommand:
 	_mine_wait -= dt
 	_hook_wait -= dt
 	var want := Vector2.ZERO
+	# Le point qu'on cherche à rejoindre : s'il est caché derrière un quai ou une île,
+	# on suit le chemin à travers les canaux au lieu de foncer droit dessus.
+	var goal := Vector2.INF
 	var dry := s.hull < cfg.ship_hull * 0.35
 	var supply := _wanted_supply(sim, s, dry)
 	if supply != null and (target == null or dry or s.pos.distance_to(supply.pos) < 9.0):
 		# Détour par une caisse : une place vide à remplir, ou du soin quand on est abîmé.
-		var goal := supply.pos
-		# Caisse au fond d'une crique : on passe d'abord par l'entrée, côté large.
-		if _blocked(sim, s.pos, goal):
-			goal = supply.pos + Vector2(0.0, -signf(supply.pos.y) * 7.0)
+		goal = supply.pos
 		want = (goal - s.pos).normalized()
 		target = null if dry and s.pos.distance_to(supply.pos) < 30.0 else target
 	if want != Vector2.ZERO:
@@ -81,11 +83,13 @@ func command(sim: Simulation) -> PlayerCommand:
 	elif target == null:
 		# Personne à chasser : il croise dans la baie.
 		if _wander == Vector2.ZERO or s.pos.distance_to(_wander) < 4.0:
-			var half := sim.arena.size * 0.4
-			_wander = Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
+			var pts := BotNav.of(sim.arena, cfg).points
+			_wander = pts[rng.randi() % pts.size()]
 		want = (_wander - s.pos).normalized()
+		goal = _wander
 	else:
 		var to := target.pos - s.pos
+		goal = target.pos
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
 		var reach := _main_reach(cfg, s.main)
@@ -137,14 +141,19 @@ func command(sim: Simulation) -> PlayerCommand:
 	_use_rear(sim, s, c)
 	if sim.mode == "colline" and not (dry and supply != null):
 		want = _hill_course(sim, s, want)
+		goal = _hill_goal
 	if sim.mode == "drapeau" and not (dry and supply != null):
 		want = _flag_course(sim, s, want)
+		goal = Vector2.INF
 	if sim.mode == "course":
 		# Course : la route d'abord ; on ne fait un détour que pour une caisse toute proche.
 		if not (supply != null and s.pos.distance_to(supply.pos) < 7.0):
 			want = _race_course(sim, s)
+			goal = _race_goal
 		if s.front == "belier" and want.dot(s.forward()) > 0.95:
 			c.front_held = true
+	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.of(sim.arena, cfg).clear(s.pos, goal):
+		want = (_route(sim, s, goal) - s.pos).normalized()
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
 	if want != Vector2.ZERO and s.vel.length() < 1.2:
@@ -168,6 +177,7 @@ func _hill_course(sim: Simulation, s: ShipState, fight: Vector2) -> Vector2:
 	var c := sim.hill_center()
 	if sim.hill_timer < 4.0 and s.pos.distance_to(c) > sim.cfg.hill_radius * 1.5:
 		c = sim.next_hill_center()
+	_hill_goal = c
 	var to := c - s.pos
 	var r := sim.cfg.hill_radius
 	if to.length() > r * 0.7:
@@ -259,6 +269,7 @@ func _race_course(sim: Simulation, s: ShipState) -> Vector2:
 		normal = -normal
 	if s.pos.distance_to(aim) < 4.0:
 		aim += normal * 4.0
+	_race_goal = aim
 	return (aim - s.pos).normalized()
 
 

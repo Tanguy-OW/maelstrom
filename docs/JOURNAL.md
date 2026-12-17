@@ -191,3 +191,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Flèche de couleur : vers le coffre adverse, vers son propre coffre s'il est volé ou à l'eau, vers chez soi quand on porte.
 - Bots : places 0 et 1 attaquent (volent, escortent le porteur), 2 et 3 gardent l'entrée de leur crique. Nouveau : BotNav, quadrillage de points d'eau libre tous les 4 u et plus court chemin, pour sortir des criques et contourner les jetées (avant, les attaquants restaient coincés contre leur propre crique).
 - 9 nouveaux tests (54 en tout). Manches de bots dans la Baie : 248 et 265 s, 3 à 1, une douzaine de vols, une vingtaine de naufrages.
+
+## Deuxième carte : le Port de contrebande (17 déc.)
+- Demande de Tanguy : une autre carte, « très différente ». Choix parmi quatre univers : Port de contrebande.
+- Tout l'inverse de la Baie du Kraken : une ville serrée de pâtés de maisons sur quais de pierre, des canaux de 6,5 à 7 m, quatre culs-de-sac au nord et quatre au sud, des ponts en dos d'âne sous lesquels on passe, et au milieu le Grand Bassin (44 × 26) avec la Douane et son phare rayé, deux pontons, quatre faisceaux de pieux. 100 × 58, symétrie centrale.
+- Les cinq modes y ont leur place : portes de course qui ferment chaque canal (arrivée juste après un pont), six places de l'Œil, coffres au fond de deux culs-de-sac opposés sous un pont, caisses de boulets et d'armes au fond des culs-de-sac.
+- Maisons faites maison (PortModels) : basses, toits à rangs de tuiles ou d'ardoise, pignons sur rue pour les étroites, volets colorés, fenêtres parfois allumées, cheminées. Lanternes aux coins des quais, grues sur les quais du Bassin. Lumière d'heure dorée, eau de port vert-bleu.
+- Bots : le calcul de chemin (BotNav) sert maintenant dans tous les modes dès que le but est caché derrière un quai. Partie de 90 s dans le port : 1 à 3 % du temps à l'arrêt ; une manche complète dans chaque mode se termine normalement (tests/mode_check.gd).
+- Menu : bouton « Carte » au-dessus des modes ; la partie de démonstration change de carte derrière. Option d'essai `--changer-carte`.
