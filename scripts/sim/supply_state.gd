@@ -1,11 +1,12 @@
 class_name SupplyState
 extends RefCounted
-## Caisse qui flotte à un endroit fixe : boulets (remplit la réserve) ou objet.
+## Caisse qui flotte à un endroit fixe. Sa couleur dit sa catégorie ; l'arme qu'elle
+## contient est tirée au hasard au moment où on la ramasse.
 
 var id: int = 0
-## "boulets" ou "objet".
-var kind: String = "boulets"
-## Pour un objet : "flammes", "reparation", "vitesse" ou "bouclier".
+## "arriere" (tonneau rouge), "flancs" (caisse jaune), "avant" (caisse bleue) ou "soin".
+var kind: String = "soin"
+## L'arme sortie de la caisse au dernier ramassage.
 var item: String = ""
 var pos: Vector2 = Vector2.ZERO
 var active: bool = true

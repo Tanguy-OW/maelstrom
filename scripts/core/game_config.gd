@@ -54,61 +54,111 @@ extends Resource
 @export_group("Simulation")
 @export var tick_rate: int = 60
 
-@export_group("Réserve de boulets")
-@export var ammo_max: int = 15
-@export var broadside_cost: int = 3
-@export var mine_cost: int = 5
-## Secondes pour regagner un boulet.
-@export var ammo_regen: float = 1.3
-@export var supply_respawn: float = 12.0
+@export_group("Caisses")
 @export var supply_radius: float = 1.1
+## Secondes avant qu'une caisse réapparaisse : armes, et caisse blanche de réparation.
+@export var weapon_respawn: float = 12.0
+@export var repair_respawn: float = 20.0
+@export var repair_amount: float = 25.0
+## Munitions d'une arme ramassée : coups, ou secondes pour les armes qu'on tient.
+@export var weapon_shots: int = 10
+@export var weapon_seconds: float = 10.0
+
+@export_group("Bordée de base")
+## Sans arme de flanc : un boulet de chaque côté, lent à recharger.
+@export var base_cooldown: float = 2.0
+@export var base_damage: float = 9.0
 
 @export_group("Éperon")
 ## Part des dégâts prise par l'attaquant quand sa proue frappe le flanc de l'autre.
 @export var ram_attacker_share: float = 0.33
 
-@export_group("Grappin")
-@export var hook_range: float = 10.0
-@export var hook_cooldown: float = 6.0
-@export var hook_miss_cooldown: float = 1.5
-@export var hook_max_time: float = 3.0
-@export var hook_break_distance: float = 14.0
-## Accélération de traction (u/s²), plafonnée.
-@export var hook_pull: float = 22.0
-@export var hook_max_on_target: int = 2
+@export_group("Flancs")
+## Bordées : trois boulets en éventail, faibles, longue portée.
+@export var bordee_damage: float = 6.0
+@export var bordee_range: float = 18.0
+@export var bordee_fan_deg: float = 7.0
+## Javelots : un seul trait, rapide et précis.
+@export var javelin_damage: float = 11.0
+@export var javelin_speed: float = 30.0
+@export var javelin_range: float = 16.0
+@export var javelin_cooldown: float = 0.7
+## Boulets ramés : faibles, ralentissent la cible.
+@export var chain_damage: float = 5.0
+@export var chain_cooldown: float = 1.2
+@export var chain_slow_time: float = 4.0
+@export var chain_slow_factor: float = 0.5
+## Flammes : jet continu, très courte portée.
+@export var flames_length: float = 5.0
+@export var flames_width: float = 2.4
+@export var flames_dps: float = 20.0
+## Mortier : obus en cloche sur le flanc, qui tombe après un temps de vol.
+@export var mortar_range: float = 15.0
+@export var mortar_flight: float = 1.1
+@export var mortar_blast: float = 3.4
+@export var mortar_damage: float = 26.0
+@export var mortar_cooldown: float = 1.6
 
-@export_group("Mines")
+@export_group("Arrière")
 @export var mine_arm_time: float = 1.0
 @export var mine_radius: float = 0.55
 @export var mine_blast: float = 3.2
 @export var mine_damage: float = 26.0
-@export var mines_per_player: int = 2
+@export var mines_per_player: int = 3
 @export var mine_knockback: float = 7.0
+@export var mine_cooldown: float = 0.5
+## Feu grégeois : traînée de petites flaques de feu ; on brûle encore après.
+@export var fire_radius: float = 1.15
+@export var fire_life: float = 4.0
+@export var fire_dps: float = 7.0
+@export var burn_time: float = 3.0
+@export var burn_dps: float = 4.0
+## Mur : arrête les tirs qui viennent de l'arrière, mais ralentit.
+@export var wall_width: float = 3.4
+@export var wall_speed: float = 0.8
+## Nappe d'huile : glissade, et s'embrase au contact du feu.
+@export var oil_radius: float = 2.0
+@export var oil_life: float = 14.0
+@export var oil_arm: float = 0.8
+@export var oil_time: float = 2.5
+@export var oil_per_player: int = 3
+@export var oil_cooldown: float = 0.8
+## Fumée : ceux qui sont dedans tirent au hasard.
+@export var smoke_radius: float = 2.7
+@export var smoke_life: float = 4.0
+@export var smoke_spread_deg: float = 30.0
 
-@export_group("Objets à ramasser")
-@export var pickup_respawn: float = 15.0
-@export var flames_time: float = 6.0
-@export var flames_length: float = 5.0
-@export var flames_width: float = 2.4
-@export var flames_dps: float = 20.0
-@export var repair_amount: float = 35.0
-@export var boost_time: float = 3.0
-@export var boost_speed: float = 1.6
-@export var shield_time: float = 4.0
-
-@export_group("Caisses d'armes")
-@export var weapon_respawn: float = 18.0
-## Mortier : trois obus tirés en cloche droit devant, qui tombent après un temps de vol.
-@export var mortar_shots: int = 3
-@export var mortar_range: float = 15.0
-@export var mortar_flight: float = 1.1
-@export var mortar_blast: float = 3.4
-@export var mortar_damage: float = 28.0
-@export var mortar_cooldown: float = 0.8
-## Boulets ramés : pendant ce temps, chaque boulet qui touche ralentit la cible.
-@export var chain_time: float = 8.0
-@export var chain_slow_time: float = 2.5
-@export var chain_slow_factor: float = 0.5
+@export_group("Avant")
+## Bélier : charge (vitesse) et gros dégâts de proue ; le choc abîme aussi son navire.
+@export var charge_speed: float = 1.6
+@export var charge_damage: float = 22.0
+@export var charge_self: float = 0.25
+## Canon avant : un boulet droit devant.
+@export var bow_damage: float = 12.0
+@export var bow_range: float = 16.0
+@export var bow_cooldown: float = 0.9
+## Grappin : immobilise la cible, et le tireur, quelques secondes.
+@export var hook_range: float = 10.0
+@export var hook_cooldown: float = 1.0
+@export var hook_max_time: float = 3.0
+@export var hook_break_distance: float = 14.0
+@export var hook_max_on_target: int = 2
+## Soufre : baril lancé devant, nuage qui fait tourner en rond.
+@export var sulfur_range: float = 7.0
+@export var sulfur_flight: float = 0.6
+@export var sulfur_radius: float = 2.8
+@export var sulfur_cloud: float = 1.2
+@export var sulfur_time: float = 4.0
+@export var sulfur_cooldown: float = 1.2
+## Après un grappin ou du soufre, on ne peut plus le subir pendant ce temps.
+@export var cc_immunity: float = 3.0
+## Appât à kraken : il tombe, des bulles, puis un tentacule frappe tout le monde.
+@export var bait_range: float = 8.0
+@export var bait_flight: float = 0.5
+@export var bait_delay: float = 1.0
+@export var bait_radius: float = 2.6
+@export var bait_damage: float = 30.0
+@export var bait_cooldown: float = 1.5
 
 @export_group("Manches")
 @export var match_time: float = 180.0

@@ -7,9 +7,9 @@ extends RefCounted
 var move: Vector2 = Vector2.ZERO
 var fire_left: bool = false
 var fire_right: bool = false
-## Bouton A enfoncé à ce tick-ci (front montant). Grappin à partir de l'étape 1b.
-var action_pressed: bool = false
-## Bouton B (front montant) : larguer une mine.
-var mine_pressed: bool = false
-## Bouton X (front montant) : utiliser l'objet ramassé.
-var item_pressed: bool = false
+## Bouton A (avant) : appuyé à ce tick-ci, et tenu.
+var front_pressed: bool = false
+var front_held: bool = false
+## Bouton B (arrière) : appuyé à ce tick-ci, et tenu.
+var rear_pressed: bool = false
+var rear_held: bool = false

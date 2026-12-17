@@ -1,24 +1,29 @@
 class_name WeaponsView
 extends Node3D
-## Affichage des armes : mines, caisses (boulets et objets), câbles de grappin,
-## jets de feu et bouclier. Lit la simulation, ne la modifie jamais.
+## Affichage des armes : caisses de couleur, mines, zones sur l'eau (feu, huile, fumée,
+## soufre), mur, bélier, câbles de grappin, jets de feu, obus en cloche, appât et
+## tentacule. Lit la simulation, ne la modifie jamais.
 
 const ROPE := Color("d8c39a")
-const ITEM_COLORS := {
-	"flammes": Color("e0602a"),
-	"reparation": Color("4f9a58"),
-	"vitesse": Color("3f86c9"),
-	"bouclier": Color("c9c2b4"),
-	"mortier": Color("8a8f99"),
-	"chaine": Color("b8862f"),
+## Couleur de chaque caisse : rouge l'arrière, jaune les flancs, bleu l'avant, blanc le soin.
+const CRATE_COLORS := {
+	"arriere": Color("d6382c"),
+	"flancs": Color("f2b705"),
+	"avant": Color("2a7fd4"),
+	"soin": Color("f4f1ea"),
 }
+const KRAKEN := Color("7d4a86")
 
 var sim: Simulation
 var _mines: Dictionary = {}
 var _supplies: Dictionary = {}
 var _cables: Dictionary = {}
 var _jets: Dictionary = {}
-var _shields: Dictionary = {}
+var _zones: Dictionary = {}
+var _walls: Dictionary = {}
+var _rams: Dictionary = {}
+var _stuns: Dictionary = {}
+var _burns: Dictionary = {}
 var _shells: Dictionary = {}
 var _chains: Dictionary = {}
 var _hill: Node3D
@@ -32,7 +37,7 @@ var _arrows: Dictionary = {}
 
 func reset(p_sim: Simulation) -> void:
 	sim = p_sim
-	for d in [_mines, _supplies, _cables, _jets, _shields, _shells, _chains]:
+	for d in [_mines, _supplies, _cables, _jets, _zones, _walls, _rams, _stuns, _burns, _shells, _chains]:
 		for k in d.keys():
 			d[k].queue_free()
 		d.clear()
@@ -56,6 +61,7 @@ func sync(frac: float, delta: float) -> void:
 	_sync_mines(frac)
 	_sync_supplies()
 	_sync_shells()
+	_sync_zones()
 	_sync_hill(delta)
 	_sync_race()
 	_sync_flags(frac)
@@ -64,8 +70,11 @@ func sync(frac: float, delta: float) -> void:
 		var h := lerp_angle(s.prev_heading, s.heading, frac)
 		_sync_cable(s, p, h, frac)
 		_sync_jets(s, p, h)
-		_sync_shield(s, p)
 		_sync_chain(s, p)
+		_sync_wall(s, p, h)
+		_sync_ram(s, p, h)
+		_sync_stun(s, p)
+		_sync_burn(s, p)
 
 
 # --- Mines -------------------------------------------------------------------
@@ -113,16 +122,8 @@ func _make_mine(author: int) -> Node3D:
 func _sync_supplies() -> void:
 	for c in sim.supplies:
 		var node: Node3D = _supplies.get(c.id, null)
-		if node == null or node.get_meta("item", "") != c.item:
-			if node != null:
-				node.queue_free()
-			if c.kind == "boulets":
-				node = _make_ammo()
-			elif c.kind == "armes":
-				node = _make_weapon_crate(c.item)
-			else:
-				node = _make_item(c.item)
-			node.set_meta("item", c.item)
+		if node == null:
+			node = _make_crate(c.kind)
 			add_child(node)
 			_supplies[c.id] = node
 		node.visible = c.active
@@ -130,82 +131,52 @@ func _sync_supplies() -> void:
 		var icon: Node3D = node.get_node_or_null("Icon")
 		if icon != null:
 			icon.rotation.y = _time * 1.6
-			icon.position.y = (2.9 if c.kind == "armes" else 2.1) + sin(_time * 2.2) * 0.12
+			icon.position.y = (3.2 if c.kind == "avant" else 2.6) + sin(_time * 2.2 + c.id) * 0.12
 
 
-func _make_ammo() -> Node3D:
+## Une caisse par catégorie, reconnaissable à sa forme autant qu'à sa couleur :
+## tonneau rouge (arrière), caisse carrée jaune (flancs), caisse en pointe bleue (avant),
+## caisse blanche à croix verte (réparation). Au-dessus, une gemme à sa couleur tourne.
+func _make_crate(kind: String) -> Node3D:
 	var root := Node3D.new()
-	var crate := DioramaModels.crate(1.1)
-	crate.position.y = 0.25
-	crate.rotation = Vector3(0.06, 0.4, -0.05)
-	root.add_child(crate)
-	# Pyramide de boulets sur le couvercle : on comprend « munitions » sans texte.
+	var col: Color = CRATE_COLORS.get(kind, Color.WHITE)
+	var paint := DioramaModels.mat(col)
+	var dark := DioramaModels.mat(col.darkened(0.35))
 	var iron := DioramaModels.mat(Palette.IRON)
-	for p in [Vector3(-0.2, 0, -0.2), Vector3(0.2, 0, -0.2), Vector3(-0.2, 0, 0.2), Vector3(0.2, 0, 0.2)]:
-		DioramaModels.add(root, ToyModels.sph(0.21, 10), iron, p + Vector3(0, 1.0, 0))
-	DioramaModels.add(root, ToyModels.sph(0.21, 10), iron, Vector3(0, 1.3, 0))
-	return root
-
-
-func _make_item(item: String) -> Node3D:
-	var root := Node3D.new()
-	var col: Color = ITEM_COLORS.get(item, Color.WHITE)
-	# Tonneau cerclé à la couleur de l'objet, et son symbole qui tourne au-dessus.
-	var keg := DioramaModels.barrel(2.3)
-	keg.position.y = -0.1
-	root.add_child(keg)
-	DioramaModels.add(root, ToyModels.cyl(0.72, 0.72, 0.2, 12), DioramaModels.mat(col), Vector3(0, 0.55, 0))
-	DioramaModels.add(root, ToyModels.cyl(0.62, 0.62, 0.05, 12), DioramaModels.mat(col.darkened(0.2)), Vector3(0, 1.25, 0))
+	match kind:
+		"arriere":
+			DioramaModels.add(root, ToyModels.cyl(0.62, 0.62, 1.5, 14), paint, Vector3(0, 0.55, 0))
+			for y in [0.05, 0.55, 1.05]:
+				DioramaModels.add(root, ToyModels.cyl(0.66, 0.66, 0.12, 14), dark, Vector3(0, y + 0.05, 0))
+			DioramaModels.add(root, ToyModels.cyl(0.5, 0.5, 0.06, 14), dark, Vector3(0, 1.32, 0))
+		"flancs":
+			DioramaModels.add(root, ToyModels.box(Vector3(1.4, 1.2, 1.4)), paint, Vector3(0, 0.45, 0), Vector3(0, 0.3, 0))
+			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.95, 0), Vector3(0, 0.3, 0))
+			DioramaModels.add(root, ToyModels.box(Vector3(1.46, 0.16, 1.46)), dark, Vector3(0, 0.0, 0), Vector3(0, 0.3, 0))
+			for a in [0.6, -0.6]:
+				DioramaModels.add(root, ToyModels.cyl(0.07, 0.1, 1.0, 8), iron, Vector3(0, 1.12, 0), Vector3(PI * 0.5, 0.3 + a, 0))
+		"avant":
+			# En pointe : deux pyramides tête-bêche, qu'on ne confond pas avec la caisse carrée.
+			DioramaModels.add(root, ToyModels.cyl(0.0, 0.95, 1.05, 4), paint, Vector3(0, 1.3, 0))
+			DioramaModels.add(root, ToyModels.cyl(0.95, 0.0, 0.75, 4), dark, Vector3(0, 0.4, 0))
+			DioramaModels.add(root, ToyModels.cyl(0.99, 0.99, 0.1, 4), DioramaModels.mat(col.lightened(0.3)), Vector3(0, 0.78, 0))
+		_:
+			DioramaModels.add(root, ToyModels.box(Vector3(1.2, 1.0, 1.2)), paint, Vector3(0, 0.4, 0), Vector3(0, 0.4, 0))
+			var green := DioramaModels.mat(Color("3f9a52"))
+			DioramaModels.add(root, ToyModels.box(Vector3(0.8, 0.12, 0.26)), green, Vector3(0, 0.96, 0), Vector3(0, 0.4, 0))
+			DioramaModels.add(root, ToyModels.box(Vector3(0.26, 0.12, 0.8)), green, Vector3(0, 0.96, 0), Vector3(0, 0.4, 0))
+	# Anneau sur l'eau, à la couleur de la caisse : on la repère de loin.
+	var ring := MeshInstance3D.new()
+	ring.mesh = ToyModels.torus(1.25, 1.42)
+	ring.material_override = Palette.flat(Color(col, 0.75))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.04
+	root.add_child(ring)
 	var icon := Node3D.new()
 	icon.name = "Icon"
 	root.add_child(icon)
-	var m := DioramaModels.mat(col.lightened(0.15))
-	var cream := DioramaModels.mat(Color("f6ecd2"))
-	DioramaModels.add(icon, ToyModels.cyl(0.42, 0.42, 0.1, 20), cream, Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
-	match item:
-		"flammes":
-			DioramaModels.add(icon, ToyModels.cyl(0.0, 0.24, 0.55, 10), m, Vector3(0, 0.0, 0.07))
-			DioramaModels.add(icon, ToyModels.cyl(0.0, 0.13, 0.35, 8), DioramaModels.mat(Color("f2b33d")), Vector3(0, -0.06, 0.12))
-		"reparation":
-			DioramaModels.add(icon, ToyModels.box(Vector3(0.5, 0.16, 0.14)), m, Vector3(0, 0, 0.06))
-			DioramaModels.add(icon, ToyModels.box(Vector3(0.16, 0.5, 0.14)), m, Vector3(0, 0, 0.06))
-		"vitesse":
-			for dx in [-0.12, 0.12]:
-				DioramaModels.add(icon, ToyModels.box(Vector3(0.1, 0.36, 0.14)), m, Vector3(dx - 0.06, 0.09, 0.06), Vector3(0, 0, 0.7))
-				DioramaModels.add(icon, ToyModels.box(Vector3(0.1, 0.36, 0.14)), m, Vector3(dx - 0.06, -0.09, 0.06), Vector3(0, 0, -0.7))
-		"bouclier":
-			DioramaModels.add(icon, ToyModels.torus(0.18, 0.3), m, Vector3(0, 0, 0.06), Vector3(PI * 0.5, 0, 0))
-		"mortier":
-			DioramaModels.add(icon, ToyModels.sph(0.22, 12), DioramaModels.mat(Palette.IRON), Vector3(0, -0.04, 0.1))
-			DioramaModels.add(icon, ToyModels.cyl(0.03, 0.03, 0.22, 6), DioramaModels.mat(Color("d8c39a")), Vector3(0.1, 0.22, 0.1), Vector3(0, 0, -0.5))
-			DioramaModels.add(icon, ToyModels.sph(0.06, 6), Palette.flat(Color("ffb347")), Vector3(0.16, 0.33, 0.1))
-		"chaine":
-			var iron := DioramaModels.mat(Palette.IRON)
-			DioramaModels.add(icon, ToyModels.sph(0.13, 10), iron, Vector3(-0.2, -0.12, 0.1))
-			DioramaModels.add(icon, ToyModels.sph(0.13, 10), iron, Vector3(0.2, 0.12, 0.1))
-			DioramaModels.add(icon, ToyModels.cyl(0.03, 0.03, 0.45, 6), DioramaModels.mat(col), Vector3(0, 0, 0.1), Vector3(0, 0, -1.1))
-	return root
-
-
-## Caisse d'armes : grosse caisse rouge sombre cerclée de fer, symbole de l'arme au-dessus.
-func _make_weapon_crate(item: String) -> Node3D:
-	var root := _make_item(item)
-	# On remplace le tonneau par une caisse : on garde le symbole.
-	for child in root.get_children():
-		if child.name != "Icon":
-			child.queue_free()
-		else:
-			child.scale = Vector3.ONE * 1.5
-	var crate := DioramaModels.crate(1.5)
-	crate.position.y = 0.3
-	crate.rotation = Vector3(0.05, 0.3, -0.04)
-	root.add_child(crate)
-	var band := DioramaModels.mat(Color("9b2f24"))
-	DioramaModels.add(root, ToyModels.box(Vector3(1.56, 0.3, 1.56)), band, Vector3(0, 0.3, 0), Vector3(0, 0.3, 0))
-	# Deux canons croisés sur le couvercle : « armes » sans un mot.
-	var iron := DioramaModels.mat(Palette.IRON)
-	for a in [0.6, -0.6]:
-		DioramaModels.add(root, ToyModels.cyl(0.08, 0.11, 1.1, 8), iron, Vector3(0, 1.12, 0), Vector3(PI * 0.5, 0.3 + a, 0))
+	var gem := DioramaModels.add(icon, ToyModels.sph(0.32, 6), Palette.flat(col.lightened(0.15)))
+	gem.scale = Vector3(1.0, 1.4, 1.0)
 	return root
 
 
@@ -516,25 +487,259 @@ func _sync_shells() -> void:
 		seen[sh.id] = true
 		var node: Node3D = _shells.get(sh.id, null)
 		if node == null:
-			node = Node3D.new()
-			var ball := DioramaModels.add(node, ToyModels.sph(0.36, 12), DioramaModels.mat(Palette.IRON))
-			ball.name = "Ball"
-			# Cible sur l'eau : un cercle qui se resserre, pour pouvoir esquiver.
-			var ring := MeshInstance3D.new()
-			ring.name = "Ring"
-			ring.mesh = ToyModels.torus(0.9, 1.0)
-			ring.material_override = Palette.flat(Color(1.0, 0.55, 0.3, 0.8))
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.add_child(ring)
+			node = _make_shell(sh)
 			add_child(node)
 			_shells[sh.id] = node
-		var t := clampf(sh.time / sh.flight, 0.0, 1.0)
+		var t := clampf(sh.time / sh.land, 0.0, 1.0)
 		var p := sh.origin.lerp(sh.target, t)
-		node.get_node("Ball").position = Vector3(p.x, 1.0 + 7.0 * 4.0 * t * (1.0 - t), p.y)
+		var high := 7.0 if sh.kind == "mortier" else 3.0
+		var ball: Node3D = node.get_node("Ball")
+		ball.position = Vector3(p.x, 1.0 + high * 4.0 * t * (1.0 - t), p.y)
+		if sh.time >= sh.land:
+			# L'appât flotte et fait des bulles : le tentacule arrive.
+			ball.position = Vector3(sh.target.x, 0.1 + sin(_time * 9.0) * 0.08, sh.target.y)
+			var bub: Node3D = node.get_node("Bubbles")
+			bub.visible = true
+			bub.position = Vector3(sh.target.x, 0.0, sh.target.y)
+			for i in bub.get_child_count():
+				var b: Node3D = bub.get_child(i)
+				var k := fmod(_time * 1.6 + i * 0.37, 1.0)
+				b.position.y = k * 1.4
+				b.scale = Vector3.ONE * (1.0 - k)
+		ball.rotation.x = sh.time * 6.0
 		var ring: Node3D = node.get_node("Ring")
 		ring.position = Vector3(sh.target.x, 0.1, sh.target.y)
-		ring.scale = Vector3.ONE * sim.cfg.mortar_blast * lerpf(1.3, 1.0, t)
+		var whole := clampf(sh.time / sh.flight, 0.0, 1.0)
+		ring.scale = Vector3.ONE * float(node.get_meta("radius")) * lerpf(1.3, 1.0, whole)
 	_prune(_shells, seen)
+
+
+func _make_shell(sh: ShellState) -> Node3D:
+	var node := Node3D.new()
+	var col := Color(1.0, 0.55, 0.3, 0.8)
+	var radius := sim.cfg.mortar_blast
+	var ball: Node3D
+	match sh.kind:
+		"soufre":
+			col = Color(0.95, 0.85, 0.2, 0.85)
+			radius = sim.cfg.sulfur_radius
+			ball = Node3D.new()
+			DioramaModels.add(ball, ToyModels.cyl(0.3, 0.3, 0.6, 10), DioramaModels.mat(Color("e0c23a")))
+			DioramaModels.add(ball, ToyModels.cyl(0.33, 0.33, 0.08, 10), DioramaModels.mat(Color("6b4a2a")), Vector3(0, 0.18, 0))
+			DioramaModels.add(ball, ToyModels.cyl(0.33, 0.33, 0.08, 10), DioramaModels.mat(Color("6b4a2a")), Vector3(0, -0.18, 0))
+			node.add_child(ball)
+		"appat":
+			col = Color(KRAKEN.lightened(0.3), 0.85)
+			radius = sim.cfg.bait_radius
+			ball = Node3D.new()
+			DioramaModels.add(ball, ToyModels.sph(0.3, 10), DioramaModels.mat(Color("c0503a")))
+			DioramaModels.add(ball, ToyModels.cyl(0.04, 0.04, 0.5, 5), DioramaModels.mat(ROPE), Vector3(0, 0.35, 0))
+			node.add_child(ball)
+			var bub := Node3D.new()
+			bub.name = "Bubbles"
+			bub.visible = false
+			for i in 6:
+				var a := TAU * i / 6.0
+				var b := DioramaModels.add(bub, ToyModels.sph(0.16, 6), Palette.flat(Color(0.85, 0.95, 1.0, 0.8)), Vector3(cos(a) * 0.6, 0, sin(a) * 0.6))
+				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(bub)
+		_:
+			ball = DioramaModels.add(node, ToyModels.sph(0.36, 12), DioramaModels.mat(Palette.IRON))
+	ball.name = "Ball"
+	node.set_meta("radius", radius)
+	# Cible sur l'eau : un cercle qui se resserre, pour pouvoir esquiver.
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	ring.mesh = ToyModels.torus(0.9, 1.0)
+	ring.material_override = Palette.flat(col)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(ring)
+	return node
+
+
+## Le tentacule de l'appât : il jaillit, frappe, et replonge.
+func strike(p: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, -4.0, p.y)
+	var flesh := DioramaModels.mat(KRAKEN)
+	var belly := DioramaModels.mat(Color("e3b7c8"))
+	for i in 6:
+		var r0 := 0.75 - i * 0.11
+		var seg := DioramaModels.add(root, ToyModels.cyl(r0 - 0.1, r0, 0.8, 10), flesh, Vector3(sin(i * 0.5) * 0.25, 0.4 + i * 0.75, 0))
+		seg.rotation.z = sin(i * 0.5) * 0.2
+		DioramaModels.add(root, ToyModels.sph(0.13, 6), belly, Vector3(sin(i * 0.5) * 0.25 + r0 * 0.9, 0.4 + i * 0.75, 0))
+	add_child(root)
+	root.rotation.y = randf() * TAU
+	var tw := root.create_tween()
+	tw.tween_property(root, "position:y", 0.0, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(root, "rotation:z", 1.2, 0.16).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.25)
+	tw.tween_property(root, "position:y", -5.0, 0.5).set_ease(Tween.EASE_IN)
+	tw.tween_callback(root.queue_free)
+
+
+# --- Zones sur l'eau ---------------------------------------------------------
+
+func _sync_zones() -> void:
+	var seen := {}
+	for z in sim.zones:
+		seen[z.id] = true
+		var fire := z.kind == "feu" or z.burning > 0.0
+		var key := "%s:%s" % [z.kind, "f" if fire else ""]
+		var node: Node3D = _zones.get(z.id, null)
+		if node != null and node.get_meta("key") != key:
+			node.queue_free()
+			node = null
+		if node == null:
+			node = _make_zone(z, fire)
+			node.set_meta("key", key)
+			add_child(node)
+			_zones[z.id] = node
+		var age := 1.0 - z.life / maxf(z.max_life, 0.001)
+		node.position = Vector3(z.pos.x, 0.06, z.pos.y)
+		match z.kind:
+			"fumee":
+				# La fumée gonfle, monte et s'efface.
+				node.scale = Vector3.ONE * z.radius * lerpf(0.6, 1.15, minf(age * 3.0, 1.0))
+				node.position.y = 0.4 + age * 0.8
+				node.rotation.y = _time * 0.3 + z.id
+			"soufre":
+				node.scale = Vector3.ONE * z.radius * lerpf(0.5, 1.1, minf(age * 4.0, 1.0))
+				node.rotation.y = _time * 0.8
+			_:
+				var flick := 1.0
+				if fire:
+					flick = 1.0 + sin(_time * 21.0 + z.id) * 0.08
+				var fade := 1.0 if age < 0.8 else lerpf(1.0, 0.4, (age - 0.8) / 0.2)
+				node.scale = Vector3(z.radius * flick * fade, 1.0, z.radius * flick * fade)
+	_prune(_zones, seen)
+
+
+func _make_zone(z: ZoneState, fire: bool) -> Node3D:
+	var root := Node3D.new()
+	var no_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if fire:
+		# Flaque de feu : disque orange, et des flammes qui dansent dessus.
+		var disc := DioramaModels.add(root, ToyModels.cyl(1.0, 1.0, 0.06, 18), Palette.flat(Color(1.0, 0.45, 0.12, 0.75)))
+		disc.cast_shadow = no_shadow
+		for i in 4:
+			var a := TAU * i / 4.0 + z.id
+			var f := DioramaModels.add(root, ToyModels.cyl(0.0, 0.32, 0.9, 7), Palette.flat(Color(1.0, 0.72 - i * 0.08, 0.2, 0.9)), Vector3(cos(a) * 0.45, 0.45, sin(a) * 0.45))
+			f.cast_shadow = no_shadow
+		return root
+	match z.kind:
+		"huile":
+			var slick := DioramaModels.add(root, ToyModels.cyl(1.0, 1.0, 0.05, 22), Palette.flat(Color(0.05, 0.05, 0.07, 0.82)))
+			slick.cast_shadow = no_shadow
+			# Reflets irisés : on voit que ça glisse.
+			for i in 3:
+				var a := TAU * i / 3.0 + z.id
+				var sheen := DioramaModels.add(root, ToyModels.torus(0.16 + i * 0.08, 0.22 + i * 0.08), Palette.flat(Color(0.55, 0.4, 0.85, 0.55)), Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45))
+				sheen.cast_shadow = no_shadow
+		"fumee":
+			for i in 5:
+				var a := TAU * i / 5.0 + z.id
+				var puff := DioramaModels.add(root, ToyModels.sph(0.55, 10), Palette.flat(Color(0.82, 0.82, 0.8, 0.72)), Vector3(cos(a) * 0.45, sin(i * 1.7) * 0.15, sin(a) * 0.45))
+				puff.cast_shadow = no_shadow
+		"soufre":
+			for i in 4:
+				var a := TAU * i / 4.0
+				var puff := DioramaModels.add(root, ToyModels.sph(0.55, 10), Palette.flat(Color(0.95, 0.86, 0.25, 0.6)), Vector3(cos(a) * 0.4, 0.3, sin(a) * 0.4))
+				puff.cast_shadow = no_shadow
+	return root
+
+
+# --- Mur, bélier, soufre, brûlure ---------------------------------------------
+
+func _sync_wall(s: ShipState, p: Vector2, h: float) -> void:
+	var on := s.alive and s.rear == "mur" and s.rear_on
+	var node: Node3D = _walls.get(s.slot, null)
+	if not on:
+		if node != null:
+			node.visible = false
+		return
+	if node == null:
+		node = Node3D.new()
+		var wood := DioramaModels.mat(Color("8a5a33"))
+		var dark := DioramaModels.mat(Color("5a3a20"))
+		var w := sim.cfg.wall_width
+		for i in 6:
+			var z := lerpf(-w * 0.5 + 0.28, w * 0.5 - 0.28, i / 5.0)
+			DioramaModels.add(node, ToyModels.box(Vector3(0.18, 1.5 + (i % 2) * 0.25, 0.52)), wood, Vector3(0, 0.6, z))
+		DioramaModels.add(node, ToyModels.box(Vector3(0.22, 0.16, w)), dark, Vector3(0, 0.95, 0))
+		add_child(node)
+		_walls[s.slot] = node
+	node.visible = true
+	var fwd := Vector2(cos(h), sin(h))
+	var c := p - fwd * (sim.cfg.ship_half_length + sim.cfg.ship_radius + 0.55)
+	node.position = Vector3(c.x, sin(_time * 3.0) * 0.05, c.y)
+	node.rotation.y = -h
+
+
+func _sync_ram(s: ShipState, p: Vector2, h: float) -> void:
+	var on := s.alive and s.front == "belier"
+	var node: Node3D = _rams.get(s.slot, null)
+	if not on:
+		if node != null:
+			node.visible = false
+		return
+	if node == null:
+		node = Node3D.new()
+		# Éperon de fer à la proue ; une vague d'étrave quand on charge.
+		DioramaModels.add(node, ToyModels.cyl(0.0, 0.32, 1.1, 8), DioramaModels.mat(Palette.IRON), Vector3(0.45, 0.45, 0), Vector3(0, 0, -PI * 0.5))
+		var foam := DioramaModels.add(node, ToyModels.cyl(0.0, 1.0, 1.4, 10), Palette.flat(Color(1, 1, 1, 0.7)), Vector3(-0.2, 0.15, 0), Vector3(0, 0, -PI * 0.5))
+		foam.name = "Foam"
+		foam.scale = Vector3(1.0, 1.0, 0.35)
+		foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_rams[s.slot] = node
+	node.visible = true
+	var fwd := Vector2(cos(h), sin(h))
+	var bow := p + fwd * (sim.cfg.ship_half_length + sim.cfg.ship_radius * 0.6)
+	node.position = Vector3(bow.x, 0.0, bow.y)
+	node.rotation.y = -h
+	var foam_node: Node3D = node.get_node("Foam")
+	foam_node.visible = s.front_on
+	foam_node.scale = Vector3(1.0 + sin(_time * 18.0) * 0.1, 1.0, 0.35)
+
+
+func _sync_stun(s: ShipState, p: Vector2) -> void:
+	var on := s.alive and (s.stun > 0.0 or s.held > 0.0)
+	var node: Node3D = _stuns.get(s.slot, null)
+	if not on:
+		if node != null:
+			node.visible = false
+		return
+	if node == null:
+		node = Node3D.new()
+		for i in 5:
+			var a := TAU * i / 5.0
+			var star := DioramaModels.add(node, ToyModels.sph(0.2, 5), Palette.flat(Color("ffe35a")), Vector3(cos(a) * 1.1, 0, sin(a) * 1.1))
+			star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_stuns[s.slot] = node
+	node.visible = true
+	node.position = Vector3(p.x, 2.6 + sin(_time * 4.0) * 0.1, p.y)
+	node.rotation.y = _time * (5.0 if s.stun > 0.0 else 1.5)
+
+
+func _sync_burn(s: ShipState, p: Vector2) -> void:
+	var on := s.alive and s.burn > 0.0
+	var node: Node3D = _burns.get(s.slot, null)
+	if not on:
+		if node != null:
+			node.visible = false
+		return
+	if node == null:
+		node = Node3D.new()
+		for i in 3:
+			var f := DioramaModels.add(node, ToyModels.cyl(0.0, 0.25, 0.8, 7), Palette.flat(Color(1.0, 0.6 - i * 0.12, 0.15, 0.9)), Vector3((i - 1) * 0.6, 0.4, 0))
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_burns[s.slot] = node
+	node.visible = true
+	node.position = Vector3(p.x, 1.0, p.y)
+	node.scale = Vector3.ONE * (1.0 + sin(_time * 25.0) * 0.12)
 
 
 func _sync_chain(s: ShipState, p: Vector2) -> void:
@@ -659,29 +864,6 @@ func _make_jet() -> Node3D:
 	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(inner)
 	return root
-
-
-func _sync_shield(s: ShipState, p: Vector2) -> void:
-	var on := s.alive and s.effect == "bouclier"
-	var node: MeshInstance3D = _shields.get(s.slot, null)
-	if not on:
-		if node != null:
-			node.visible = false
-		return
-	if node == null:
-		node = MeshInstance3D.new()
-		node.mesh = ToyModels.sph(1.0, 24)
-		node.material_override = Palette.flat(Color(0.85, 0.93, 1.0, 0.22))
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_shields[s.slot] = node
-	node.visible = true
-	# Clignote quand il va s'éteindre.
-	var ending := s.effect_time < 1.0 and fmod(_time * 8.0, 1.0) < 0.4
-	node.visible = not ending
-	var pulse := 1.0 + sin(_time * 5.0) * 0.04
-	node.position = Vector3(p.x, 0.5, p.y)
-	node.scale = Vector3(2.3, 1.3, 2.3) * pulse
 
 
 func _prune(d: Dictionary, seen: Dictionary) -> void:

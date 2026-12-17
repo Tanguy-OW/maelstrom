@@ -1,7 +1,8 @@
 class_name PlayerCard
 extends Control
 ## Cartouche compact d'un joueur, entièrement dessiné : médaillon à sa couleur et à son
-## symbole, nom, coque en segments, deux canons qui se remplissent, grappin.
+## symbole, nom, coque en segments, deux canons qui se remplissent, et les trois places
+## d'armes (arrière rouge, flancs jaune, avant bleu) avec leurs munitions.
 ## Pas de texte de debug : on lit l'état d'un coup d'œil.
 
 const W := 300.0
@@ -18,17 +19,19 @@ var left_ready: float = 1.0
 var right_ready: float = 1.0
 var alive: bool = true
 var respawn_in: int = 0
-## Réserve de boulets (0 à ammo_max), grappin (0..1 prêt, accroché), objet gardé et effet en cours.
-var ammo: int = 15
-var ammo_max: int = 15
-var hook_ready: float = 1.0
+## Les trois places d'armes ("" = vide), la part de munitions qui reste (0..1),
+## et l'arme tenue en action à cet instant.
+var rear: String = ""
+var main: String = ""
+var front: String = ""
+var rear_left: float = 0.0
+var main_left: float = 0.0
+var front_left: float = 0.0
+var rear_on: bool = false
+var front_on: bool = false
 var hooked: bool = false
-var item: String = ""
-var item_charges: int = 0
 ## Naufrages infligés dans la manche (-1 = pas de manche).
 var score: int = -1
-var effect: String = ""
-var effect_left: float = 0.0
 var _time: float = 0.0
 var _font: Font
 
@@ -97,36 +100,37 @@ func _draw() -> void:
 		draw_rect(r, Color(1, 1, 1, 0.12))
 		if fill > 0.0:
 			draw_rect(Rect2(r.position, Vector2(seg_w * fill, 12)), hull_col)
-	# Deux canons (gauche, droite) qui se remplissent pendant la recharge ;
-	# éteints quand la réserve ne permet plus une bordée.
-	var dry := ammo < 3
-	if effect == "flammes":
-		_cannon(Vector2(x0 + 4, 64), 1.0, true, Color("f08a3a"))
-		_cannon(Vector2(x0 + 56, 64), 1.0, false, Color("f08a3a"))
-	else:
-		_cannon(Vector2(x0 + 4, 64), 0.0 if dry else left_ready, true)
-		_cannon(Vector2(x0 + 56, 64), 0.0 if dry else right_ready, false)
-	# Réserve de boulets : une rangée de petits boulets qui se vide.
-	for i in ammo_max:
-		var bp := Vector2(x0 + 106 + (i % 5) * 8.5, 56 + (i / 5) * 8.5)
-		draw_circle(bp, 3.2, Color(CREAM, 0.95) if i < ammo else Color(1, 1, 1, 0.13))
-	# Grappin : clair quand il est prêt, doré quand il est accroché.
-	var hc := Color("ffd27a") if hooked else (Color(CREAM, 1.0) if hook_ready >= 1.0 else Color(1, 1, 1, 0.12 + 0.3 * hook_ready))
-	_hook(Vector2(W - 64, 62), hc)
-	# Objet gardé (bouton X) ou effet en cours.
-	var shown := effect if effect != "" else item
-	if shown != "":
-		var ic := Vector2(W - 28, 56)
-		var icol: Color = ITEM_COLORS.get(shown, CREAM)
-		draw_circle(ic, 14, Color(INK, 0.9))
-		draw_circle(ic, 12, icol)
-		_item_icon(ic, shown)
-		if effect != "":
-			draw_arc(ic, 16, -PI * 0.5, -PI * 0.5 + TAU * clampf(effect_left, 0.0, 1.0), 24, CREAM, 3.0)
-		else:
-			var lbl := "X" if item_charges <= 1 else "X ×%d" % item_charges
-			_text(lbl, ic + Vector2(-5, 30), 12, Color(CREAM, 0.7 + 0.3 * sin(_time * 5.0)))
+	# Deux canons (gauche, droite) qui se remplissent pendant la recharge,
+	# teintés de jaune quand on a une arme de flanc.
+	var tint := Color(0, 0, 0, 0)
+	if main == "flammes":
+		tint = Color("f08a3a")
+	_cannon(Vector2(x0 + 4, 64), 1.0 if main == "flammes" else left_ready, true, tint)
+	_cannon(Vector2(x0 + 56, 64), 1.0 if main == "flammes" else right_ready, false, tint)
+	# Les trois places : arrière, flancs, avant.
+	_slot(Vector2(x0 + 122, 62), "arriere", rear, rear_left, rear_on)
+	_slot(Vector2(x0 + 158, 62), "flancs", main, main_left, false)
+	_slot(Vector2(x0 + 194, 62), "avant", front, front_left, front_on or hooked)
 
+
+const SLOT_COLORS := {"arriere": Color("d6382c"), "flancs": Color("f2b705"), "avant": Color("2a7fd4")}
+
+
+## Une place d'arme : case à la couleur de la caisse, symbole de l'arme, jauge de munitions.
+func _slot(c: Vector2, place: String, weapon: String, left: float, on: bool) -> void:
+	var col: Color = SLOT_COLORS[place]
+	var r := Rect2(c - Vector2(15, 15), Vector2(30, 30))
+	if weapon == "":
+		draw_style_box(_box(Color(col, 0.12), Color(col, 0.45), 2, 6), r)
+		return
+	var bg := col.darkened(0.35)
+	if on:
+		bg = col.lerp(Color.WHITE, 0.25 + 0.2 * sin(_time * 12.0))
+	draw_style_box(_box(bg, col.lightened(0.2), 2, 6), r)
+	WeaponIcons.draw(self, weapon, c, 10.0, CREAM)
+	# Munitions : une barre sous la case, qui se vide.
+	draw_rect(Rect2(r.position.x, r.end.y + 3, 30, 4), Color(1, 1, 1, 0.15))
+	draw_rect(Rect2(r.position.x, r.end.y + 3, 30 * clampf(left, 0.0, 1.0), 4), col.lightened(0.3))
 
 func _cannon(p: Vector2, ready: float, faces_left: bool, tint := Color(0, 0, 0, 0)) -> void:
 	var full := ready >= 1.0
@@ -148,44 +152,6 @@ func _cannon(p: Vector2, ready: float, faces_left: bool, tint := Color(0, 0, 0, 
 	# Bouche du canon, côté du tir.
 	var mouth_x := barrel.position.x if faces_left else barrel.end.x
 	draw_rect(Rect2(mouth_x - 2 + dir * 0.0, p.y - 7, 4, 14), lit if full else base)
-
-
-func _hook(p: Vector2, c: Color) -> void:
-	draw_line(p + Vector2(0, -14), p + Vector2(0, 4), c, 3.0)
-	draw_arc(p + Vector2(-6, 4), 6, 0.0, PI, 10, c, 3.0)
-	draw_arc(p + Vector2(6, 4), 6, 0.0, PI, 10, c, 3.0)
-	draw_circle(p + Vector2(0, -16), 3, c)
-
-
-const ITEM_COLORS := {
-	"flammes": Color("e0602a"),
-	"reparation": Color("4f9a58"),
-	"vitesse": Color("3f86c9"),
-	"bouclier": Color("9fa9b4"),
-	"mortier": Color("6f7580"),
-	"chaine": Color("b8862f"),
-}
-
-
-func _item_icon(c: Vector2, it: String) -> void:
-	match it:
-		"flammes":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 4), c + Vector2(0, 7), c + Vector2(-6, 4)]), CREAM)
-		"reparation":
-			draw_rect(Rect2(c - Vector2(7, 2.5), Vector2(14, 5)), CREAM)
-			draw_rect(Rect2(c - Vector2(2.5, 7), Vector2(5, 14)), CREAM)
-		"vitesse":
-			for dx in [-4.0, 3.0]:
-				draw_polyline(PackedVector2Array([c + Vector2(dx - 3, -6), c + Vector2(dx + 3, 0), c + Vector2(dx - 3, 6)]), CREAM, 2.5)
-		"bouclier":
-			draw_arc(c, 7, 0, TAU, 20, CREAM, 2.5)
-		"mortier":
-			draw_circle(c + Vector2(-1, 2), 6, CREAM)
-			draw_line(c + Vector2(2, -3), c + Vector2(6, -8), CREAM, 2.0)
-		"chaine":
-			draw_circle(c + Vector2(-5, 4), 3.5, CREAM)
-			draw_circle(c + Vector2(5, -4), 3.5, CREAM)
-			draw_line(c + Vector2(-5, 4), c + Vector2(5, -4), CREAM, 2.0)
 
 
 func _symbol(c: Vector2, r: float, col: Color) -> void:

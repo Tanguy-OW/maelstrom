@@ -153,7 +153,7 @@ func sync(frac: float, delta: float) -> void:
 			mi = MeshInstance3D.new()
 			mi.mesh = _ball_mesh
 			mi.material_override = _ball_mat
-			if b.chain:
+			if b.kind == "rame":
 				# Boulet ramé : deux boulets reliés par une chaîne, qui tournoient.
 				mi.position = Vector3.ZERO
 				var twin := MeshInstance3D.new()
@@ -167,12 +167,28 @@ func sync(frac: float, delta: float) -> void:
 				link.position = Vector3(0.35, 0, 0)
 				link.rotation.z = PI * 0.5
 				mi.add_child(link)
+			elif b.kind == "javelot":
+				# Javelot : une hampe de bois et une pointe de fer, dans l'axe du tir.
+				mi.mesh = null
+				var shaft := MeshInstance3D.new()
+				shaft.mesh = ToyModels.cyl(0.05, 0.05, 1.5, 5)
+				shaft.material_override = DioramaModels.mat(Color("c79a5b"))
+				shaft.rotation.z = PI * 0.5
+				mi.add_child(shaft)
+				var tip := MeshInstance3D.new()
+				tip.mesh = ToyModels.cyl(0.0, 0.12, 0.35, 6)
+				tip.material_override = _ball_mat
+				tip.position = Vector3(0.9, 0, 0)
+				tip.rotation.z = -PI * 0.5
+				mi.add_child(tip)
+				mi.rotation.y = -b.vel.angle()
 			add_child(mi)
 			_balls[b.id] = mi
 		var p := b.prev_pos.lerp(b.pos, frac)
 		var t := 1.0 - b.life / b.max_life
-		mi.position = Vector3(p.x, 0.65 + 1.4 * 4.0 * t * (1.0 - t), p.y)
-		if b.chain:
+		var arc := 0.4 if b.kind == "javelot" else 1.4
+		mi.position = Vector3(p.x, 0.65 + arc * 4.0 * t * (1.0 - t), p.y)
+		if b.kind == "rame":
 			mi.rotation.y = Time.get_ticks_msec() * 0.02
 	_prune(_balls, seen)
 	# Cibles d'entraînement
@@ -237,11 +253,33 @@ func handle_events(events: Array[Dictionary]) -> void:
 				fx.sink(p)
 				sfx.play("sink", -2.0)
 			"pickup":
-				fx.pop(p, Color("f2d27a") if e["kind"] == "boulets" else WeaponsView.ITEM_COLORS.get(e["item"], Color.WHITE))
+				fx.pop(p, WeaponsView.CRATE_COLORS.get(e["kind"], Color.WHITE))
 				sfx.play("pop", -4.0)
-			"item":
-				fx.pop(p, WeaponsView.ITEM_COLORS.get(e["item"], Color.WHITE))
-				sfx.play("pop", -6.0)
+			"spent":
+				sfx.play("thud", -14.0)
+			"oil_drop":
+				fx.splash(p, 0.5)
+				sfx.play("splash", -12.0)
+			"oil_fire":
+				fx.hit(p)
+				sfx.play("cannon", -10.0)
+			"slip":
+				fx.splash(p, 0.6)
+			"stun":
+				fx.pop(p, Color("ffe35a"))
+				sfx.play("pop", -8.0)
+			"lob":
+				sfx.play("thud", -8.0)
+			"sulfur":
+				fx.pop(p, Color("e8d23a"))
+				sfx.play("thud", -4.0)
+			"bait_land":
+				fx.splash(p, 0.5)
+				sfx.play("splash", -10.0)
+			"kraken_strike":
+				weapons.strike(p)
+				fx.splash(p, 1.3)
+				sfx.play("ram", 0.0)
 			"hook":
 				fx.splash(p, 0.7)
 				sfx.play("thud", -6.0)

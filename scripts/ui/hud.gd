@@ -76,7 +76,7 @@ func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 	_count.add_theme_constant_override("outline_size", 14)
 	_count.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.09, 0.8))
 	root.add_child(_count)
-	var help := _label("Gâchettes (J L) : tirer    A (K) : grappin    B (I) : mine    X (O) : objet", 16, Color(1, 1, 1, 0.8))
+	var help := _label("Gâchettes (J L) : flancs    A (K) : arme d'avant    B (I) : arme d'arrière", 16, Color(1, 1, 1, 0.8))
 	help.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	help.offset_right = -24
@@ -114,21 +114,22 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		if device == "":
 			card.device_note = "  · manette débranchée"
 		card.hull = s.hull / _cfg.ship_hull
-		card.left_ready = 1.0 - s.cd_left / _cfg.cannon_cooldown
-		card.right_ready = 1.0 - s.cd_right / _cfg.cannon_cooldown
 		card.alive = s.alive
 		card.score = sim.scores[slot] if _playing else -1
 		if _playing and sim.mode == "course":
 			card.score = sim.race_rank(slot)
-		card.ammo = s.ammo
-		card.ammo_max = _cfg.ammo_max
+		var c_main := _cfg.base_cooldown if s.main == "" else (_cfg.javelin_cooldown if s.main == "javelots" else (_cfg.chain_cooldown if s.main == "rames" else (_cfg.mortar_cooldown if s.main == "mortier" else _cfg.cannon_cooldown)))
+		card.left_ready = 1.0 - s.cd_left / c_main
+		card.right_ready = 1.0 - s.cd_right / c_main
+		card.rear = s.rear
+		card.main = s.main
+		card.front = s.front
+		card.rear_left = s.rear_ammo / sim.ammo_for(s.rear) if s.rear != "" else 0.0
+		card.main_left = s.main_ammo / sim.ammo_for(s.main) if s.main != "" else 0.0
+		card.front_left = s.front_ammo / sim.ammo_for(s.front) if s.front != "" else 0.0
+		card.rear_on = s.rear_on
+		card.front_on = s.front_on
 		card.hooked = s.hook_target >= 0 or s.hook_anchor_on
-		card.hook_ready = 1.0 - s.hook_cd / _cfg.hook_cooldown
-		card.item = s.item
-		card.item_charges = s.item_charges
-		card.effect = s.effect
-		var dur := {"chaine": _cfg.chain_time, "flammes": _cfg.flames_time, "vitesse": _cfg.boost_time, "bouclier": _cfg.shield_time}
-		card.effect_left = s.effect_time / dur.get(s.effect, 1.0)
 		card.respawn_in = ceili(maxf(0.0, s.respawn_timer))
 
 

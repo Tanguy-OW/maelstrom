@@ -9,9 +9,9 @@ extends RefCounted
 ## - il tire quand la proie est dans l'axe d'un flanc chargé ;
 ## - il contourne les îles, les bras du kraken et les bords ;
 ## - coincé contre un obstacle, il recule en braquant.
-## - il se sert de toutes les armes : grappin sur une proie droit devant, mine quand
-##   on le colle, objets ramassés, flammes au plus près, éperon quand il est à sec ;
-## - il va chercher boulets et objets quand ils sont sur sa route ou qu'il en manque.
+## - il se sert des quinze armes : à l'arrière quand on le colle, à l'avant quand
+##   la proie est droit devant, sur les flancs à la bonne distance pour l'arme ;
+## - il va chercher les caisses des places vides, et la caisse blanche quand il est abîmé.
 ## Il hésite et vise un peu à côté : on doit pouvoir le battre.
 
 var slot: int = 0
@@ -29,6 +29,8 @@ var _hook_wait := 0.0
 var _route_wait := 0.0
 var _route_goal := Vector2.INF
 var _route_point := Vector2.ZERO
+## Certains bots aiment foncer proue en avant quand ils ont une arme d'avant.
+var _bow_mood := true
 
 
 func _init(p_slot: int, seed_value: int = 1) -> void:
@@ -36,6 +38,7 @@ func _init(p_slot: int, seed_value: int = 1) -> void:
 	rng.seed = seed_value * 97 + p_slot
 	_orbit = 1.0 if rng.randf() < 0.5 else -1.0
 	_aim_slack = rng.randf_range(0.0, 0.08)
+	_bow_mood = rng.randf() < 0.7
 
 
 func command(sim: Simulation) -> PlayerCommand:
@@ -63,10 +66,10 @@ func command(sim: Simulation) -> PlayerCommand:
 	_mine_wait -= dt
 	_hook_wait -= dt
 	var want := Vector2.ZERO
-	var dry := s.ammo < cfg.broadside_cost and s.effect != "flammes"
+	var dry := s.hull < cfg.ship_hull * 0.35
 	var supply := _wanted_supply(sim, s, dry)
 	if supply != null and (target == null or dry or s.pos.distance_to(supply.pos) < 9.0):
-		# Détour par une caisse : boulets quand on est à sec, objet quand on a la main vide.
+		# Détour par une caisse : une place vide à remplir, ou du soin quand on est abîmé.
 		var goal := supply.pos
 		# Caisse au fond d'une crique : on passe d'abord par l'entrée, côté large.
 		if _blocked(sim, s.pos, goal):
@@ -85,14 +88,17 @@ func command(sim: Simulation) -> PlayerCommand:
 		var to := target.pos - s.pos
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
-		var ideal := cfg.cannon_range * 0.6
-		if s.effect == "flammes":
+		var reach := _main_reach(cfg, s.main)
+		var ideal := reach * 0.6
+		if s.main == "flammes":
 			ideal = cfg.flames_length * 0.55
-		if dry:
-			# À sec : il éperonne, proue droit sur la proie.
+		elif s.main == "mortier":
+			ideal = cfg.mortar_range
+		if (s.front == "belier" or s.front == "canon") and dist < 16.0 and _bow_mood:
+			# Arme d'avant : proue droit sur la proie, en anticipant.
 			var lead_r := target.pos + target.vel * clampf(dist / cfg.ship_max_speed, 0.0, 1.2) * 0.5
 			want = (lead_r - s.pos).normalized()
-		elif dist > maxf(cfg.cannon_range * 0.95, ideal * 1.6):
+		elif dist > maxf(reach * 0.95, ideal * 1.6):
 			# Approche, en visant un peu à côté pour arriver de flanc.
 			want = dir.rotated(0.35 * _orbit)
 		else:
@@ -101,56 +107,34 @@ func command(sim: Simulation) -> PlayerCommand:
 			var radial := clampf((dist - ideal) / ideal, -1.0, 1.0)
 			want = (tangent + dir * radial * 1.2).normalized()
 		# Tir : la proie (et sa position un peu plus tard) dans l'axe d'un flanc.
-		var lead := target.pos + target.vel * (dist / cfg.cannon_ball_speed) * 0.7
+		var speed := cfg.javelin_speed if s.main == "javelots" else cfg.cannon_ball_speed
+		var lead := target.pos + target.vel * (dist / speed) * 0.7
 		var aim := (lead - s.pos).normalized()
 		var side := aim.dot(s.left())
 		var need := 0.9 + _aim_slack
-		if s.effect == "flammes":
+		if s.main == "flammes":
 			# Jets de feu : on garde la gâchette tant que la proie est dans le jet.
 			if dist < cfg.flames_length + 0.5:
 				c.fire_left = side > 0.6
 				c.fire_right = side < -0.6
-		elif dist < cfg.cannon_range * 0.95 and not _mate_in_line(sim, s, aim, dist):
+		elif s.main == "mortier":
+			# Le mortier tombe sur le flanc, à distance fixe : on attend que la proie y soit.
+			var will := target.pos + target.vel * cfg.mortar_flight
+			for sd in [-1, 1]:
+				var dir2 := s.left() if sd < 0 else -s.left()
+				var land := s.pos + dir2 * cfg.mortar_range + s.vel * cfg.mortar_flight * 0.5
+				if land.distance_to(will) < cfg.mortar_blast * 0.9:
+					if sd < 0:
+						c.fire_left = true
+					else:
+						c.fire_right = true
+		elif dist < reach * 0.95 and not _mate_in_line(sim, s, aim, dist):
 			if side > need and s.cd_left <= 0.0:
 				c.fire_left = true
 			elif side < -need and s.cd_right <= 0.0:
 				c.fire_right = true
-		# Grappin : la proie droit devant, ni trop près ni trop loin ; on lâche quand
-		# elle passe sur un flanc (on vient de la mettre dans sa bordée).
-		var ahead := dir.dot(s.forward())
-		var hooked := s.hook_target >= 0 or s.hook_anchor_on
-		if hooked:
-			if absf(side) > 0.85 and _hook_wait <= 0.0:
-				c.action_pressed = true
-		elif s.hook_cd <= 0.0 and ahead > 0.96 and dist > 4.0 and dist < cfg.hook_range * 0.9 and _hook_wait <= 0.0:
-			if rng.randf() < 0.08:
-				c.action_pressed = true
-				_hook_wait = 0.8
-		# Objets gardés : vitesse pour rattraper, bouclier quand ça chauffe.
-		if s.item == "vitesse" and dist > cfg.cannon_range * 1.2:
-			c.item_pressed = true
-		elif s.item == "bouclier" and (dist < cfg.cannon_range * 0.7 or s.hull < cfg.ship_hull * 0.4):
-			c.item_pressed = true
-		elif s.item == "flammes" and dist < cfg.flames_length + 2.0:
-			c.item_pressed = true
-		elif s.item == "chaine" and dist < cfg.cannon_range * 0.8:
-			c.item_pressed = true
-		elif s.item == "mortier" and s.item_cd <= 0.0 and dist > cfg.mortar_range * 0.7 and dist < cfg.mortar_range * 1.25:
-			# Le mortier tombe droit devant, là où la proie sera.
-			var will := target.pos + target.vel * cfg.mortar_flight
-			var land := s.pos + s.forward() * cfg.mortar_range
-			if land.distance_to(will) < cfg.mortar_blast * 0.9:
-				c.item_pressed = true
-	# Mine : un adversaire nous colle au train.
-	if _mine_wait <= 0.0 and s.ammo >= cfg.mine_cost + cfg.broadside_cost:
-		for o in sim.ships:
-			if not o.alive or not sim.is_enemy(s.slot, o.slot):
-				continue
-			var rel := o.pos - s.pos
-			if rel.length() < 8.0 and rel.normalized().dot(s.forward()) < -0.75:
-				c.mine_pressed = true
-				_mine_wait = rng.randf_range(3.0, 6.0)
-				break
+		_use_front(sim, s, c, target, dist, dir, side)
+	_use_rear(sim, s, c)
 	if sim.mode == "colline" and not (dry and supply != null):
 		want = _hill_course(sim, s, want)
 	if sim.mode == "drapeau" and not (dry and supply != null):
@@ -159,8 +143,8 @@ func command(sim: Simulation) -> PlayerCommand:
 		# Course : la route d'abord ; on ne fait un détour que pour une caisse toute proche.
 		if not (supply != null and s.pos.distance_to(supply.pos) < 7.0):
 			want = _race_course(sim, s)
-		if s.item == "vitesse" and want.dot(s.forward()) > 0.9:
-			c.item_pressed = true
+		if s.front == "belier" and want.dot(s.forward()) > 0.95:
+			c.front_held = true
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
 	if want != Vector2.ZERO and s.vel.length() < 1.2:
@@ -300,26 +284,92 @@ func _blocked(sim: Simulation, a: Vector2, b: Vector2) -> bool:
 	return false
 
 
-## Caisse intéressante : boulets si on en manque, objet si on n'en a pas.
-func _wanted_supply(sim: Simulation, s: ShipState, dry: bool) -> SupplyState:
+## Caisse intéressante : une place vide à remplir, ou la caisse blanche si on est abîmé.
+func _wanted_supply(sim: Simulation, s: ShipState, hurt: bool) -> SupplyState:
 	var best: SupplyState = null
 	var best_d := INF
 	for c in sim.supplies:
 		if not c.active:
 			continue
 		var useful := false
-		if c.kind == "boulets":
-			useful = s.ammo <= sim.cfg.ammo_max / 2
-		else:
-			useful = s.item == "" and not dry
+		match c.kind:
+			"soin": useful = s.hull < sim.cfg.ship_hull * 0.6
+			"arriere": useful = s.rear == ""
+			"flancs": useful = s.main == ""
+			"avant": useful = s.front == ""
 		if not useful:
 			continue
 		var d := s.pos.distance_to(c.pos)
-		var reach := 40.0 if (dry and c.kind == "boulets") else 14.0
+		var reach := 40.0 if (hurt and c.kind == "soin") else (24.0 if c.kind == "flancs" else 16.0)
 		if d < reach and d < best_d:
 			best_d = d
 			best = c
 	return best
+
+
+## Portée utile de l'arme de flanc.
+func _main_reach(cfg: GameConfig, w: String) -> float:
+	match w:
+		"bordees": return cfg.bordee_range
+		"javelots": return cfg.javelin_range
+		"flammes": return cfg.flames_length
+		"mortier": return cfg.mortar_range * 1.2
+	return cfg.cannon_range
+
+
+## Armes d'avant : chacune a sa bonne situation.
+func _use_front(sim: Simulation, s: ShipState, c: PlayerCommand, target: ShipState, dist: float, dir: Vector2, side: float) -> void:
+	var cfg := sim.cfg
+	var ahead := dir.dot(s.forward())
+	match s.front:
+		"belier":
+			if ahead > 0.9 and dist < 10.0:
+				c.front_held = true
+		"canon":
+			if ahead > 0.97 - _aim_slack * 0.3 and dist < cfg.bow_range * 0.9 and s.front_cd <= 0.0 and rng.randf() < 0.3:
+				c.front_pressed = true
+		"grappin":
+			# La proie droit devant ; on lâche quand elle passe sur un flanc.
+			var hooked := s.hook_target >= 0 or s.hook_anchor_on
+			if hooked:
+				if absf(side) > 0.85 and _hook_wait <= 0.0:
+					c.front_pressed = true
+			elif s.front_cd <= 0.0 and ahead > 0.96 and dist > 4.0 and dist < cfg.hook_range * 0.9 and _hook_wait <= 0.0 and target.cc_immune <= 0.0:
+				if rng.randf() < 0.08:
+					c.front_pressed = true
+					_hook_wait = 0.8
+		"soufre":
+			var will := target.pos + target.vel * cfg.sulfur_flight
+			var land := s.bow_point(cfg.ship_half_length) + s.forward() * cfg.sulfur_range
+			if s.front_cd <= 0.0 and target.cc_immune <= 0.0 and target.stun <= 0.0 and land.distance_to(will) < cfg.sulfur_radius * 0.8:
+				c.front_pressed = true
+		"appat":
+			var will2 := target.pos + target.vel * (cfg.bait_flight + cfg.bait_delay)
+			var land2 := s.bow_point(cfg.ship_half_length) + s.forward() * cfg.bait_range
+			if s.front_cd <= 0.0 and land2.distance_to(will2) < cfg.bait_radius * 0.7:
+				c.front_pressed = true
+
+
+## Armes d'arrière : quand un adversaire nous suit de près.
+func _use_rear(sim: Simulation, s: ShipState, c: PlayerCommand) -> void:
+	if s.rear == "":
+		return
+	var chaser := 99.0
+	for o in sim.ships:
+		if not o.alive or not sim.is_enemy(s.slot, o.slot):
+			continue
+		var rel := o.pos - s.pos
+		if rel.normalized().dot(s.forward()) < -0.7:
+			chaser = minf(chaser, rel.length())
+	match s.rear:
+		"mines", "huile":
+			if chaser < 8.0 and _mine_wait <= 0.0:
+				c.rear_pressed = true
+				_mine_wait = rng.randf_range(1.5, 3.5)
+		"feu", "fumee":
+			c.rear_held = chaser < 9.0
+		"mur":
+			c.rear_held = chaser < 15.0 and (s.hull < sim.cfg.ship_hull * 0.7 or chaser < 10.0)
 
 
 func _nearest_enemy(sim: Simulation, s: ShipState) -> int:
@@ -382,5 +432,12 @@ func _free(sim: Simulation, s: ShipState, d: Vector2, dist: float) -> bool:
 			var t := Geom.segment_circle_t(a, b, m.pos, sim.cfg.mine_radius + pad + 0.5)
 			if t >= 0.0 and t <= 1.0:
 				return false
+	# Il évite le feu et l'huile sur l'eau.
+	for z in sim.zones:
+		if z.kind == "fumee" or z.kind == "soufre":
+			continue
+		var tz := Geom.segment_circle_t(a, b, z.pos, z.radius + pad * 0.6)
+		if tz >= 0.0 and tz <= 1.0 and z.pos.distance_to(a) > z.radius:
+			return false
 	var half := sim.arena.size * 0.5 - Vector2(pad, pad)
 	return absf(b.x) < half.x and absf(b.y) < half.y

@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_hill()
 	_test_race()
 	_test_flags()
+	_test_weapons()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -87,7 +88,7 @@ func _test_speed_is_bounded() -> void:
 
 
 func _test_cannon_cooldown() -> void:
-	print("Recharge des bordées")
+	print("Recharge de la bordée de base (sans arme de flanc)")
 	var sim := _new_sim()
 	var s := sim.add_ship(0)
 	_place(s, Vector2(0, -12), 0.0)
@@ -102,9 +103,10 @@ func _test_cannon_cooldown() -> void:
 				if last_tick > -1000:
 					min_gap = mini(min_gap, int(e["tick"]) - last_tick)
 				last_tick = int(e["tick"])
-	var expected := int(ceil(600.0 / (cfg.cannon_cooldown * 60.0)))
-	_check(shots == expected or shots == expected + 1, "nombre de bordées en 10 s cohérent avec la recharge (%d)" % shots)
-	_check(min_gap >= int(cfg.cannon_cooldown * 60.0) - 1, "jamais deux bordées plus rapprochées que la recharge (%d ticks)" % min_gap)
+	var expected := int(ceil(600.0 / (cfg.base_cooldown * 60.0)))
+	_check(shots == expected or shots == expected + 1, "nombre de tirs en 10 s cohérent avec la recharge (%d)" % shots)
+	_check(min_gap >= int(cfg.base_cooldown * 60.0) - 1, "jamais deux tirs plus rapprochés que la recharge (%d ticks)" % min_gap)
+	_check(s.main == "", "la bordée de base ne s'épuise jamais")
 
 
 func _test_hull_never_negative_and_single_sink() -> void:
@@ -120,6 +122,7 @@ func _test_hull_never_negative_and_single_sink() -> void:
 	var damage_after_sink := false
 	for i in 900:
 		_place(shooter, Vector2(0, 2), 0.0)
+		_equip(sim, shooter, "flancs", "bordees")
 		if target.alive:
 			_place(target, Vector2(0, -4), 0.0)
 		sim.step({0: _cmd(Vector2.ZERO, true, false)})
@@ -294,6 +297,7 @@ func _test_targets_respawn() -> void:
 	var back := 0
 	for i in 900:
 		_place(shooter, Vector2(-8, 10), 0.0)
+		_equip(sim, shooter, "flancs", "bordees")
 		sim.step({0: _cmd(Vector2.ZERO, true, false)})
 		destroyed += _events(sim, "target_destroyed")
 		back += _events(sim, "target_back")
@@ -460,12 +464,13 @@ func _test_flags() -> void:
 	_place(b, sim.flag_home(0), 0.0)
 	sim.step({})
 	_check(sim.flag_carrier[0] == 1, "toucher le coffre adverse : on l'emporte")
-	b.item = "vitesse"
-	b.item_charges = 1
+	b.front = "canon"
+	b.front_ammo = 10.0
 	var cmd := PlayerCommand.new()
-	cmd.item_pressed = true
+	cmd.front_pressed = true
+	cmd.front_held = true
 	sim.step({1: cmd})
-	_check(b.item == "vitesse" and b.effect != "vitesse", "le porteur ne peut pas se servir de ses objets")
+	_check(b.front_ammo == 10.0, "le porteur ne peut pas se servir de ses armes d'avant et d'arrière")
 	_place(b, Vector2(20, 0), 0.0)
 	sim.step({})
 	_check(sim.flag_pos[0] == b.pos, "le coffre suit son porteur")
@@ -489,3 +494,231 @@ func _test_flags() -> void:
 	for i in int(cfg.flag_return / sim.dt) + 2:
 		sim.step({})
 	_check(sim.flag_at_home(0), "un coffre laissé à l'eau rentre seul au bout de %d s" % int(cfg.flag_return))
+
+
+func _equip(sim: Simulation, s: ShipState, place: String, w: String) -> void:
+	match place:
+		"arriere":
+			s.rear = w
+			s.rear_ammo = sim.ammo_for(w)
+		"flancs":
+			s.main = w
+			s.main_ammo = sim.ammo_for(w)
+		"avant":
+			s.front = w
+			s.front_ammo = sim.ammo_for(w)
+
+
+func _press(front := false, rear := false, hold := false) -> PlayerCommand:
+	var c := PlayerCommand.new()
+	c.front_pressed = front
+	c.front_held = front or (hold and not rear)
+	c.rear_pressed = rear
+	c.rear_held = rear or (hold and not front)
+	return c
+
+
+func _run(sim: Simulation, seconds: float, cmds: Dictionary = {}) -> void:
+	for i in int(seconds / sim.dt):
+		sim.step(cmds)
+
+
+func _test_weapons() -> void:
+	print("Caisses et armes")
+	# Caisses : couleur = catégorie, arme au hasard, qui remplace l'ancienne.
+	var sim := _new_sim()
+	var a := sim.add_ship(0)
+	var kinds := {}
+	for c in sim.supplies:
+		kinds[c.kind] = kinds.get(c.kind, 0) + 1
+	_check(kinds.get("soin", 0) > 0 and kinds.get("flancs", 0) > 0 and kinds.get("arriere", 0) > 0 and kinds.get("avant", 0) > 0, "quatre sortes de caisses dans l'arène")
+	var yellow: SupplyState = null
+	for c in sim.supplies:
+		if c.kind == "flancs":
+			yellow = c
+	_place(a, yellow.pos, 0.0)
+	sim.step({})
+	_check(Simulation.MAIN_WEAPONS.has(a.main) and a.main_ammo == sim.ammo_for(a.main), "caisse jaune : une arme de flanc au hasard, munitions pleines (%s)" % a.main)
+	_check(not yellow.active, "la caisse ramassée disparaît")
+	var seen := {}
+	for i in 60:
+		yellow.active = true
+		sim.step({})
+		seen[a.main] = true
+	_check(seen.size() == 5, "les cinq armes de flanc sortent des caisses (%d)" % seen.size())
+	_check(sim.ammo_for("feu") == cfg.weapon_seconds and sim.ammo_for("mines") == cfg.weapon_shots, "%d coups, ou %d s pour les armes qu'on tient" % [cfg.weapon_shots, int(cfg.weapon_seconds)])
+
+	# Munitions : vide, la place se libère et on retrouve la bordée de base.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	_place(a, Vector2(0, -14), 0.0)
+	_equip(sim, a, "flancs", "javelots")
+	var shots := 0
+	for i in 900:
+		sim.step({0: _cmd(Vector2.ZERO, true, false)})
+		for e in sim.events:
+			if e["type"] == "fire" and e["weapon"] == "javelots":
+				shots += 1
+	_check(shots == cfg.weapon_shots and a.main == "", "javelots : %d tirs puis la place se libère (%d)" % [cfg.weapon_shots, shots])
+
+	# Mines : trois au plus sur l'eau ; gros dégâts sur qui passe dessus.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	var b := sim.add_ship(1)
+	_place(a, Vector2(0, -12), 0.0)
+	_place(b, Vector2(-20, -15), 0.0)
+	_equip(sim, a, "arriere", "mines")
+	for i in 4:
+		sim.step({0: _press(false, true)})
+		_run(sim, 0.6, {0: _cmd(Vector2.RIGHT)})
+	_check(sim.mines.size() == cfg.mines_per_player, "pas plus de %d mines sur l'eau (%d)" % [cfg.mines_per_player, sim.mines.size()])
+	_run(sim, 1.2)
+	var m := sim.mines[0]
+	_place(b, m.pos - Vector2(4, 0), 0.0)
+	var hull_b := b.hull
+	_run(sim, 1.0, {1: _cmd(Vector2.RIGHT)})
+	_check(hull_b - b.hull > 15.0, "passer sur une mine : gros dégâts (%.0f)" % (hull_b - b.hull))
+
+	# Mur : il arrête les tirs qui viennent de l'arrière.
+	for wall in [true, false]:
+		sim = _open_sim()
+		a = sim.add_ship(0)
+		b = sim.add_ship(1)
+		_place(a, Vector2(0, -12), 0.0)
+		_place(b, Vector2(-7, -12), -PI * 0.5)
+		_equip(sim, a, "arriere", "mur")
+		var cmds := {1: _cmd(Vector2.ZERO, false, true)}
+		if wall:
+			cmds[0] = _press(false, false, true)
+		_run(sim, 1.0, cmds)
+		if wall:
+			_check(a.hull == cfg.ship_hull, "mur dressé : la bordée tirée par-derrière s'y écrase (coque %.0f)" % a.hull)
+		else:
+			_check(a.hull < cfg.ship_hull, "sans mur, le même tir touche (coque %.0f)" % a.hull)
+
+	# Grappin : la cible et le tireur sont retenus ; puis la cible est protégée.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-6, -12), 0.0)
+	_place(b, Vector2(1, -12), PI * 0.5)
+	_equip(sim, a, "avant", "grappin")
+	sim.step({0: _press(true)})
+	_check(a.hook_target == 1 and b.held > 0.0 and a.held > 0.0, "grappin : la cible est retenue, le tireur aussi")
+	var start := b.pos
+	_run(sim, 2.0, {1: _cmd(Vector2.RIGHT)})
+	_check(b.pos.distance_to(start) < 1.0, "retenue, la cible n'avance plus (%.1f)" % b.pos.distance_to(start))
+	_run(sim, 1.2, {1: _cmd(Vector2.RIGHT)})
+	_check(b.held <= 0.0 and b.cc_immune > 0.0, "au bout de %d s elle est libre, et protégée un moment" % int(cfg.hook_max_time))
+
+	# Soufre : la cible tourne en rond ; protégée, elle n'y est plus sensible.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-10, -12), 0.0)
+	_place(b, a.bow_point(cfg.ship_half_length) + Vector2(cfg.sulfur_range, 0), PI * 0.5)
+	_equip(sim, a, "avant", "soufre")
+	sim.step({0: _press(true)})
+	_run(sim, cfg.sulfur_flight + 0.1)
+	_check(b.stun > 0.0, "soufre : la cible perd le contrôle")
+	var h0 := b.heading
+	_run(sim, 1.0, {1: _cmd(Vector2.DOWN)})
+	_check(absf(wrapf(b.heading - h0, -PI, PI)) > 0.5, "elle tourne en rond malgré la barre")
+	_run(sim, cfg.sulfur_time)
+	_check(b.stun <= 0.0 and b.cc_immune > 0.0, "après %d s elle reprend la main, protégée" % int(cfg.sulfur_time))
+	a.front_cd = 0.0
+	_place(b, a.bow_point(cfg.ship_half_length) + Vector2(cfg.sulfur_range, 0), PI * 0.5)
+	sim.step({0: _press(true)})
+	_run(sim, cfg.sulfur_flight + 0.1)
+	_check(b.stun <= 0.0, "pas d'acharnement : un second baril tout de suite ne prend pas")
+
+	# Appât à kraken : le tentacule frappe tout le monde, son lanceur compris.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-10, -12), 0.0)
+	_equip(sim, a, "avant", "appat")
+	sim.step({0: _press(true)})
+	var spot := sim.shells[0].target
+	_place(b, spot + Vector2(0.5, 0), PI * 0.5)
+	_place(a, spot - Vector2(1.0, 0), 0.0)
+	_run(sim, cfg.bait_flight + cfg.bait_delay)
+	_check(b.hull < cfg.ship_hull - 15.0 and a.hull < cfg.ship_hull - 10.0, "appât : forts dégâts pour tous ceux qui sont là (%.0f, lanceur %.0f)" % [b.hull, a.hull])
+
+	# Huile : on glisse ; le feu l'embrase.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(0, -12), 0.0)
+	_place(b, Vector2(-20, -16), 0.0)
+	_equip(sim, a, "arriere", "huile")
+	sim.step({0: _press(false, true)})
+	var oil := sim.zones[0]
+	_run(sim, 1.0, {0: _cmd(Vector2.RIGHT)})
+	_place(b, oil.pos, 0.0)
+	sim.step({})
+	_check(b.oil > 0.0, "nappe d'huile : on glisse")
+	_place(b, oil.pos + Vector2(0, -3.5), 0.0)
+	_equip(sim, b, "flancs", "flammes")
+	_run(sim, 0.3, {1: _cmd(Vector2.ZERO, false, true)})
+	_check(oil.burning > 0.0, "une flamme embrase la nappe")
+
+	# Feu grégeois : la traînée brûle le poursuivant, pas son poseur.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-8, -12), 0.0)
+	_place(b, Vector2(-14, -12), 0.0)
+	_equip(sim, a, "arriere", "feu")
+	var both := {0: _press(false, false, true), 1: _cmd(Vector2.RIGHT)}
+	both[0].move = Vector2.RIGHT
+	_run(sim, 1.5, both)
+	_check(b.hull < cfg.ship_hull and a.hull == cfg.ship_hull, "feu grégeois : le poursuivant brûle, pas le poseur (%.0f)" % b.hull)
+	_check(a.rear_ammo < cfg.weapon_seconds - 1.0, "il se consomme tant qu'on le tient")
+
+	# Fumée : ceux qui sont dedans tirent au hasard.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(0, -12), 0.0)
+	_equip(sim, a, "arriere", "fumee")
+	_run(sim, 0.3, {0: _press(false, false, true)})
+	_place(b, sim.zones[0].pos, 0.0)
+	sim.step({})
+	_check(b.blind > 0.0, "fumée : le navire dedans ne voit plus sa visée")
+
+	# Bélier : en charge, la proue frappe fort ; le choc abîme un peu le chargeur.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_place(a, Vector2(-8, -12), 0.0)
+	_place(b, Vector2(-1, -12), PI * 0.5)
+	_equip(sim, a, "avant", "belier")
+	var charge := _press(false, false, true)
+	charge.move = Vector2.RIGHT
+	_run(sim, 1.2, {0: charge})
+	_check(cfg.ship_hull - b.hull >= cfg.charge_damage - 0.1, "bélier en charge : gros dégâts (%.0f)" % (cfg.ship_hull - b.hull))
+	_check(a.hull < cfg.ship_hull and cfg.ship_hull - a.hull < cfg.ship_hull - b.hull, "le chargeur s'abîme un peu (%.0f)" % (cfg.ship_hull - a.hull))
+
+	# Caisse blanche : elle répare.
+	sim = _new_sim()
+	a = sim.add_ship(0)
+	var white: SupplyState = null
+	for c in sim.supplies:
+		if c.kind == "soin":
+			white = c
+	a.hull = 40.0
+	_place(a, white.pos, 0.0)
+	sim.step({})
+	_check(a.hull == 40.0 + cfg.repair_amount, "caisse blanche : la coque est réparée")
+
+
+## Une mer libre, sans îlot ni caisse : pour essayer les armes sans obstacle.
+func _open_sim() -> Simulation:
+	var a := ArenaDef.new()
+	a.size = Vector2(cfg.arena_width, cfg.arena_height)
+	var w := a.size.x * 0.5 - 5.0
+	var h := a.size.y * 0.5 - 5.0
+	a.spawns = [Vector2(-w, -h), Vector2(w, h), Vector2(w, -h), Vector2(-w, h)]
+	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
+	return Simulation.new(cfg, a, 1)
