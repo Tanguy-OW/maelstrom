@@ -1,0 +1,158 @@
+# Maelstrom — fiche du jeu (état au 17 décembre 2026)
+
+Commanditaire : Opening Worlds. « Maelstrom » est un nom de travail.
+Cette fiche décrit **le jeu tel qu'il existe aujourd'hui**, pas le jeu rêvé. La bible de conception (docs/BIBLE.md) décrit l'intention. Quand les deux divergent, la fiche le signale.
+
+---
+
+## 1. Le jeu en une phrase
+
+Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits navires-jouets se canonnent par le flanc dans une arène en diorama, ramassent des caisses d'armes et se disputent la victoire dans cinq modes. L'ordinateur prend les places libres.
+
+- **Genre** : party game de combat naval arcade, en vue de dessus inclinée, en local.
+- **Joueurs** : de 1 à 4 humains. Les bots complètent toujours jusqu'à quatre navires.
+- **Manche** : 3 minutes (4 en course, 5 en capture du drapeau).
+- **Plateformes** : Mac, Windows et navigateur (version web plus simple). Le jeu tourne sous Godot 4.
+- **Public visé** : des amis réunis pour une soirée, joueurs occasionnels comme expérimentés.
+- **Référence de genre** : le combat naval arcade des années 1990. Elle sert seulement pour la sensation : rien n'est repris d'un jeu existant (nom, personnages, niveaux, images, sons).
+
+## 2. Ce que fait un joueur, seconde par seconde
+
+1. Il pousse le stick : le navire accélère et tourne avec de l'inertie. Il dérive un peu dans les virages et tourne mal à l'arrêt.
+2. Il se place de côté par rapport à un adversaire, puis appuie sur la gâchette gauche ou droite pour tirer de ce flanc.
+3. Il fonce sur une caisse pour prendre une arme spéciale, puis l'utilise avec A (arme d'avant) ou B (arme d'arrière), ou avec les gâchettes si c'est une arme de flanc.
+4. Touché, il est protégé 3 secondes. Il ne peut pas subir d'acharnement.
+5. Quand sa coque cède, son navire coule. Il revient 3 secondes plus tard, à son point de départ, avec 2 secondes de protection.
+
+## 3. Commandes
+
+| Action | Manette | Clavier (un joueur) |
+|---|---|---|
+| Naviguer | stick gauche (ou croix) | Z Q S D ou flèches |
+| Tirer du flanc gauche / droit | gâchettes (ou boutons de tranche) | J / L |
+| Arme d'avant | A | K |
+| Arme d'arrière | B | I |
+| Pause | Start | Échap |
+| Plein écran | — | Cmd + F (Mac), F11 |
+
+## 4. Le navire
+
+- **Vitesse maximale** : 10 m/s. Accélération : 16 m/s². Freinage : 10 m/s².
+- **Virage** : 180° par seconde à pleine vitesse, 55 % de ce virage à l'arrêt.
+- **Dérive** : la glissade latérale est amortie, sans l'être complètement.
+- **Coque** : 100 points. Elle s'affiche en cinq planches sur le cartouche. Le navire montre ses dégâts : voile déchirée, suie, flammes sur le pont sous 30 %.
+- **Éperonnage** : un choc rapide abîme les deux navires, jusqu'à 10 points chacun.
+- **Bordée de base** (sans arme de flanc) : un boulet de chaque côté, 9 points, rechargé en 2 s.
+- **Lisibilité** :
+  - chaque navire a un anneau de sa couleur et un symbole pour les daltoniens ;
+  - quand un navire passe derrière une maison ou sous un pont, sa silhouette colorée reste visible ;
+  - son nom flotte 3 s au-dessus du mât à chaque départ.
+
+## 5. Les armes : 3 places, 15 armes
+
+Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasard dans sa catégorie**. Cette arme dure environ 10 coups ou 10 secondes, puis la place redevient vide. La couleur et la forme de la caisse annoncent la catégorie.
+
+- **Caisse rouge, en tonneau** (arme d'arrière, bouton B) :
+  - **mines** : posées derrière soi, elles font de gros dégâts ;
+  - **feu grégeois** : une traînée de flaques de feu, et on continue de brûler après les avoir traversées ;
+  - **mur** : arrête les tirs venus de l'arrière, mais ralentit ;
+  - **huile** : fait glisser, et s'embrase au contact du feu ;
+  - **fumée** : ceux qui sont dedans tirent au hasard.
+- **Caisse jaune, carrée** (flancs, gâchettes) :
+  - **javelots** : un trait rapide et précis ;
+  - **lance-flammes** : un jet continu à très courte portée ;
+  - **bordées** : trois boulets en éventail, faibles, à longue portée ;
+  - **boulets ramés** : faibles, ils ralentissent la cible ;
+  - **mortier** : un obus en cloche ; un cercle montre où il tombe.
+- **Caisse bleue, en pointe** (avant, bouton A) :
+  - **bélier** : une charge à gros dégâts de proue, qui abîme aussi l'attaquant ;
+  - **canon de proue** : un boulet droit devant ;
+  - **grappin** : immobilise la cible, et le tireur, pendant quelques secondes ;
+  - **soufre** : un baril lancé devant, dont le nuage fait tourner en rond ;
+  - **appât à kraken** : il tombe, des bulles montent, puis un tentacule frappe tout le monde dans la zone.
+- **Caisse blanche à croix verte** : elle répare la coque.
+
+**Règles de combinaison** :
+- l'huile s'enflamme au contact du feu grégeois ou du lance-flammes ;
+- après un grappin ou du soufre, la cible ne peut plus en subir pendant un moment.
+
+**Principe d'équilibrage** : aucune arme n'est plus forte que les autres. Chacune a un point fort et un point faible. Les caisses réapparaissent au bout de 12 s, et la caisse de réparation au bout de 20 s.
+
+## 6. Les cinq modes
+
+| Mode | Règle | Victoire |
+|---|---|---|
+| Chacun pour soi | tous contre tous | premier à 10 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage |
+| Équipes 2 contre 2 | le nord (rouge, orange) contre le sud (bleu, turquoise) ; les tirs sur un équipier font la moitié des dégâts | premier camp à 15 naufrages, sinon le meilleur camp au bout de 3 min |
+| L'Œil du kraken (roi de la colline) | rester **seul** dans un cercle doré ; à plusieurs, il est disputé et personne ne marque ; il change de place toutes les 30 s, et sa prochaine place clignote avant | premier à 60 s de présence |
+| Le tour du kraken (course) | 5 tours en passant des portes de bouées dans l'ordre, départ sur grille après « 3, 2, 1, Partez ! » ; une flèche montre la prochaine porte ; les armes restent ; un navire coulé repart de sa dernière porte | premier arrivé, 4 min au plus |
+| Coffres volés (capture du drapeau) | rouges contre bleus ; on vole le coffre adverse au fond de son repaire et on le rapporte dans son propre cercle ; le porteur est plus lent et ne peut pas utiliser ses objets ; s'il coule, le coffre tombe à l'eau, un équipier qui le touche le renvoie chez lui, sinon il revient seul au bout de 20 s | premiers à 3 coffres, 5 min au plus |
+
+## 7. Les cartes
+
+- **Baie du Kraken** : la grande carte de référence, environ trois fois plus grande que l'arène d'essai.
+  - Au centre dort un kraken géant. Sa tête est une île, et ses six bras sortent de l'eau en arches sous lesquelles on passe.
+  - Il y a des chenaux de récifs, quatre criques de contrebandiers et des îles à palmiers.
+- **Port de contrebande** : une ville de quais de pierre, sous une lumière de fin d'après-midi.
+  - Ses canaux sont étroits, avec des culs-de-sac et des ponts en dos d'âne.
+  - Au milieu s'ouvre le Grand Bassin, avec la Douane et son phare.
+  - **Ponts-levis** : toutes les 24 s, la cloche sonne et des lanternes rouges clignotent. Les ponts des canaux de l'ouest et de l'est se baissent alors et ferment le passage pendant 16 s. En course, ils restent levés.
+- **Bassin d'essai** : une petite arène d'entraînement. On ne peut plus la choisir depuis le menu.
+
+## 8. Parcours d'une soirée (interface)
+
+1. **Monter à bord** : chacun appuie sur A (ou Entrée au clavier), et son capitaine apparaît avec « Prêt ! ». B fait redescendre. Start (ou A une deuxième fois) passe à la suite. Les places libres seront prises par l'ordinateur.
+2. **Où se bat-on ?** : on choisit l'une des deux cartes, présentées en grandes images, puis l'un des cinq modes, présentés en tuiles avec une icône. La règle du mode sélectionné s'affiche sur un parchemin. B ramène à l'écran précédent.
+3. **En partie** :
+   - le chrono est dans un médaillon en haut (avec les scores des camps en équipes) ;
+   - les annonces (ponts-levis, coffres) s'affichent sur un parchemin ;
+   - un fil en haut à droite dit qui a coulé qui, et avec quelle arme ;
+   - au-dessus des navires apparaissent le nom de l'arme ramassée, « Coque réparée » et « +1 » doré à chaque naufrage ;
+   - en bas, un cartouche par joueur : portrait du capitaine, score sur une pièce, coque, recharge des deux flancs, trois tuiles d'armes avec leurs munitions ;
+   - les commandes s'affichent seulement pendant les 8 premières secondes.
+4. **Fin de manche** : un podium des capitaines, puis trois titres tirés de la manche (« Roi du lance-flammes », « Pilleur d'épaves », « Toujours à l'eau »…). Trois boutons : Rejouer (déjà sélectionné), Changer de carte, Menu.
+5. **Pause** : Reprendre, Recommencer, Changer de carte ou de mode, Quitter, avec le rappel des commandes.
+6. **Manette débranchée** : le jeu se met en pause et demande de la rebrancher.
+
+## 9. Direction artistique
+
+- **Un « diorama arcade »** :
+  - un port-jouet en bois peint, aux formes simples et facettées ;
+  - des navires-jouets avec voile, foc et fanion ;
+  - des capitaines-figurines au chapeau propre à chacun.
+- **Lumière** : chaude, avec un vrai soleil, des ombres et un léger halo. L'eau est stylisée, avec de l'écume.
+- **Couleurs des joueurs** : rouge, bleu, jaune et vert (en équipes : rouge et orange contre bleu et turquoise).
+- **Effets** : flammes en particules facettées qui éclairent l'eau, gerbes d'eau, éclats de bois, fumée, tremblement de caméra sur les gros chocs.
+- **Interface** : bois verni, ferrures de laiton et plaques de parchemin. Les titres sont en Pirata One et le reste en Alegreya Sans (deux polices libres).
+- **Sons** : synthétisés pour l'instant (canons, impacts, cloche, grincements). Il n'y a pas de musique.
+- **Modèles** : faits maison, en code ou avec un modeleur par script (Sculta) pour les caisses et les navires. Aucun contenu payant ni généré par IA dans le jeu.
+
+## 10. Bots
+
+Les bots jouent avec exactement les mêmes commandes qu'un joueur. Ils savent :
+- naviguer en contournant les îles, et en tenant compte des ponts-levis baissés ;
+- se placer de flanc pour tirer ;
+- ramasser les caisses et utiliser toutes les armes ;
+- jouer les cinq modes : tenir l'Œil, suivre les portes, voler et rapporter les coffres.
+
+Lors des essais automatiques, toutes les manches se terminent normalement. Les bots restent bloqués 1 à 5 % du temps selon la carte.
+
+Il n'y a pas de niveaux de difficulté.
+
+## 11. Ce qui n'est pas fait, ou pas encore vérifié
+
+- **La chaloupe, prévue comme signature dans la bible, n'existe pas.** Dans la bible, le joueur coulé continue en chaloupe : il pousse des barils et peut voler un navire à l'abordage. Dans le jeu actuel, il réapparaît au bout de 3 s. La bible prévoit aussi des barils explosifs, du courant et des points d'amarrage : ils ne sont pas faits.
+- **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (88) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Windows** : la version n'a jamais été lancée sur un vrai PC.
+- **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
+- **Réglages jamais mesurés** : nombre de tours de la course, cible de 15 naufrages en équipes, durées des armes, rythme des naufrages (2 à 4 en 90 s entre bots dans la Baie).
+- **Pas de choix d'équipe** (les équipes sont fixes selon la place), pas de réglages (volume, durée), pas de musique, pas de jeu en ligne.
+- **Version web** : rendu simplifié. Les silhouettes se réduisent à l'anneau coloré.
+
+## 12. Questions ouvertes pour l'équipe
+
+1. Faut-il revenir à la chaloupe comme signature, ou assumer un party game « arène et armes » avec réapparition ?
+2. Une manche de 3 minutes, ou des rounds courts enchaînés au meilleur de cinq ?
+3. Avec quinze armes, la promesse « on comprend en une minute » tient-elle ?
+4. Comment se distinguer des autres party games de bateaux en local ?
