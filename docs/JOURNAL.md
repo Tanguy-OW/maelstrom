@@ -221,3 +221,13 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Feu grégeois et huile qui brûle : braises sur l'eau, langues de feu qui montent, fumée brune.
 - Navire qui brûle et coque presque perdue : flammes sur le pont.
 - Option de capture `--vitrine-feu` : les navires restent immobiles dans le Bassin pour montrer tous les feux.
+
+## Nouvelle interface : bois verni, laiton, parchemin (17 déc.)
+- Demande de Tanguy : « comment améliorer l'interface ». Maquettes validées sur la page d'aperçus, puis « applique-le ».
+- Polices Google Fonts (licence OFL, dans assets/fonts avec leurs licences) : Pirata One pour les titres, Alegreya Sans pour le reste. Thème commun dans scripts/ui/ui_theme.gd (planches de bois, plaques de parchemin, bouton doré pour la sélection, pastilles de boutons de manette).
+- Menu en deux pages. « Monter à bord » : chacun appuie sur A (Entrée au clavier) et son capitaine apparaît avec « Prêt ! » ; B pour redescendre ; Start, A encore ou Entrée pour passer à la suite. « Où se bat-on ? » : les deux cartes en grandes images, cinq tuiles de mode à icône, la règle du mode choisi sur un parchemin, l'équipage en haut à droite. B revient à l'équipage. L'équipage monte dans l'ordre des places au lancement de la manche.
+- En partie : le bandeau noir et l'aide des touches disparaissent. Un médaillon de bois porte le chrono (et les scores des camps en équipes) ; les annonces passent sur un parchemin ; l'aide des commandes n'apparaît que 8 secondes au début. Cartouches plus grands : médaillon du capitaine, pièce d'or du score, coque en cinq planches, deux boulets de recharge, trois tuiles d'armes en parchemin.
+- Ce qui arrive : le nom de l'arme ramassée monte au-dessus du navire, « +1 » doré à chaque naufrage, et un fil « qui a coulé qui » (avec l'arme) en haut à droite.
+- Écran de fin : podium des capitaines, trois titres tirés de la manche (l'arme qui a le plus coulé, le pilleur d'épaves, toujours à l'eau), boutons Rejouer, Changer de carte, Menu.
+- Pause en planche de bois, avec le rappel des commandes.
+- Options de capture : `--sans-hud`, `--equipage=N`, `--ecran=modes`. Outil tools/portraits.gd pour rendre les capitaines en PNG.

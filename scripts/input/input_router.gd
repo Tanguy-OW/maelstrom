@@ -141,6 +141,27 @@ func join_device(device: String) -> void:
 		_join(device)
 
 
+## Appareils des joueurs humains, dans l'ordre de leurs places.
+func humans() -> Array[String]:
+	var out: Array[String] = []
+	var slots := slot_device.keys()
+	slots.sort()
+	for slot in slots:
+		var d: String = slot_device[slot]
+		if d != "" and not d.begins_with("bot"):
+			out.append(d)
+	return out
+
+
+## Rend toutes les places des joueurs humains (l'équipage est refait au menu).
+func release_humans() -> void:
+	for slot in slot_device.keys():
+		if not is_bot(slot):
+			_device_slot.erase(slot_device[slot])
+			slot_device.erase(slot)
+	_orphans.clear()
+
+
 ## Rend toutes les places tenues par l'ordinateur.
 func release_bots() -> void:
 	for slot in slot_device.keys():

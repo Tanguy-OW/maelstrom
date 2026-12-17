@@ -47,6 +47,12 @@ var _mode_from_args: bool = false
 var _in_menu: bool = false
 var _ended: bool = false
 var _chrono: float = 0.0
+## Équipage monté à bord dans le menu (appareils, dans l'ordre des places).
+var _crew: Array[String] = []
+## Le A (ou Entrée) qui fait passer à la page des modes ne doit pas aussi presser un bouton en le relâchant.
+var _eat_accept_release: bool = false
+## Essais : page du menu à afficher au lancement ("lobby" ou "modes").
+var _ecran: String = "lobby"
 
 
 func _ready() -> void:
@@ -69,8 +75,9 @@ func _ready() -> void:
 	hud.quit_pressed.connect(func() -> void: get_tree().quit())
 	hud.mode_chosen.connect(_start_mode)
 	hud.replay_pressed.connect(restart)
-	hud.menu_pressed.connect(_open_menu)
-	hud.arena_toggled.connect(_toggle_arena)
+	hud.menu_pressed.connect(func() -> void: _open_menu("modes"))
+	hud.lobby_pressed.connect(func() -> void: _open_menu("lobby"))
+	hud.arena_chosen.connect(_choose_arena)
 	router = InputRouter.new()
 	add_child(router)
 	router.deadzone = cfg.input_deadzone
@@ -100,7 +107,13 @@ func _ready() -> void:
 			for slot in 4:
 				_add_bot(slot)
 	else:
-		_open_menu()
+		var crew := _crew.duplicate()
+		_open_menu("lobby")
+		_crew = crew
+		if _ecran == "modes":
+			hud.show_modes(_crew)
+		else:
+			hud.show_lobby(_crew)
 		if _toggle_once:
 			_toggle_arena()
 
@@ -112,6 +125,7 @@ func _physics_process(_delta: float) -> void:
 	for slot in _bots.keys():
 		commands[slot] = _bots[slot].command(sim)
 	sim.step(commands)
+	hud.handle_events(sim.events)
 	if _vitrine_feu:
 		_stage_fire()
 	view.handle_events(sim.events)
@@ -189,11 +203,15 @@ func restart() -> void:
 		_bots[slot] = BotPilot.new(slot, SEED + randi() % 1000)
 	_ended = false
 	hud.hide_end()
+	hud.reset_stats()
 	set_paused(false)
 
 
-## Menu des modes : la baie tourne derrière, quatre bots s'y battent.
-func _open_menu() -> void:
+## Menu : la baie tourne derrière, quatre bots s'y battent.
+## page "lobby" : chacun monte à bord ; page "modes" : la carte et le mode.
+func _open_menu(page: String = "modes") -> void:
+	if not _in_menu:
+		_crew = router.humans()
 	_in_menu = true
 	_ended = false
 	paused = false
@@ -211,17 +229,73 @@ func _open_menu() -> void:
 			_add_bot(slot)
 		else:
 			sim.add_ship(slot)
-	hud.show_menu(true)
+	hud.set_arena(_arena_id)
+	if page == "lobby":
+		hud.show_lobby(_crew)
+	else:
+		hud.show_modes(_crew)
 
 
-## Le bouton « Carte » du menu : on passe à l'autre carte, les bots continuent derrière.
+## Une carte choisie dans le menu : les bots continuent derrière, sur la nouvelle carte.
+func _choose_arena(id: String) -> void:
+	_arena_id = id
+	_open_menu("modes")
+
+
+## Pour les essais (--changer-carte) : passe à la carte suivante.
 func _toggle_arena() -> void:
 	var order := ["kraken", "port"]
-	_arena_id = order[(order.find(_arena_id) + 1) % order.size()]
-	hud.set_arena(ArenaDef.by_name(_arena_id, cfg).name)
-	_open_menu()
-	hud.set_mode(_mode)
+	_choose_arena(order[(order.find(_arena_id) + 1) % order.size()])
 	hud.focus_arena()
+
+
+## Les manettes et le clavier dans le menu : monter à bord, descendre, passer aux modes, revenir.
+func _input(event: InputEvent) -> void:
+	if not _in_menu:
+		return
+	var device := ""
+	var accept := false
+	var back := false
+	var start := false
+	var pressed := false
+	if event is InputEventJoypadButton:
+		device = "pad:%d" % event.device
+		pressed = event.pressed
+		accept = event.button_index == JOY_BUTTON_A
+		back = event.button_index == JOY_BUTTON_B
+		start = event.button_index == JOY_BUTTON_START
+	elif event is InputEventKey and not event.echo:
+		device = InputRouter.KEYBOARD
+		pressed = event.pressed
+		var k: int = event.physical_keycode
+		accept = k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+		back = k in [KEY_ESCAPE, KEY_BACKSPACE]
+	else:
+		return
+	if not pressed:
+		if accept and _eat_accept_release:
+			_eat_accept_release = false
+			get_viewport().set_input_as_handled()
+		return
+	if hud.lobby_visible():
+		if accept or start:
+			if not _crew.has(device) and _crew.size() < 4 and not start:
+				_crew.append(device)
+				hud.show_lobby(_crew)
+				view.sfx.play("pop", -6.0)
+			else:
+				if _crew.is_empty():
+					_crew.append(device)
+				_eat_accept_release = accept
+				hud.show_modes(_crew)
+			get_viewport().set_input_as_handled()
+		elif back and _crew.has(device):
+			_crew.erase(device)
+			hud.show_lobby(_crew)
+			get_viewport().set_input_as_handled()
+	elif hud.modes_visible() and back:
+		hud.show_lobby(_crew)
+		get_viewport().set_input_as_handled()
 
 
 func _start_mode(mode: String) -> void:
@@ -230,11 +304,15 @@ func _start_mode(mode: String) -> void:
 	hud.show_menu(false)
 	_apply_mode()
 	router.release_bots()
+	router.release_humans()
 	_bots.clear()
 	router.accept_joins = true
 	restart()
-	# Celui qui a choisi le mode entre aussitôt ; l'ordinateur prend le reste.
-	router.join_device(router.last_device)
+	# L'équipage monte dans l'ordre des places ; sinon celui qui a choisi le mode.
+	if _crew.is_empty():
+		_crew.append(router.last_device)
+	for device in _crew:
+		router.join_device(device)
 	if _with_bots:
 		for free in 4:
 			if not router.slot_device.has(free):
@@ -285,6 +363,13 @@ func _parse_args() -> void:
 		elif arg.begins_with("--mode="):
 			_mode = arg.substr(7)
 			_mode_from_args = true
+		elif arg.begins_with("--equipage="):
+			# Essais du menu : N appareils déjà montés à bord.
+			var devs := ["pad:0", "pad:1", "kb", "pad:2"]
+			for i in mini(4, int(arg.substr(11))):
+				_crew.append(devs[i])
+		elif arg.begins_with("--ecran="):
+			_ecran = arg.substr(8)
 		elif arg == "--sans-hud":
 			_sans_hud = true
 		elif arg == "--vitrine-feu":
