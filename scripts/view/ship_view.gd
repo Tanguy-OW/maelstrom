@@ -11,7 +11,7 @@ var _ring: MeshInstance3D
 var _smoke: CPUParticles3D
 var _wake: CPUParticles3D
 var _bow: CPUParticles3D
-var _fire: CPUParticles3D
+var _fire: Node3D
 var _sail: Node3D
 var _pennant: Node3D
 var _fill: float = 0.0
@@ -82,15 +82,11 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	_bow.initial_velocity_min = 0.8
 	_bow.initial_velocity_max = 1.6
 	add_child(_bow)
-	_fire = _make_smoke()
+	# Incendie à bord quand la coque est presque perdue.
+	_fire = FlameFx.blaze(0.32, 0.9)
 	_fire.position = Vector3(0.4, 0.9, 0.2)
-	var fire_ramp := Gradient.new()
-	fire_ramp.set_color(0, Color(1.0, 0.85, 0.3, 0.95))
-	fire_ramp.add_point(0.35, Color(1.0, 0.4, 0.1, 0.85))
-	fire_ramp.set_color(fire_ramp.get_point_count() - 1, Color(0.2, 0.2, 0.2, 0.0))
-	_fire.color_ramp = fire_ramp
-	_fire.lifetime = 0.7
-	_fire.amount = 30
+	_fire.scale = Vector3.ONE * 0.8
+	FlameFx.set_on(_fire, false)
 	_body.add_child(_fire)
 	_smoke = _make_smoke()
 	_body.add_child(_smoke)
@@ -116,7 +112,7 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_wake.emitting = false
 		_bow.emitting = false
 		_smoke.emitting = false
-		_fire.emitting = false
+		FlameFx.set_on(_fire, false)
 		return
 	if _sink_time > 0.0:
 		_sink_time = 0.0
@@ -148,7 +144,9 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_wake.emitting = speed > 1.0
 	_bow.emitting = speed > 4.0
 	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
-	_fire.emitting = s.hull < _cfg.ship_hull * 0.3
+	var burning := s.hull < _cfg.ship_hull * 0.3
+	if (_fire.get_child(0) as CPUParticles3D).emitting != burning:
+		FlameFx.set_on(_fire, burning)
 
 
 ## Paliers de dégâts visibles sur la maquette : brèches, pont brûlé, voile déchirée.

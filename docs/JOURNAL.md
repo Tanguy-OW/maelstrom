@@ -213,3 +213,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Bots : BotNav reçoit les ponts baissés et coupe les liens qui les traversent. mode_check sur le port : tous les modes se terminent, 1 à 2 % du temps à l'arrêt.
 - Annonces sous le bandeau, son de cloche et grincement de la manœuvre (synthétisés). 7 tests.
 - Réglages dans GameConfig, groupe « Pont-levis ».
+
+## Flammes refaites (17 déc.)
+- Demande de Tanguy : « améliore les graphismes des flammes ». Avant, les flammes étaient des cônes orange plats et semi-transparents, qui faisaient des taches.
+- Nouveau module FlameFx (scripts/view/flame_fx.gd). Les flammes sont des particules à facettes, comme le reste du diorama. Leur couleur suit une rampe : cœur blanc-jaune qui dépasse le seuil du halo (il brille), puis jaune, orange, rouge sombre et fumée brune. Une lumière orange qui vacille éclaire l'eau et les coques.
+- Lance-flammes : traits de feu étirés dans le sens de la vitesse, avec un cœur chaud et un corps qui gonfle et vire au rouge. Les particules vivent dans le monde : le jet traîne quand le navire tourne. Ajout d'une buse de fer qui rougeoie.
+- Feu grégeois et huile qui brûle : braises sur l'eau, langues de feu qui montent, fumée brune.
+- Navire qui brûle et coque presque perdue : flammes sur le pont.
+- Option de capture `--vitrine-feu` : les navires restent immobiles dans le Bassin pour montrer tous les feux.

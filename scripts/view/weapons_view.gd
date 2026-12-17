@@ -618,11 +618,18 @@ func _sync_zones() -> void:
 				node.scale = Vector3.ONE * z.radius * lerpf(0.5, 1.1, minf(age * 4.0, 1.0))
 				node.rotation.y = _time * 0.8
 			_:
-				var flick := 1.0
-				if fire:
-					flick = 1.0 + sin(_time * 21.0 + z.id) * 0.08
 				var fade := 1.0 if age < 0.8 else lerpf(1.0, 0.4, (age - 0.8) / 0.2)
-				node.scale = Vector3(z.radius * flick * fade, 1.0, z.radius * flick * fade)
+				if fire:
+					# Le nœud reste à l'échelle 1 : les particules ne doivent pas s'aplatir.
+					var flick := 1.0 + sin(_time * 21.0 + z.id) * 0.05
+					var r := z.radius * fade
+					node.get_node("Disc").scale = Vector3(r, 1.0, r)
+					node.get_node("Embers").scale = Vector3(r * flick, 1.0, r * flick)
+					var blaze: Node3D = node.get_node("Blaze")
+					FlameFx.set_blaze_radius(blaze, r * 0.85)
+					FlameFx.flicker(blaze, _time, z.id)
+				else:
+					node.scale = Vector3(z.radius * fade, 1.0, z.radius * fade)
 	_prune(_zones, seen)
 
 
@@ -630,13 +637,19 @@ func _make_zone(z: ZoneState, fire: bool) -> Node3D:
 	var root := Node3D.new()
 	var no_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if fire:
-		# Flaque de feu : disque orange, et des flammes qui dansent dessus.
-		var disc := DioramaModels.add(root, ToyModels.cyl(1.0, 1.0, 0.06, 18), Palette.flat(Color(1.0, 0.45, 0.12, 0.75)))
+		# Nappe de feu : braises rougeoyantes sur l'eau, langues de flammes, fumée brune.
+		var disc := DioramaModels.add(root, ToyModels.cyl(1.0, 1.0, 0.05, 18), Palette.flat(Color(0.55, 0.12, 0.04, 0.8)))
+		disc.name = "Disc"
 		disc.cast_shadow = no_shadow
-		for i in 4:
-			var a := TAU * i / 4.0 + z.id
-			var f := DioramaModels.add(root, ToyModels.cyl(0.0, 0.32, 0.9, 7), Palette.flat(Color(1.0, 0.72 - i * 0.08, 0.2, 0.9)), Vector3(cos(a) * 0.45, 0.45, sin(a) * 0.45))
-			f.cast_shadow = no_shadow
+		var embers := DioramaModels.add(root, ToyModels.cyl(0.55, 0.55, 0.06, 14), Palette.flat(Color(1.15, 0.42, 0.1, 0.5)), Vector3(0, 0.02, 0))
+		embers.name = "Embers"
+		embers.cast_shadow = no_shadow
+		var blaze := FlameFx.blaze(z.radius * 0.85)
+		blaze.name = "Blaze"
+		root.add_child(blaze)
+		var l := FlameFx.light(z.radius * 3.0 + 2.0, 1.6)
+		l.position = Vector3(0, 1.0, 0)
+		blaze.add_child(l)
 		return root
 	match z.kind:
 		"huile":
@@ -737,20 +750,19 @@ func _sync_stun(s: ShipState, p: Vector2) -> void:
 func _sync_burn(s: ShipState, p: Vector2) -> void:
 	var on := s.alive and s.burn > 0.0
 	var node: Node3D = _burns.get(s.slot, null)
+	if node != null and node.get_meta("on", true) != on:
+		FlameFx.set_on(node, on)
+		node.set_meta("on", on)
 	if not on:
-		if node != null:
-			node.visible = false
 		return
 	if node == null:
-		node = Node3D.new()
-		for i in 3:
-			var f := DioramaModels.add(node, ToyModels.cyl(0.0, 0.25, 0.8, 7), Palette.flat(Color(1.0, 0.6 - i * 0.12, 0.15, 0.9)), Vector3((i - 1) * 0.6, 0.4, 0))
-			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Le pont du navire prend feu : flammes réparties sur la coque, qui traînent derrière.
+		node = FlameFx.blaze(0.8, 1.6, 1.5)
+		node.add_child(FlameFx.light(4.0, 1.4))
 		add_child(node)
 		_burns[s.slot] = node
-	node.visible = true
-	node.position = Vector3(p.x, 1.0, p.y)
-	node.scale = Vector3.ONE * (1.0 + sin(_time * 25.0) * 0.12)
+	node.position = Vector3(p.x, 1.3, p.y)
+	FlameFx.flicker(node, _time, s.slot)
 
 
 func _sync_chain(s: ShipState, p: Vector2) -> void:
@@ -836,45 +848,24 @@ func _sync_jets(s: ShipState, p: Vector2, h: float) -> void:
 		var key := s.slot * 2 + (0 if side < 0 else 1)
 		var on := s.alive and (s.jet_left if side < 0 else s.jet_right)
 		var node: Node3D = _jets.get(key, null)
-		if not on:
-			if node != null:
-				node.visible = false
-			continue
 		if node == null:
-			node = _make_jet()
+			if not on:
+				continue
+			node = FlameFx.jet(sim.cfg.flames_length, sim.cfg.flames_width)
 			add_child(node)
 			_jets[key] = node
-		node.visible = true
+		# Les flammes déjà lâchées finissent leur course même quand le jet s'arrête.
+		if node.get_meta("on", false) != on:
+			FlameFx.set_on(node, on)
+			node.get_node("Glow").visible = on
+			node.set_meta("on", on)
+		if not on:
+			continue
 		var dir := lft if side < 0 else -lft
 		var base := p + dir * (sim.cfg.ship_radius + 0.2)
-		node.position = Vector3(base.x, 0.7, base.y)
+		node.position = Vector3(base.x, 0.75, base.y)
 		node.rotation.y = -atan2(dir.y, dir.x)
-		var flick := 1.0 + sin(_time * 37.0 + key) * 0.08 + sin(_time * 23.0) * 0.06
-		node.scale = Vector3(flick, 1.0 + sin(_time * 29.0) * 0.1, 1.0)
-		node.get_node("Inner").rotation.x = _time * 9.0
-
-
-func _make_jet() -> Node3D:
-	var root := Node3D.new()
-	var length := sim.cfg.flames_length
-	var width := sim.cfg.flames_width
-	# Cônes couchés le long de +X : orange dehors, jaune dedans.
-	var outer := MeshInstance3D.new()
-	outer.mesh = ToyModels.cyl(width * 0.55, 0.25, length, 12)
-	outer.material_override = Palette.flat(Color(0.96, 0.42, 0.13, 0.78))
-	outer.position = Vector3(length * 0.5, 0, 0)
-	outer.rotation.z = -PI * 0.5
-	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(outer)
-	var inner := MeshInstance3D.new()
-	inner.name = "Inner"
-	inner.mesh = ToyModels.cyl(width * 0.3, 0.12, length * 0.75, 10)
-	inner.material_override = Palette.flat(Color(1.0, 0.82, 0.32, 0.9))
-	inner.position = Vector3(length * 0.38, 0.05, 0)
-	inner.rotation.z = -PI * 0.5
-	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(inner)
-	return root
+		FlameFx.flicker(node, _time, key)
 
 
 func _prune(d: Dictionary, seen: Dictionary) -> void:

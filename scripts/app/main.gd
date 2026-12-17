@@ -32,6 +32,8 @@ var _with_bots: bool = true
 var _arena_id: String = "kraken"
 ## Pour les essais : passe une fois à la carte suivante dans le menu (--changer-carte).
 var _toggle_once: bool = false
+## Pour les captures : une scène de démonstration des flammes (--vitrine-feu).
+var _vitrine_feu: bool = false
 var _clip: int = 0
 var _clip_done: int = 0
 var _frame_count: int = 0
@@ -107,11 +109,43 @@ func _physics_process(_delta: float) -> void:
 	for slot in _bots.keys():
 		commands[slot] = _bots[slot].command(sim)
 	sim.step(commands)
+	if _vitrine_feu:
+		_stage_fire()
 	view.handle_events(sim.events)
 	if sim.over and not _in_menu and not _ended:
 		_ended = true
 		router.accept_joins = false
 		hud.show_end(sim)
+
+
+## Vitrine des flammes : navires immobiles au milieu du Bassin, l'un crache du feu
+## des deux bords, l'autre brûle, le troisième est en flammes, une nappe de feu grégeois.
+func _stage_fire() -> void:
+	var spots := [Vector2(-9, -5), Vector2(9, -5), Vector2(-9, 6), Vector2(9, 6)]
+	for s in sim.ships:
+		if s.slot >= 4:
+			continue
+		s.pos = spots[s.slot]
+		s.prev_pos = s.pos
+		s.vel = Vector2.ZERO
+		s.heading = -PI * 0.5 if s.slot % 2 == 0 else PI * 0.5
+		s.prev_heading = s.heading
+		s.hull = sim.cfg.ship_hull
+		s.invuln = 0.0
+	var ships := sim.ships
+	if ships.size() > 0:
+		ships[0].jet_left = true
+		ships[0].jet_right = true
+	if ships.size() > 1:
+		ships[1].burn = 2.0
+	if ships.size() > 2:
+		ships[2].hull = sim.cfg.ship_hull * 0.2
+	if sim.tick % 480 == 1:
+		sim.zones.clear()
+		sim._zone("feu", 3, Vector2(9, 12), sim.cfg.fire_radius, 9.0)
+		sim._zone("feu", 3, Vector2(11, 12.5), sim.cfg.fire_radius, 9.0)
+		var oil := sim._zone("huile", 3, Vector2(0, 13), sim.cfg.oil_radius, 9.0)
+		oil.burning = 8.0
 
 
 func _process(delta: float) -> void:
@@ -248,6 +282,8 @@ func _parse_args() -> void:
 		elif arg.begins_with("--mode="):
 			_mode = arg.substr(7)
 			_mode_from_args = true
+		elif arg == "--vitrine-feu":
+			_vitrine_feu = true
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
 		elif arg == "--changer-carte":
