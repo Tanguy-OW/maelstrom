@@ -1,0 +1,10 @@
+# Caisse blanche de réparation : bords arrondis, croix verte en relief, poignées de corde
+L = 1.2
+H = 1.0
+corps = box(L, L, H, at=(0,0,H/2)) | bevel(all, 0.06, segs=2)
+corps = corps | cut(box(L + 0.1, L + 0.1, 0.03, at=(0,0,H - 0.2)) | cut(box(L - 0.04, L - 0.04, 0.1, at=(0,0,H - 0.2)))) | mat("peint", color=(0.95,0.95,0.92), roughness=0.6)
+def croix_haut() = union([box(0.78, 0.24, 0.05, at=(0,0,H + 0.02)), box(0.24, 0.78, 0.05, at=(0,0,H + 0.02))]) | bevel(top_rim, 0.015)
+def croix_face(a) = union([box(0.05, 0.5, 0.16, at=(L/2 + 0.02, 0, 0.4)), box(0.05, 0.16, 0.5, at=(L/2 + 0.02, 0, 0.4))]) | rot(0, 0, a)
+croix = union([croix_haut()] + [croix_face(a) for a in [90, 270]]) | mat("vert", color=(0.25,0.62,0.32), roughness=0.6)
+def poignee(a) = arc_tube(center=(0,0,0), rx=0.12, rz=0.24, start=-90, end=90, r=0.035) | rot(90, 0, 0) | move(L/2 - 0.01, 0, 0.62) | rot(0, 0, a)
+poignees = union([poignee(0), poignee(180)]) | mat("corde", color=(0.85,0.75,0.55), roughness=0.9)
