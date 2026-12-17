@@ -161,10 +161,9 @@ func _show_damage(dmg: float) -> void:
 		if n:
 			n.visible = stage > i
 	# La coque noircit, palier après palier (suie, brûlures).
-	var hull_mi := _model.get_node_or_null("Hull") as MeshInstance3D
-	if hull_mi and hull_mi.material_override is ShaderMaterial:
-		var soot := Color.WHITE.lerp(Color(0.3, 0.24, 0.21), float(stage) / 4.0 * 0.85)
-		(hull_mi.material_override as ShaderMaterial).set_shader_parameter("albedo", soot)
+	var soot := Color.WHITE.lerp(Color(0.3, 0.24, 0.21), float(stage) / 4.0 * 0.85)
+	for pair in _model.get_meta("soot", []):
+		(pair[0] as ShaderMaterial).set_shader_parameter("albedo", (pair[1] as Color) * soot)
 	if _sail:
 		# Gréement en vrac : la voile pend de travers aux derniers paliers.
 		_sail.rotation.x = [0.0, 0.0, 0.0, 0.16, 0.3][stage]
