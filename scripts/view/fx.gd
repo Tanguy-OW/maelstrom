@@ -99,8 +99,8 @@ func pop(p: Vector2, c: Color) -> void:
 	_puff(_ring, Vector3(p.x, 0.1, p.y), Color(c, 0.9), 0.5, 4.0, 0.6, 0.0)
 
 
-## Joue un effet Effekseer une fois, puis le libère. stop_after > 0 coupe
-## l'émission à ce moment-là (les particules déjà lancées finissent leur vie).
+## Joue un effet Effekseer une fois, puis le libère. stop_after > 0 : au bout de
+## ce temps l'effet s'aplatit en 0,15 s puis s'arrête.
 func _efk(effect: Resource, at: Vector3, size: float, stop_after: float = 0.0, speed: float = 1.0) -> void:
 	var e: Node3D = ClassDB.instantiate("EffekseerEmitter3D")
 	e.set("effect", effect)
@@ -111,9 +111,13 @@ func _efk(effect: Resource, at: Vector3, size: float, stop_after: float = 0.0, s
 	e.scale = Vector3.ONE * size
 	e.call("play")
 	if stop_after > 0.0:
-		get_tree().create_timer(stop_after).timeout.connect(func() -> void:
-			if is_instance_valid(e):
-				e.call("stop_root"))
+		# L'effet continuerait de grandir : on le fait rentrer dans l'eau, puis on
+		# l'arrête net. Le tween appartient à l'émetteur et disparaît avec lui.
+		var tw := e.create_tween()
+		tw.tween_interval(stop_after)
+		tw.tween_property(e, "scale", Vector3(size * 1.1, 0.05, size * 1.1), 0.15).set_ease(Tween.EASE_IN)
+		tw.tween_callback(Callable(e, "stop"))
+		tw.tween_callback(e.queue_free)
 
 
 func _puff(mesh: Mesh, at: Vector3, c: Color, from: float, to: float, dur: float, rise: float) -> void:

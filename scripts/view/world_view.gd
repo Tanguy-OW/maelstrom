@@ -295,12 +295,18 @@ func _build_environment() -> void:
 	env.ssao_power = 1.6
 	env.ssao_detail = 0.6
 	env.ssao_light_affect = 0.15
+	# Lueur franche mais douce : seuls les éclats vraiment lumineux (étincelles,
+	# éclairs de canon) rayonnent ; les gerbes d'eau n'éblouissent pas.
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_strength = 0.9
+	env.glow_intensity = 0.7
+	env.glow_strength = 1.0
 	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 1.15
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_scale = 1.8
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.set_glow_level(1, 1.0)
+	env.set_glow_level(3, 0.6)
+	env.set_glow_level(5, 0.25)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
