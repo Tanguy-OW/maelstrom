@@ -16,8 +16,22 @@ const BRASS := Color("d4a643")
 const IRON := Color("2b2b2e")
 
 
+## En équipes : le nord en rouge et orange, le sud en bleu et turquoise.
+const TEAM_COLORS: Array[Color] = [Color("d9483b"), Color("3b7dd8"), Color("e8862e"), Color("2fa7b8")]
+const TEAM_PLAYER_NAMES: Array[String] = ["Rouge", "Bleu", "Orange", "Turquoise"]
+const TEAM_NAMES: Array[String] = ["Équipe rouge", "Équipe bleue"]
+const TEAM_MAIN: Array[Color] = [Color("d9483b"), Color("3b7dd8")]
+static var team_mode: bool = false
+
+
 static func color(slot: int) -> Color:
+	if team_mode:
+		return TEAM_COLORS[slot % 4]
 	return PLAYER_COLORS[slot % PLAYER_COLORS.size()]
+
+
+static func name_of(slot: int) -> String:
+	return TEAM_PLAYER_NAMES[slot % 4] if team_mode else PLAYER_NAMES[slot % 4]
 
 
 static func player_label(slot: int) -> String:

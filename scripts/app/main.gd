@@ -7,6 +7,8 @@ extends Node
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
 ##   --sans-bots       personne ne prend les places libres
 ##   --arena=NOM       "kraken" (par défaut) ou "bassin"
+##   --chrono=S        durée de la manche en secondes (essais)
+##   --mode=NOM        "ffa" ou "equipes" : lance directement la manche, sans menu
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
 ##   --clip=N          au lieu d'une image : N images successives (FICHIER-0001.png…), pour une vidéo
 
@@ -34,6 +36,12 @@ var _frame_count: int = 0
 ## Gros plan pour les captures : x, y du bassin et taille de la vue (0 = vue normale).
 var _focus: Vector3 = Vector3.ZERO
 var _window_size: Vector2i = Vector2i.ZERO
+## Mode de la manche ; menu ouvert (la baie tourne derrière avec quatre bots) ; manche finie.
+var _mode: String = "ffa"
+var _mode_from_args: bool = false
+var _in_menu: bool = false
+var _ended: bool = false
+var _chrono: float = 0.0
 
 
 func _ready() -> void:
@@ -42,6 +50,8 @@ func _ready() -> void:
 		cfg = GameConfig.new()
 	Engine.physics_ticks_per_second = cfg.tick_rate
 	_parse_args()
+	if _chrono > 0.0:
+		cfg.match_time = _chrono
 	sim = Simulation.new(cfg, ArenaDef.by_name(_arena_id, cfg), SEED)
 	view = WorldView.new()
 	add_child(view)
@@ -52,11 +62,16 @@ func _ready() -> void:
 	hud.resume_pressed.connect(func() -> void: set_paused(false))
 	hud.restart_pressed.connect(restart)
 	hud.quit_pressed.connect(func() -> void: get_tree().quit())
+	hud.mode_chosen.connect(_start_mode)
+	hud.replay_pressed.connect(restart)
+	hud.menu_pressed.connect(_open_menu)
 	router = InputRouter.new()
 	add_child(router)
 	router.deadzone = cfg.input_deadzone
 	router.joined.connect(_on_joined)
-	router.pause_requested.connect(func() -> void: set_paused(not paused))
+	router.pause_requested.connect(func() -> void:
+		if not _in_menu and not _ended:
+			set_paused(not paused))
 	router.device_lost.connect(_on_device_lost)
 	router.device_back.connect(_on_device_back)
 	if _capture_path != "":
@@ -70,25 +85,34 @@ func _ready() -> void:
 	if _focus.z > 0.0:
 		view.focus_on(Vector2(_focus.x, _focus.y), _focus.z)
 		hud.visible = false
-	if _demo != null:
-		# Démonstration : quatre bots s'affrontent.
-		for slot in 4:
-			_add_bot(slot)
+	_apply_mode()
+	if _demo != null or _mode_from_args:
+		# Démonstration, capture ou mode imposé : quatre bots s'affrontent tout de suite.
+		if _demo != null:
+			for slot in 4:
+				_add_bot(slot)
+	else:
+		_open_menu()
 
 
 func _physics_process(_delta: float) -> void:
-	if paused:
+	if paused or _ended:
 		return
 	var commands: Dictionary = router.collect_commands()
 	for slot in _bots.keys():
 		commands[slot] = _bots[slot].command(sim)
 	sim.step(commands)
 	view.handle_events(sim.events)
+	if sim.over and not _in_menu and not _ended:
+		_ended = true
+		router.accept_joins = false
+		hud.show_end(sim)
 
 
 func _process(delta: float) -> void:
 	view.sync(Engine.get_physics_interpolation_fraction(), delta)
 	hud.refresh(sim, router.slot_device)
+	hud.refresh_match(sim, not _in_menu)
 	if _capture_path != "":
 		_frame_count += 1
 		if _clip > 0:
@@ -115,10 +139,60 @@ func set_paused(value: bool, message: String = "") -> void:
 
 func restart() -> void:
 	sim = Simulation.new(cfg, ArenaDef.by_name(_arena_id, cfg), SEED)
+	sim.set_mode(_mode)
 	view.reset(sim)
 	for slot in router.slot_device.keys():
 		sim.add_ship(slot)
+	for slot in _bots.keys():
+		_bots[slot] = BotPilot.new(slot, SEED + randi() % 1000)
+	_ended = false
+	hud.hide_end()
 	set_paused(false)
+
+
+## Menu des modes : la baie tourne derrière, quatre bots s'y battent.
+func _open_menu() -> void:
+	_in_menu = true
+	_ended = false
+	paused = false
+	hud.show_pause(false)
+	hud.hide_end()
+	router.accept_joins = false
+	router.release_bots()
+	_bots.clear()
+	_mode = "ffa"
+	_apply_mode()
+	sim = Simulation.new(cfg, ArenaDef.by_name(_arena_id, cfg), SEED)
+	view.reset(sim)
+	for slot in 4:
+		if not router.slot_device.has(slot):
+			_add_bot(slot)
+		else:
+			sim.add_ship(slot)
+	hud.show_menu(true)
+
+
+func _start_mode(mode: String) -> void:
+	_mode = mode
+	_in_menu = false
+	hud.show_menu(false)
+	_apply_mode()
+	router.release_bots()
+	_bots.clear()
+	router.accept_joins = true
+	restart()
+	# Celui qui a choisi le mode entre aussitôt ; l'ordinateur prend le reste.
+	router.join_device(router.last_device)
+	if _with_bots:
+		for free in 4:
+			if not router.slot_device.has(free):
+				_add_bot(free)
+
+
+func _apply_mode() -> void:
+	Palette.team_mode = _mode == "equipes"
+	sim.set_mode(_mode)
+	hud.set_mode(_mode)
 
 
 func _on_joined(slot: int) -> void:
@@ -138,7 +212,7 @@ func _add_bot(slot: int) -> void:
 
 
 func _on_device_lost(slot: int) -> void:
-	set_paused(true, "La manette de %s est débranchée.\nRebranchez-la, puis appuyez sur A." % Palette.PLAYER_NAMES[slot])
+	set_paused(true, "La manette de %s est débranchée.\nRebranchez-la, puis appuyez sur A." % Palette.name_of(slot))
 
 
 func _on_device_back(_slot: int) -> void:
@@ -154,6 +228,11 @@ func _parse_args() -> void:
 			_capture_path = arg.substr(10)
 		elif arg == "--sans-bots":
 			_with_bots = false
+		elif arg.begins_with("--chrono="):
+			_chrono = float(arg.substr(9))
+		elif arg.begins_with("--mode="):
+			_mode = arg.substr(7)
+			_mode_from_args = true
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
 		elif arg.begins_with("--clip="):

@@ -5,12 +5,28 @@ extends CanvasLayer
 signal resume_pressed
 signal restart_pressed
 signal quit_pressed
+signal mode_chosen(mode: String)
+signal replay_pressed
+signal menu_pressed
+
+const MODE_NAMES := {"ffa": "Chacun pour soi", "equipes": "Équipes 2 contre 2"}
 
 var _cards: Array[PlayerCard] = []
 var _pause_root: Control
 var _pause_message: Label
 var _resume_button: Button
 var _cfg: GameConfig
+var _title: Label
+var _arena_name: String = ""
+var _portrait_team: bool = false
+var _playing: bool = false
+var _center: Label
+var _menu_root: Control
+var _menu_first: Button
+var _end_root: Control
+var _end_title: Label
+var _end_list: VBoxContainer
+var _end_first: Button
 
 
 func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
@@ -27,9 +43,17 @@ func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(band)
 	# Titre et aide
-	var title := _label(arena_name.to_upper() + "  ·  entraînement libre", 18, Color("f4ead2"))
-	title.position = Vector2(20, 9)
-	root.add_child(title)
+	_arena_name = arena_name
+	_title = _label(arena_name.to_upper() + "  ·  entraînement libre", 18, Color("f4ead2"))
+	_title.position = Vector2(20, 9)
+	root.add_child(_title)
+	# Chrono et score, au centre du bandeau.
+	_center = _label("", 22, Color("f4ead2"))
+	_center.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_center.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_center.offset_top = 5
+	root.add_child(_center)
 	var help := _label("Gâchettes (J L) : tirer    A (K) : grappin    B (I) : mine    X (O) : objet", 16, Color(1, 1, 1, 0.8))
 	help.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -51,6 +75,8 @@ func setup(cfg: GameConfig, arena_name: String = "Bassin d'essai") -> void:
 		bar.add_child(card)
 		_cards.append(card)
 	_build_pause(root)
+	_build_menu(root)
+	_build_end(root)
 
 
 func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
@@ -69,6 +95,7 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.left_ready = 1.0 - s.cd_left / _cfg.cannon_cooldown
 		card.right_ready = 1.0 - s.cd_right / _cfg.cannon_cooldown
 		card.alive = s.alive
+		card.score = sim.scores[slot] if _playing else -1
 		card.ammo = s.ammo
 		card.ammo_max = _cfg.ammo_max
 		card.hooked = s.hook_target >= 0 or s.hook_anchor_on
@@ -79,6 +106,74 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		var dur := {"chaine": _cfg.chain_time, "flammes": _cfg.flames_time, "vitesse": _cfg.boost_time, "bouclier": _cfg.shield_time}
 		card.effect_left = s.effect_time / dur.get(s.effect, 1.0)
 		card.respawn_in = ceili(maxf(0.0, s.respawn_timer))
+
+
+## Bandeau du haut : chrono, et en équipes le score des deux camps.
+func refresh_match(sim: Simulation, playing: bool) -> void:
+	_playing = playing
+	if not playing:
+		_center.text = ""
+		return
+	var t := ceili(sim.time_left)
+	var clock := "%d:%02d" % [t / 60, t % 60]
+	if sim.overtime:
+		clock = "PROLONGATION : le prochain naufrage gagne"
+	if sim.mode == "equipes":
+		_center.text = "ROUGE %d   ·   %s   ·   %d BLEU" % [sim.team_scores[0], clock, sim.team_scores[1]]
+	else:
+		_center.text = clock + "   ·   premier à %d naufrages" % _cfg.ffa_target
+
+
+func set_mode(mode: String) -> void:
+	_title.text = _arena_name.to_upper() + "  ·  " + MODE_NAMES.get(mode, "entraînement libre")
+	# Les capitaines changent de couleur en équipes : on refait les portraits.
+	if _portrait_team != Palette.team_mode:
+		_portrait_team = Palette.team_mode
+		for slot in 4:
+			_cards[slot].portrait = _portrait(slot)
+
+
+func show_menu(visible_state: bool) -> void:
+	_menu_root.visible = visible_state
+	if visible_state:
+		_end_root.visible = false
+		_pause_root.visible = false
+		_menu_first.grab_focus()
+
+
+func show_end(sim: Simulation) -> void:
+	_end_root.visible = true
+	for c in _end_list.get_children():
+		c.queue_free()
+	if sim.mode == "equipes":
+		_end_title.text = Palette.TEAM_NAMES[sim.winner].to_upper() + " GAGNE !"
+		_end_title.add_theme_color_override("font_color", Palette.TEAM_MAIN[sim.winner].lightened(0.25))
+		for team in [sim.winner, 1 - sim.winner]:
+			var names: Array[String] = []
+			for s in sim.ships:
+				if sim.teams[s.slot] == team:
+					names.append("%s %d" % [Palette.name_of(s.slot), sim.scores[s.slot]])
+			var row := _label("%s : %s   (%s)" % [Palette.TEAM_NAMES[team], _sinks(sim.team_scores[team]), ", ".join(names)], 24, Palette.TEAM_MAIN[team].lightened(0.3))
+			row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_end_list.add_child(row)
+	else:
+		_end_title.text = Palette.name_of(sim.winner).to_upper() + " GAGNE !"
+		_end_title.add_theme_color_override("font_color", Palette.color(sim.winner).lightened(0.25))
+		var order: Array[ShipState] = sim.ships.duplicate()
+		order.sort_custom(func(a: ShipState, b: ShipState) -> bool: return sim.scores[a.slot] > sim.scores[b.slot])
+		for s in order:
+			var row := _label("%s : %s" % [Palette.name_of(s.slot), _sinks(sim.scores[s.slot])], 24, Palette.color(s.slot).lightened(0.3))
+			row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_end_list.add_child(row)
+	_end_first.grab_focus()
+
+
+func _sinks(n: int) -> String:
+	return "%d naufrage%s" % [n, "s" if n > 1 else ""]
+
+
+func hide_end() -> void:
+	_end_root.visible = false
 
 
 func show_pause(visible_state: bool, message: String = "") -> void:
@@ -122,6 +217,71 @@ func _build_pause(root: Control) -> void:
 	_resume_button = _button("Reprendre", v)
 	_resume_button.pressed.connect(func() -> void: resume_pressed.emit())
 	_button("Recommencer", v).pressed.connect(func() -> void: restart_pressed.emit())
+	_button("Changer de mode", v).pressed.connect(func() -> void: menu_pressed.emit())
+	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
+
+
+func _overlay(root: Control, alpha: float) -> Array:
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.05, 0.08, alpha)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.visible = false
+	root.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(v)
+	return [bg, v]
+
+
+func _build_menu(root: Control) -> void:
+	var o := _overlay(root, 0.72)
+	_menu_root = o[0]
+	var v: VBoxContainer = o[1]
+	var title := _label("MAELSTROM", 64, Color("f4ead2"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var sub := _label("Choisis le mode  (flèches ou stick, puis A ou Entrée)", 20, Color("ffd27a"))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	_menu_first = _mode_button(v, "Chacun pour soi", "premier à %d naufrages, ou le meilleur au bout de 3 minutes" % _cfg.ffa_target, "ffa")
+	_mode_button(v, "Équipes 2 contre 2", "le nord contre le sud, premier camp à %d naufrages" % _cfg.team_target, "equipes")
+	for later in ["Roi de la colline", "Course", "Capture du drapeau"]:
+		var b := _button(later + "  ·  bientôt", v)
+		b.disabled = true
+	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
+
+
+func _mode_button(v: Control, text: String, hint: String, mode: String) -> Button:
+	var b := _button(text, v)
+	b.custom_minimum_size = Vector2(520, 60)
+	b.tooltip_text = hint
+	var h := _label(hint, 15, Color(1, 1, 1, 0.7))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(h)
+	b.pressed.connect(func() -> void: mode_chosen.emit(mode))
+	return b
+
+
+func _build_end(root: Control) -> void:
+	var o := _overlay(root, 0.55)
+	_end_root = o[0]
+	var v: VBoxContainer = o[1]
+	_end_title = _label("", 60, Color("f4ead2"))
+	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_end_title)
+	_end_list = VBoxContainer.new()
+	_end_list.add_theme_constant_override("separation", 6)
+	v.add_child(_end_list)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	v.add_child(gap)
+	_end_first = _button("Rejouer", v)
+	_end_first.pressed.connect(func() -> void: replay_pressed.emit())
+	_button("Changer de mode", v).pressed.connect(func() -> void: menu_pressed.emit())
 	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
 
 

@@ -18,6 +18,17 @@ var floaters: Array[FloaterState] = []
 var mines: Array[MineState] = []
 var supplies: Array[SupplyState] = []
 var shells: Array[ShellState] = []
+## Manche : mode ("ffa" chacun pour soi, "equipes" deux contre deux), scores, chrono.
+var mode: String = "ffa"
+## Équipe de chaque place : les deux départs du nord (0 et 2) contre ceux du sud (1 et 3).
+var teams: Array[int] = [0, 1, 0, 1]
+var scores: Array[int] = [0, 0, 0, 0]
+var team_scores: Array[int] = [0, 0]
+var time_left: float = 0.0
+var overtime: bool = false
+var over: bool = false
+## Vainqueur : une place (chacun pour soi) ou une équipe ; -1 = personne encore.
+var winner: int = -1
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -34,6 +45,7 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 	dt = 1.0 / float(cfg.tick_rate)
 	rng.seed = seed_value
 	_bounds = Rect2(-arena.size * 0.5, arena.size)
+	time_left = cfg.match_time
 	for spot in arena.target_spots:
 		var f := FloaterState.new()
 		f.id = _new_id()
@@ -211,6 +223,9 @@ func step(commands: Dictionary) -> void:
 			f.respawn_timer = cfg.target_respawn
 			_emit("target_destroyed", {"author": -1, "target": f.id, "pos": f.pos})
 
+	# 5) Manche : points, chrono, victoire.
+	_tick_match()
+
 
 ## Empreinte de l'état, pour vérifier qu'une partie se rejoue à l'identique.
 func state_hash() -> int:
@@ -366,6 +381,8 @@ func _apply_damage() -> void:
 			var s: ShipState = d["ship"]
 			if not s.alive or s.invuln > 0.0 or s.effect == "bouclier":
 				continue
+			if d["author"] != s.slot and same_team(d["author"], s.slot):
+				amount *= cfg.friendly_fire
 			s.hull = maxf(0.0, s.hull - amount)
 			s.last_damage_author = d["author"]
 			_emit("damage", {"author": d["author"], "target": s.slot, "pos": s.pos, "amount": amount, "cause": d["cause"]})
@@ -903,3 +920,81 @@ func _update_shells() -> void:
 			if m.pos.distance_to(sh.target) <= cfg.mortar_blast:
 				m.arm = -1.0
 	shells = keep
+
+
+# --- Manche ------------------------------------------------------------------
+
+func set_mode(m: String) -> void:
+	mode = m
+
+
+func same_team(a: int, b: int) -> bool:
+	return mode == "equipes" and a >= 0 and b >= 0 and teams[a] == teams[b]
+
+
+func is_enemy(a: int, b: int) -> bool:
+	return a != b and not same_team(a, b)
+
+
+func _tick_match() -> void:
+	if over:
+		return
+	var changed := false
+	for e in events:
+		if e["type"] != "sunk":
+			continue
+		var a: int = e["author"]
+		var t: int = e["target"]
+		# Seul compte un naufrage infligé à un adversaire (pas à soi, pas à un équipier).
+		if a < 0 or not is_enemy(a, t):
+			continue
+		scores[a] += 1
+		team_scores[teams[a]] += 1
+		changed = true
+		_emit("score", {"author": a, "target": t, "pos": e["pos"]})
+	var target := cfg.team_target if mode == "equipes" else cfg.ffa_target
+	var best := _leaders()
+	if best.size() == 1 and _score_of(best[0]) >= target:
+		_finish(best[0])
+		return
+	if not overtime:
+		time_left = maxf(0.0, time_left - dt)
+		if time_left <= 0.0:
+			if best.size() == 1:
+				_finish(best[0])
+			else:
+				# Égalité : le prochain naufrage départage.
+				overtime = true
+				_emit("overtime", {"author": -1, "target": -1, "pos": Vector2.ZERO})
+	elif changed and best.size() == 1:
+		_finish(best[0])
+
+
+## Les meilleurs (places ou équipes) à égalité.
+func _leaders() -> Array[int]:
+	var ids: Array[int] = []
+	if mode == "equipes":
+		ids = [0, 1]
+	else:
+		for s in ships:
+			ids.append(s.slot)
+	var best: Array[int] = []
+	var top := -1
+	for i in ids:
+		var v := _score_of(i)
+		if v > top:
+			top = v
+			best = [i]
+		elif v == top:
+			best.append(i)
+	return best
+
+
+func _score_of(i: int) -> int:
+	return team_scores[i] if mode == "equipes" else scores[i]
+
+
+func _finish(w: int) -> void:
+	over = true
+	winner = w
+	_emit("match_over", {"author": w, "target": -1, "pos": Vector2.ZERO})

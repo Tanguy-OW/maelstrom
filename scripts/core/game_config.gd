@@ -109,3 +109,11 @@ extends Resource
 @export var chain_time: float = 8.0
 @export var chain_slow_time: float = 2.5
 @export var chain_slow_factor: float = 0.5
+
+@export_group("Manches")
+@export var match_time: float = 180.0
+## Naufrages pour gagner : chacun pour soi, et par équipe.
+@export var ffa_target: int = 10
+@export var team_target: int = 15
+## Part des dégâts qu'on inflige à un équipier.
+@export var friendly_fire: float = 0.5

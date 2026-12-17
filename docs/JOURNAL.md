@@ -159,3 +159,11 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - `Maelstrom-mac.zip` (jeu + LISEZ-MOI) et `Maelstrom-windows.zip` (Maelstrom.exe, bibliothèque Effekseer, LISEZ-MOI), à la racine, hors git.
 - Modèle d'export Windows 64 bits téléchargé avec l'accord de Tanguy : seul ce fichier (109 Mo) a été extrait de l'archive officielle Godot 4.7.2 par requêtes partielles, somme de contrôle vérifiée. Préréglage « Windows » ajouté (pck intégré à l'exe).
 - Version Windows non essayée sur un PC.
+
+## Modes de jeu : socle et Équipes (17 déc.)
+- Proposition validée par Tanguy : socle commun (manche de 3 min, scores, victoire, choix du mode), puis Chacun pour soi et Équipes ; ensuite Roi de la colline, Course, Capture du drapeau (grisés « bientôt » dans le menu).
+- Menu au lancement, la baie tourne derrière avec quatre bots ; celui qui choisit le mode entre aussitôt, l'ordinateur prend les autres places. « Changer de mode » dans la pause et sur l'écran de victoire.
+- Chacun pour soi : premier à 10 naufrages infligés, sinon le meilleur au bout du temps ; égalité = prolongation, le prochain naufrage gagne. Se couler soi-même ne rapporte rien.
+- Équipes : nord (Rouge, Orange) contre sud (Bleu, Turquoise), premier camp à 15 ; tir ami à 50 %, sans point. Bots : ne visent pas les équipiers, retiennent la bordée si un équipier est dans la ligne.
+- 8 nouveaux tests (35 en tout). Partie de bots en équipes : 5 à 2 au bout des 3 min, aucun équipier coulé.
+- Options : `--mode=ffa|equipes` (sans menu), `--chrono=S`.

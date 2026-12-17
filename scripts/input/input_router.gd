@@ -19,6 +19,8 @@ var slot_device: Dictionary = {}
 var _device_slot: Dictionary = {}
 var _orphans: Array[int] = []
 var _action_was_down: Dictionary = {}
+## Dernier appareil qui a appuyé sur quelque chose (pour faire entrer celui qui choisit le mode).
+var last_device: String = KEYBOARD
 
 
 func _ready() -> void:
@@ -27,6 +29,10 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		last_device = "pad:%d" % event.device
+	elif event is InputEventKey and event.pressed:
+		last_device = KEYBOARD
 	if event is InputEventJoypadButton and event.pressed:
 		var key := "pad:%d" % event.device
 		if event.button_index == JOY_BUTTON_START:
@@ -129,6 +135,20 @@ func _join(device: String) -> void:
 			_claim(device, slot, false)
 			joined.emit(slot)
 			return
+
+
+## Fait entrer un appareil précis (celui qui vient de choisir le mode).
+func join_device(device: String) -> void:
+	if not _device_slot.has(device):
+		_join(device)
+
+
+## Rend toutes les places tenues par l'ordinateur.
+func release_bots() -> void:
+	for slot in slot_device.keys():
+		if is_bot(slot):
+			slot_device.erase(slot)
+	_device_slot.erase("bot")
 
 
 ## Une place tenue par l'ordinateur.

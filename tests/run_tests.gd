@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_wall_escape()
 	_test_ram_damage_threshold_and_immunity()
 	_test_targets_respawn()
+	_test_match_rules()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -329,3 +330,51 @@ func _test_arena_layout() -> void:
 				found = true
 		sym = sym and found
 	_check(sym, "obstacles symétriques par rapport au centre")
+
+
+func _sink(sim: Simulation, victim: ShipState, author: int) -> void:
+	sim._respawn(victim)
+	victim.invuln = 0.0
+	victim.hull = 0.0
+	victim.last_damage_author = author
+	sim.step({})
+
+
+func _test_match_rules() -> void:
+	print("Manches et équipes")
+	var sim := _new_sim()
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	for i in cfg.ffa_target - 1:
+		_sink(sim, b, 0)
+	_check(sim.scores[0] == cfg.ffa_target - 1 and not sim.over, "chacun pour soi : un point par naufrage infligé")
+	_sink(sim, a, 0)
+	_check(sim.scores[0] == cfg.ffa_target - 1, "se couler soi-même ne rapporte rien")
+	_sink(sim, b, 0)
+	_check(sim.over and sim.winner == 0, "premier à %d naufrages gagne" % cfg.ffa_target)
+	# Égalité au bout du temps : prolongation, puis le prochain naufrage gagne.
+	sim = _new_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_sink(sim, b, 0)
+	_sink(sim, a, 1)
+	sim.time_left = sim.dt * 0.5
+	sim.step({})
+	_check(sim.overtime and not sim.over, "égalité au temps : prolongation")
+	_sink(sim, a, 1)
+	_check(sim.over and sim.winner == 1, "en prolongation, le prochain naufrage gagne")
+	# Équipes : pas de point pour un équipier coulé, dégâts amis réduits.
+	sim = _new_sim()
+	sim.set_mode("equipes")
+	var red1 := sim.add_ship(0)
+	var blue := sim.add_ship(1)
+	sim.add_ship(2)
+	_sink(sim, red1, 2)
+	_check(sim.team_scores[0] == 0 and sim.team_scores[1] == 0, "couler un équipier ne rapporte rien")
+	_sink(sim, blue, 2)
+	_check(sim.team_scores[0] == 1 and sim.scores[2] == 1, "le point va au joueur et à son équipe")
+	sim._respawn(red1)
+	red1.invuln = 0.0
+	sim._pending_damage.append({"ship": red1, "amount": 20.0, "author": 2, "cause": "ball"})
+	sim._apply_damage()
+	_check(is_equal_approx(red1.hull, cfg.ship_hull - 20.0 * cfg.friendly_fire), "un tir ami fait %d %% des dégâts" % int(cfg.friendly_fire * 100))

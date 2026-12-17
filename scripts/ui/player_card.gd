@@ -25,6 +25,8 @@ var hook_ready: float = 1.0
 var hooked: bool = false
 var item: String = ""
 var item_charges: int = 0
+## Naufrages infligés dans la manche (-1 = pas de manche).
+var score: int = -1
 var effect: String = ""
 var effect_left: float = 0.0
 var _time: float = 0.0
@@ -68,7 +70,14 @@ func _draw() -> void:
 	draw_circle(b, 9, Color(col, a))
 	_symbol_at(b, 6.0, Color(CREAM, a))
 	var x0 := 80.0
-	_text(Palette.PLAYER_NAMES[slot] + device_note, Vector2(x0, 32), 19, Color(col.lightened(0.3), a))
+	_text(Palette.name_of(slot) + device_note, Vector2(x0, 32), 19, Color(col.lightened(0.3), a))
+	if joined and score >= 0:
+		# Pastille dorée : naufrages infligés dans la manche.
+		var sc := Vector2(62, 18)
+		draw_circle(sc, 13, Color(INK, 0.9))
+		draw_circle(sc, 11, Color("e8b84a"))
+		var st := str(score)
+		draw_string(_font, sc + Vector2(-5.5 * st.length(), 6), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
 	if not joined:
 		_text("A ou Entrée pour jouer", Vector2(x0, 58), 15, Color(CREAM, 0.8))
 		return

@@ -101,7 +101,7 @@ func command(sim: Simulation) -> PlayerCommand:
 			if dist < cfg.flames_length + 0.5:
 				c.fire_left = side > 0.6
 				c.fire_right = side < -0.6
-		elif dist < cfg.cannon_range * 0.95:
+		elif dist < cfg.cannon_range * 0.95 and not _mate_in_line(sim, s, aim, dist):
 			if side > need and s.cd_left <= 0.0:
 				c.fire_left = true
 			elif side < -need and s.cd_right <= 0.0:
@@ -135,7 +135,7 @@ func command(sim: Simulation) -> PlayerCommand:
 	# Mine : un adversaire nous colle au train.
 	if _mine_wait <= 0.0 and s.ammo >= cfg.mine_cost + cfg.broadside_cost:
 		for o in sim.ships:
-			if o == s or not o.alive:
+			if not o.alive or not sim.is_enemy(s.slot, o.slot):
 				continue
 			var rel := o.pos - s.pos
 			if rel.length() < 8.0 and rel.normalized().dot(s.forward()) < -0.75:
@@ -157,6 +157,20 @@ func command(sim: Simulation) -> PlayerCommand:
 		want = _unstick_dir
 	c.move = want
 	return c
+
+
+## Un équipier entre nous et la proie : on retient sa bordée.
+func _mate_in_line(sim: Simulation, s: ShipState, aim: Vector2, dist: float) -> bool:
+	if sim.mode != "equipes":
+		return false
+	for o in sim.ships:
+		if o == s or not o.alive or not sim.same_team(s.slot, o.slot):
+			continue
+		var rel := o.pos - s.pos
+		var along := rel.dot(aim)
+		if along > 0.0 and along < dist + 2.0 and absf(rel.cross(aim)) < 3.0:
+			return true
+	return false
 
 
 func _blocked(sim: Simulation, a: Vector2, b: Vector2) -> bool:
@@ -193,7 +207,7 @@ func _nearest_enemy(sim: Simulation, s: ShipState) -> int:
 	var best := -1
 	var best_d := INF
 	for o in sim.ships:
-		if o == s or not o.alive:
+		if not o.alive or not sim.is_enemy(s.slot, o.slot):
 			continue
 		var d := o.pos.distance_squared_to(s.pos)
 		if d < best_d:
