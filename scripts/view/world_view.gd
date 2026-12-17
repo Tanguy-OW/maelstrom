@@ -301,6 +301,18 @@ func _build_environment() -> void:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.15
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	if "--lueur" in OS.get_cmdline_user_args():
+		# Essai : lueur plus franche sur ce qui est vraiment lumineux
+		# (étincelles, éclairs, reflets du soleil), le reste intact.
+		env.glow_intensity = 0.9
+		env.glow_strength = 1.1
+		env.glow_bloom = 0.04
+		env.glow_hdr_threshold = 0.85
+		env.glow_hdr_scale = 2.4
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+		env.set_glow_level(1, 1.0)
+		env.set_glow_level(3, 0.8)
+		env.set_glow_level(5, 0.4)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -453,9 +465,64 @@ func _build_arena() -> void:
 	nt.normalize = true
 	sm.set_shader_parameter("noise_tex", nt)
 	water.material_override = sm
+	if "--eau=boujie" in OS.get_cmdline_user_args():
+		water.material_override = _boujie_water()
+		var fine := PlaneMesh.new()
+		fine.size = pm.size
+		fine.subdivide_width = 300
+		fine.subdivide_depth = 180
+		water.mesh = fine
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arena_root.add_child(water)
 	ArenaDressing.build(_arena_root, sim.arena)
+
+
+## Essai : l'eau « Boujie » (Zach Bernal, licence MIT), réglée pour la baie.
+func _boujie_water() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://addons/boujie_water_shader/shader/water.gdshader")
+	var d := "res://addons/boujie_water_shader/shader/"
+	var params := {
+		"albedo": Color(0.02, 0.3, 0.42, 0.35), "albedo_fresnel": Color(0.3, 0.6, 0.75, 1.0),
+		"specular": 0.45, "roughness": 0.12, "metallic": 0.0,
+		"vertex_displace_from_mesh_normal": true, "normal_wave_from_mesh_normal": true,
+		"texture_albedo": load(d + "ocean_albedo_1.png"), "texture_foam": load(d + "foam_1.png"),
+		"texture_refraction": load(d + "refraction.png"), "refraction": 0.06,
+		"refraction_texture_channel": Vector4(1, 0, 0, 0), "refraction_opacity": 0.8,
+		"shore_start_blend": 0.0, "shore_end_blend": 0.5,
+		"distance_fade_min": 2000.0, "distance_fade_max": 4000.0, "near_fade_min": 0.0, "near_fade_max": 0.1,
+		"foam_fade_min": 500.0, "foam_fade_max": 1400.0, "shore_fade_min": 500.0, "shore_fade_max": 1400.0,
+		"vertex_wave_fade_min": 500.0, "vertex_wave_fade_max": 1400.0,
+		"depth_fog_fade_min": 500.0, "depth_fog_fade_max": 1400.0, "refraction_scaling_distance_min": 200.0,
+		"uv_blend_sharpness": 2.0, "uv_tri_scale": Vector3(14, 14, 14),
+		"color_deep": Color(0.01, 0.17, 0.27, 1.0), "color_shallow": Color(0.03, 0.45, 0.47, 1.0),
+		"beers_law": 0.5, "depth_offset": -0.1,
+		"albedo_snell": Color(0.0, 0.1, 0.24, 1.0), "snell_tightness": 0.6,
+		"WaveCount": 4,
+		"WaveSteepnesses": PackedFloat32Array([0.6, 0.5, 0.7, 0.4]),
+		"WaveAmplitudes": PackedFloat32Array([0.12, 0.08, 0.06, 0.05]),
+		"WaveDirectionsDegrees": PackedFloat32Array([20, 300, 95, 160]),
+		"WaveFrequencies": PackedFloat32Array([0.35, 0.6, 0.9, 1.2]),
+		"WaveSpeeds": PackedFloat32Array([1.0, 1.4, 1.1, 1.6]),
+		"WavePhases": PackedFloat32Array([0, 1, 2, 3]),
+		"FoamWaveCount": 3,
+		"FoamWaveSteepnesses": PackedFloat32Array([0.7, 0.5, 0.8]),
+		"FoamWaveAmplitudes": PackedFloat32Array([0.25, 0.2, 0.3]),
+		"FoamWaveDirectionsDegrees": PackedFloat32Array([25, 315, 77]),
+		"FoamWaveFrequencies": PackedFloat32Array([0.2, 0.3, 0.25]),
+		"FoamWaveSpeeds": PackedFloat32Array([1.0, 1.3, 0.8]),
+		"FoamWavePhases": PackedFloat32Array([0, 0, 0]),
+		"UVWaveCount": 2,
+		"UVWaveSteepnesses": PackedFloat32Array([0.5, 0.5]),
+		"UVWaveAmplitudes": PackedFloat32Array([0.3, 0.2]),
+		"UVWaveDirectionsDegrees": PackedFloat32Array([0, 120]),
+		"UVWaveFrequencies": PackedFloat32Array([0.3, 0.5]),
+		"UVWaveSpeeds": PackedFloat32Array([0.5, 0.7]),
+		"UVWavePhases": PackedFloat32Array([0, 0]),
+	}
+	for k in params:
+		m.set_shader_parameter(k, params[k])
+	return m
 
 
 func _make_buoy() -> Node3D:
