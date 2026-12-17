@@ -24,6 +24,16 @@ var _roll: float = 0.0
 var _kick: float = 0.0
 var _sink_time: float = 0.0
 var _time: float = 0.0
+## Silhouette vue « à travers » les maisons et les ponts, et nom affiché au départ.
+var _ghost: Array[MeshInstance3D] = []
+const GHOST_SHADER := preload("res://scripts/view/ghost.gdshader")
+const MARK_SHADER := preload("res://scripts/view/ship_mark.gdshader")
+var _marks: Array[MeshInstance3D] = []
+var _ghost_flat: StandardMaterial3D
+var _ghost_mat: ShaderMaterial
+var _ghost_amount: float = 0.0
+var _tag: Label3D
+var _tag_time: float = 0.0
 
 
 func build(p_slot: int, cfg: GameConfig) -> void:
@@ -60,6 +70,7 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	_ring.material_override = Palette.flat(Color(col, 0.85))
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
+	_build_ghost(col)
 	_wake = _make_wake()
 	add_child(_wake)
 	_bow = _make_wake()
@@ -99,6 +110,9 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_body.rotation.x = minf(_sink_time * 0.5, 0.6)
 		_body.visible = _sink_time < 2.4
 		_ring.visible = false
+		_tag_time = 0.0
+		_set_ghost(0.0)
+		_tag.visible = false
 		_wake.emitting = false
 		_bow.emitting = false
 		_smoke.emitting = false
@@ -108,6 +122,7 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 		_sink_time = 0.0
 		_body.position.y = 0.0
 	_ring.visible = true
+	_update_tag(delta)
 	var speed := s.vel.length()
 	var k := clampf(speed / _cfg.ship_max_speed, 0.0, 1.0)
 	# Gîte : on penche vers l'extérieur du virage, d'autant plus qu'on va vite ;
@@ -292,3 +307,92 @@ func _make_smoke() -> CPUParticles3D:
 	p.mesh = mesh
 	p.emitting = false
 	return p
+
+
+## Silhouette : la coque et le cercle redessinés par-dessus tout, en couleur du joueur,
+## et seulement quand le navire passe derrière une rangée de maisons ou sous un pont.
+func _build_ghost(col: Color) -> void:
+	# Rendu du navigateur (Compatibilité) : pas de stencil. On dessine alors seulement le
+	# cercle, par-dessus tout, tant que le navire est caché.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		var flat := StandardMaterial3D.new()
+		flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flat.no_depth_test = true
+		flat.render_priority = 20
+		flat.albedo_color = Color(col.lightened(0.2), 0.0)
+		_ghost_flat = flat
+		_add_ghost(_ring, flat)
+	else:
+		# Test de profondeur inversé : la silhouette ne se dessine que là où quelque chose
+		# passe devant le navire ; le stencil évite que le navire se masque lui-même.
+		_ghost_mat = ShaderMaterial.new()
+		_ghost_mat.shader = GHOST_SHADER
+		_ghost_mat.render_priority = 20
+		_ghost_mat.set_shader_parameter("col", Color(col.lightened(0.2), 1.0))
+		var mark_mat := ShaderMaterial.new()
+		mark_mat.shader = MARK_SHADER
+		mark_mat.render_priority = 10
+		for n in _body.find_children("*", "MeshInstance3D", true, false):
+			var src_m := n as MeshInstance3D
+			if src_m.mesh == null:
+				continue
+			var m := MeshInstance3D.new()
+			m.mesh = src_m.mesh
+			m.material_override = mark_mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.visible = false
+			src_m.add_child(m)
+			_marks.append(m)
+		var hull := _model.get_node_or_null("Hull") as MeshInstance3D
+		if hull != null:
+			_add_ghost(hull, _ghost_mat)
+		_add_ghost(_ring, _ghost_mat)
+	# Le nom du joueur, au-dessus du mât, les premières secondes après l'entrée en jeu.
+	_tag = Label3D.new()
+	_tag.text = Palette.name_of(slot)
+	_tag.font_size = 48
+	_tag.pixel_size = 0.034
+	_tag.outline_size = 14
+	_tag.modulate = col.lightened(0.25)
+	_tag.outline_modulate = Color(0.05, 0.04, 0.03, 0.9)
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.no_depth_test = true
+	_tag.render_priority = 21
+	_tag.position.y = 5.4
+	add_child(_tag)
+
+
+## 0 = navire bien visible, 1 = navire caché : la silhouette apparaît en douceur.
+func _add_ghost(src: MeshInstance3D, m: Material) -> void:
+	var g := MeshInstance3D.new()
+	g.mesh = src.mesh
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visible = false
+	src.add_child(g)
+	_ghost.append(g)
+
+
+func set_hidden_amount(target: float, delta: float) -> void:
+	_ghost_amount = move_toward(_ghost_amount, target, delta * 5.0)
+	_set_ghost(_ghost_amount)
+
+
+func _set_ghost(a: float) -> void:
+	if _ghost_mat != null:
+		_ghost_mat.set_shader_parameter("alpha", 0.7 * a)
+	else:
+		_ghost_flat.albedo_color.a = 0.8 * a
+	for g in _ghost:
+		g.visible = a > 0.01
+	for m in _marks:
+		m.visible = a > 0.01
+
+
+func _update_tag(delta: float) -> void:
+	_tag_time += delta
+	var a := clampf(3.5 - _tag_time, 0.0, 1.0)
+	_tag.visible = a > 0.0
+	_tag.modulate.a = a
+	_tag.outline_modulate.a = 0.9 * a

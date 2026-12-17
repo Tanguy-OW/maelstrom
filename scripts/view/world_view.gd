@@ -153,7 +153,11 @@ func sync(frac: float, delta: float) -> void:
 			add_child(v)
 			v.build(s.slot, sim.cfg)
 			_ships[s.id] = v
-		(_ships[s.id] as ShipView).sync(s, frac, delta)
+		var sv := _ships[s.id] as ShipView
+		sv.sync(s, frac, delta)
+		if s.alive:
+			var p := s.prev_pos.lerp(s.pos, frac)
+			sv.set_hidden_amount(1.0 if _hidden_from_camera(p) else 0.0, delta)
 	_prune(_ships, seen)
 	# Boulets, avec une petite courbe en cloche pour l'effet de tir en cloche.
 	seen = {}
@@ -539,6 +543,24 @@ func _build_arena() -> void:
 	_arena_name = sim.arena.name
 	ArenaDressing.build(_arena_root, sim.arena)
 	_apply_theme()
+
+
+## Le navire en p est-il caché par un pâté de maisons ou un pont ? La caméra regarde
+## vers le nord (−Z) avec une plongée fixe : ce qui masque un navire se trouve juste au sud.
+func _hidden_from_camera(p: Vector2) -> bool:
+	var arena := sim.arena
+	for t: float in [0.4, 1.2, 2.0, 2.8]:
+		var q := p + Vector2(0.0, t)
+		if arena.theme == "port":
+			for i in arena.islands.size():
+				var kind := arena.rect_kinds[i]
+				if (kind == "pate" or kind == "douane") and arena.islands[i].has_point(q):
+					return true
+		if t <= 2.0:
+			for b in arena.bridges:
+				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, b[0], b[1])) < 1.3:
+					return true
+	return false
 
 
 ## Lumière et couleur de l'eau propres à chaque carte. Le Port de contrebande est pris

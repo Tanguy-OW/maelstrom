@@ -199,3 +199,9 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Maisons faites maison (PortModels) : basses, toits à rangs de tuiles ou d'ardoise, pignons sur rue pour les étroites, volets colorés, fenêtres parfois allumées, cheminées. Lanternes aux coins des quais, grues sur les quais du Bassin. Lumière d'heure dorée, eau de port vert-bleu.
 - Bots : le calcul de chemin (BotNav) sert maintenant dans tous les modes dès que le but est caché derrière un quai. Partie de 90 s dans le port : 1 à 3 % du temps à l'arrêt ; une manche complète dans chaque mode se termine normalement (tests/mode_check.gd).
 - Menu : bouton « Carte » au-dessus des modes ; la partie de démonstration change de carte derrière. Option d'essai `--changer-carte`.
+
+## Navires visibles à travers le décor (17 déc.)
+- Problème vu dans le port : un navire disparaît derrière une rangée de maisons ou sous un pont.
+- Silhouette : quand un pâté de maisons ou un pont se trouve juste au sud du navire (la caméra regarde vers le nord), la coque et le cercle se redessinent en couleur du joueur, mais seulement sur la partie cachée (test de profondeur inversé + stencil pour que le navire ne se masque pas lui-même). Apparition et disparition en douceur.
+- Version navigateur (rendu Compatibilité, sans stencil) : seul le cercle passe par-dessus le décor.
+- Nom du joueur au-dessus du mât pendant 3 s à l'entrée en jeu et après chaque naufrage.
