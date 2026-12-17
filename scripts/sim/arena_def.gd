@@ -27,6 +27,8 @@ var hill_spots: Array[Vector2] = []
 var race_gates: Array[PackedVector2Array] = []
 var race_grid: Array[Vector2] = []
 var race_heading: float = 0.0
+## Capture du drapeau : le coffre de chaque équipe (0 = nord, 1 = sud).
+var flag_homes: Array[Vector2] = []
 ## Univers visuel : "" (port du Bassin d'essai) ou "kraken".
 var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
@@ -107,6 +109,7 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 		PackedVector2Array([Vector2(-22, 17.0), Vector2(-22, 6.0)]),
 		PackedVector2Array([Vector2(-18, -4.0), Vector2(-30, -4.0)]),
 	]
+	a.flag_homes = [Vector2(-20, -13), Vector2(20, 13)]
 	a.race_grid = [Vector2(-5, -10.0), Vector2(-5, -6.5), Vector2(-8.5, -10.0), Vector2(-8.5, -6.5)]
 	a.race_heading = 0.0
 	return a
@@ -198,6 +201,8 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 		a.race_gates.append(PackedVector2Array([g[0], g[1]]))
 	for g in half_gates:
 		a.race_gates.append(PackedVector2Array([-g[0], -g[1]]))
+	# 6) Capture du drapeau : chaque coffre au fond d'une crique, du côté de son équipe.
+	a.flag_homes = [Vector2(-24.0, -24.4), Vector2(24.0, 24.4)]
 	a.race_grid = [Vector2(-6.0, -19.0), Vector2(-6.0, -23.5), Vector2(-10.0, -19.0), Vector2(-10.0, -23.5)]
 	a.race_heading = 0.0
 	a.spawns = [Vector2(-w + 11.0, -h + 9.0), Vector2(w - 11.0, h - 9.0), Vector2(w - 11.0, -h + 9.0), Vector2(-w + 11.0, h - 9.0)]

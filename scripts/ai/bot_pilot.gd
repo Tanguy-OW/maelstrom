@@ -26,6 +26,9 @@ var _aim_slack := 0.0
 var _wander := Vector2.ZERO
 var _mine_wait := 0.0
 var _hook_wait := 0.0
+var _route_wait := 0.0
+var _route_goal := Vector2.INF
+var _route_point := Vector2.ZERO
 
 
 func _init(p_slot: int, seed_value: int = 1) -> void:
@@ -51,6 +54,12 @@ func command(sim: Simulation) -> PlayerCommand:
 		_retarget = rng.randf_range(3.0, 6.0)
 		if rng.randf() < 0.3:
 			_orbit = -_orbit
+	if sim.mode == "drapeau":
+		# Notre coffre est volé : on prend son porteur pour proie.
+		var thief := sim.flag_carrier[sim.teams[slot]]
+		if thief >= 0 and sim.get_ship(thief) != null:
+			_target = thief
+			target = sim.get_ship(thief)
 	_mine_wait -= dt
 	_hook_wait -= dt
 	var want := Vector2.ZERO
@@ -144,6 +153,8 @@ func command(sim: Simulation) -> PlayerCommand:
 				break
 	if sim.mode == "colline" and not (dry and supply != null):
 		want = _hill_course(sim, s, want)
+	if sim.mode == "drapeau" and not (dry and supply != null):
+		want = _flag_course(sim, s, want)
 	if sim.mode == "course":
 		# Course : la route d'abord ; on ne fait un détour que pour une caisse toute proche.
 		if not (supply != null and s.pos.distance_to(supply.pos) < 7.0):
@@ -186,6 +197,68 @@ func _hill_course(sim: Simulation, s: ShipState, fight: Vector2) -> Vector2:
 	return orbit
 
 
+## Capture du drapeau. Les places 0 et 1 attaquent, les places 2 et 3 gardent le coffre.
+## Le porteur file droit chez lui ; on court après celui qui a volé notre coffre ;
+## on ramène notre coffre tombé à l'eau ; sinon l'attaquant va voler, le gardien patrouille.
+func _flag_course(sim: Simulation, s: ShipState, fight: Vector2) -> Vector2:
+	var t: int = sim.teams[slot]
+	var e := 1 - t
+	var attacker := slot < 2
+	var goal := Vector2.INF
+	var calm := false
+	if sim.carries_flag(slot):
+		goal = sim.flag_home(t)
+		fight = Vector2.ZERO
+	elif sim.flag_carrier[t] >= 0:
+		var thief := sim.get_ship(sim.flag_carrier[t])
+		goal = thief.pos if thief != null else sim.flag_pos[t]
+	elif not sim.flag_at_home(t) and (not attacker or s.pos.distance_to(sim.flag_pos[t]) < 25.0):
+		goal = sim.flag_pos[t]
+	elif attacker:
+		if sim.flag_carrier[e] >= 0 and sim.flag_carrier[e] != slot:
+			# Un équipier porte le coffre : on l'escorte.
+			var mate := sim.get_ship(sim.flag_carrier[e])
+			goal = mate.pos + mate.vel * 0.6 if mate != null else sim.flag_pos[e]
+		else:
+			goal = sim.flag_pos[e]
+	else:
+		# Gardien : il reste devant l'entrée de sa crique et chasse les intrus.
+		var home := sim.flag_home(t)
+		var door := _cove_door(home)
+		var intruder := false
+		for o in sim.ships:
+			if o.alive and sim.is_enemy(slot, o.slot) and o.pos.distance_to(home) < 20.0:
+				intruder = true
+		if intruder and fight != Vector2.ZERO:
+			return fight
+		goal = door
+		calm = true
+	var aim := _route(sim, s, goal)
+	var to := aim - s.pos
+	if calm and to.length() < 5.0:
+		# Il tourne en rond devant la crique.
+		return (to.normalized().rotated(PI * 0.5 * _orbit) + to.normalized() * 0.3).normalized()
+	var dir := to.normalized()
+	if fight != Vector2.ZERO and to.length() > 8.0:
+		return (dir * 0.65 + fight.normalized() * 0.35).normalized()
+	return dir
+
+
+## Chemin à travers la baie (recalculé deux fois par seconde, ou si le but a bougé).
+func _route(sim: Simulation, s: ShipState, goal: Vector2) -> Vector2:
+	_route_wait -= sim.dt
+	if _route_wait <= 0.0 or goal.distance_to(_route_goal) > 4.0 or s.pos.distance_to(_route_point) < 1.5:
+		_route_goal = goal
+		_route_point = BotNav.of(sim.arena, sim.cfg).next_point(s.pos, goal)
+		_route_wait = 0.5
+	return _route_point
+
+
+## L'entrée d'une crique : un peu vers le large, par où l'on passe.
+func _cove_door(p: Vector2) -> Vector2:
+	return p + Vector2(0.0, -signf(p.y) * 7.5)
+
+
 ## Course : viser un point de la porte suivante, du côté qui coupe vers la porte d'après.
 func _race_course(sim: Simulation, s: ShipState) -> Vector2:
 	var gi := sim.next_gate(s.slot)
@@ -207,7 +280,7 @@ func _race_course(sim: Simulation, s: ShipState) -> Vector2:
 
 ## Un équipier entre nous et la proie : on retient sa bordée.
 func _mate_in_line(sim: Simulation, s: ShipState, aim: Vector2, dist: float) -> bool:
-	if sim.mode != "equipes":
+	if not sim.team_mode():
 		return false
 	for o in sim.ships:
 		if o == s or not o.alive or not sim.same_team(s.slot, o.slot):

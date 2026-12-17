@@ -261,6 +261,19 @@ func handle_events(events: Array[Dictionary]) -> void:
 				fx.pop(p, Palette.color(e["author"]))
 				fx.splash(p, 1.2)
 				sfx.play("pop", -2.0)
+			"flag_take":
+				fx.pop(p, Palette.TEAM_MAIN[e["target"]])
+				sfx.play("pop", -2.0)
+			"capture":
+				fx.pop(p, Palette.color(e["author"]))
+				fx.splash(p, 1.5)
+				sfx.play("cannon", -2.0)
+			"flag_drop":
+				fx.splash(p, 1.0)
+				sfx.play("splash", -6.0)
+			"flag_return":
+				fx.pop(p, Palette.TEAM_MAIN[e["target"]])
+				sfx.play("pop", -6.0)
 			"countdown":
 				sfx.play("thud", -2.0 if e["target"] == 0 else -8.0)
 

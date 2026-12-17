@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_match_rules()
 	_test_hill()
 	_test_race()
+	_test_flags()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -445,3 +446,46 @@ func _test_race() -> void:
 		for k in n:
 			_cross(sim, a, (sim.race_passed[0] + 1) % n)
 	_check(sim.over and sim.winner == 0, "%d tours bouclés : la course est gagnée (%d portes)" % [cfg.race_laps, sim.race_passed[0]])
+
+
+func _test_flags() -> void:
+	print("Capture du drapeau")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("kraken", cfg), 1)
+	sim.set_mode("drapeau")
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	_check(sim.teams[0] == 0 and sim.teams[1] == 1 and sim.is_enemy(0, 1), "rouges contre bleus")
+	var far := Vector2(0, 14)
+	_place(a, far, 0.0)
+	_place(b, sim.flag_home(0), 0.0)
+	sim.step({})
+	_check(sim.flag_carrier[0] == 1, "toucher le coffre adverse : on l'emporte")
+	b.item = "vitesse"
+	b.item_charges = 1
+	var cmd := PlayerCommand.new()
+	cmd.item_pressed = true
+	sim.step({1: cmd})
+	_check(b.item == "vitesse" and b.effect != "vitesse", "le porteur ne peut pas se servir de ses objets")
+	_place(b, Vector2(20, 0), 0.0)
+	sim.step({})
+	_check(sim.flag_pos[0] == b.pos, "le coffre suit son porteur")
+	_place(b, sim.flag_home(1), 0.0)
+	sim.step({})
+	_check(sim.team_scores[1] == 1 and sim.flag_at_home(0), "rapporté chez soi : un point, le coffre rentre")
+	_place(b, sim.flag_home(0), 0.0)
+	sim.step({})
+	_place(b, Vector2(20, 0), 0.0)
+	b.hull = 0.0
+	b.last_damage_author = 0
+	sim.step({})
+	_check(sim.flag_carrier[0] == -1 and sim.flag_pos[0].distance_to(Vector2(20, 0)) < 1.0, "porteur coulé : le coffre tombe à l'eau")
+	_check(sim.scores[0] == 0, "en capture du drapeau, couler ne rapporte rien")
+	_place(a, sim.flag_pos[0], 0.0)
+	sim.step({})
+	_check(sim.flag_at_home(0), "un équipier touche son coffre tombé : il rentre chez lui")
+	sim.flag_pos[0] = Vector2(0, -14)
+	sim.flag_timer[0] = cfg.flag_return
+	_place(a, far, 0.0)
+	for i in int(cfg.flag_return / sim.dt) + 2:
+		sim.step({})
+	_check(sim.flag_at_home(0), "un coffre laissé à l'eau rentre seul au bout de %d s" % int(cfg.flag_return))

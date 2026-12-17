@@ -26,6 +26,7 @@ var _hill_next: Node3D
 var _hill_pos: Vector3 = Vector3.ZERO
 var _time: float = 0.0
 var _race: Node3D
+var _flags: Array[Node3D] = []
 var _arrows: Dictionary = {}
 
 
@@ -42,6 +43,9 @@ func reset(p_sim: Simulation) -> void:
 	if _race != null:
 		_race.queue_free()
 		_race = null
+	for f in _flags:
+		f.queue_free()
+	_flags.clear()
 	for k in _arrows.keys():
 		_arrows[k].queue_free()
 	_arrows.clear()
@@ -54,6 +58,7 @@ func sync(frac: float, delta: float) -> void:
 	_sync_shells()
 	_sync_hill(delta)
 	_sync_race()
+	_sync_flags(frac)
 	for s in sim.ships:
 		var p := s.prev_pos.lerp(s.pos, frac)
 		var h := lerp_angle(s.prev_heading, s.heading, frac)
@@ -300,15 +305,15 @@ const BUOY_BLACK := Color("2a2a30")
 
 
 func _sync_race() -> void:
-	if sim.mode != "course":
+	if sim.mode != "course" and sim.mode != "drapeau":
 		return
-	if _race == null:
+	if _race == null and sim.mode == "course":
 		_race = Node3D.new()
 		add_child(_race)
 		for i in sim.arena.race_gates.size():
 			_race.add_child(_make_gate(i))
 	# Flotteurs et bouées qui dansent sur l'eau.
-	for gate in _race.get_children():
+	for gate in (_race.get_children() if _race != null else []):
 		var k := 0
 		for f in gate.get_children():
 			f.position.y = (f.get_meta("y0", 0.0) as float) + sin(_time * 2.2 + k * 0.7) * 0.05
@@ -324,13 +329,123 @@ func _sync_race() -> void:
 			arrow = _make_arrow(s.slot)
 			add_child(arrow)
 			_arrows[s.slot] = arrow
-		var to := sim.gate_center(sim.next_gate(s.slot)) - s.pos
+		var to := _objective(s) - s.pos
 		var dir := to.normalized()
 		var p := s.pos + dir * 3.4
 		arrow.position = Vector3(p.x, 0.35 + 0.06 * sin(_time * 5.0), p.y)
 		arrow.rotation.y = -dir.angle()
 	for k in _arrows.keys():
 		_arrows[k].visible = seen.has(k)
+
+
+## Où la flèche d'un navire pointe : sa prochaine porte, ou le coffre à aller chercher.
+func _objective(s: ShipState) -> Vector2:
+	if sim.mode == "course":
+		return sim.gate_center(sim.next_gate(s.slot))
+	var t: int = sim.teams[s.slot]
+	if sim.carries_flag(s.slot):
+		return sim.flag_home(t)
+	if not sim.flag_at_home(t):
+		return sim.flag_pos[t]
+	return sim.flag_pos[1 - t]
+
+
+# --- Capture du drapeau : coffres et bases ------------------------------------
+
+func _sync_flags(frac: float) -> void:
+	if sim.mode != "drapeau":
+		return
+	if _flags.is_empty():
+		for t in 2:
+			var home := _make_base(t)
+			var h := sim.flag_home(t)
+			home.position = Vector3(h.x, 0.0, h.y)
+			add_child(home)
+			var chest := _make_chest(t)
+			add_child(chest)
+			_flags.append(chest)
+	for t in 2:
+		var chest := _flags[t]
+		var c := sim.flag_carrier[t]
+		var timer: Node3D = chest.get_node("Timer")
+		if c >= 0 and sim.get_ship(c) != null:
+			# Sur le pont du porteur, bien visible.
+			var s := sim.get_ship(c)
+			var p := s.prev_pos.lerp(s.pos, frac)
+			chest.position = Vector3(p.x, 1.9 + 0.08 * sin(_time * 6.0), p.y)
+			chest.rotation.y = _time * 1.5
+			chest.scale = Vector3.ONE
+			timer.visible = false
+		else:
+			var p := sim.flag_pos[t]
+			chest.position = Vector3(p.x, 0.25 + 0.07 * sin(_time * 2.0 + t), p.y)
+			chest.rotation.y = 0.3 + t * PI
+			chest.scale = Vector3.ONE * 1.3
+			# À l'eau : un cercle blanc se resserre jusqu'au retour au bercail.
+			var dropped := not sim.flag_at_home(t)
+			timer.visible = dropped
+			if dropped:
+				var k := clampf(sim.flag_timer[t] / sim.cfg.flag_return, 0.05, 1.0)
+				timer.scale = Vector3(2.0 * k, 1.0, 2.0 * k)
+				timer.rotation.y = -chest.rotation.y
+
+
+## Un coffre de pirate aux couleurs de l'équipe : bois peint, ferrures dorées.
+func _make_chest(t: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Chest"
+	var body_col := Palette.TEAM_MAIN[t]
+	var wood := ToyModels.paint(body_col.darkened(0.15))
+	var lid := ToyModels.paint(body_col)
+	var gold := ToyModels.paint(Color("e2b44a"))
+	ToyModels.part(root, ToyModels.box(Vector3(1.5, 0.75, 1.0)), Vector3(0, 0.38, 0), wood)
+	ToyModels.part(root, ToyModels.cyl(0.5, 0.5, 1.5, 12), Vector3(0, 0.75, 0), lid, Vector3.ONE, Vector3(0, 0, PI * 0.5)).scale = Vector3(1.0, 1.0, 1.0)
+	for x in [-0.5, 0.5]:
+		ToyModels.part(root, ToyModels.box(Vector3(0.14, 0.8, 1.04)), Vector3(x, 0.4, 0), gold)
+		ToyModels.part(root, ToyModels.cyl(0.53, 0.53, 0.14, 12), Vector3(x, 0.75, 0), gold, Vector3.ONE, Vector3(0, 0, PI * 0.5))
+	ToyModels.part(root, ToyModels.box(Vector3(0.26, 0.3, 0.1)), Vector3(0, 0.62, 0.52), gold)
+	# Colonne de lumière : on repère le coffre de loin, même sur le pont d'un voleur.
+	var beam := MeshInstance3D.new()
+	var bmesh := ToyModels.cyl(0.55, 0.55, 7.0, 20)
+	bmesh.cap_top = false
+	bmesh.cap_bottom = false
+	beam.mesh = bmesh
+	var bm := Palette.flat(Color(body_col.lightened(0.3), 0.16))
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.material_override = bm
+	beam.position.y = 3.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
+	var timer := MeshInstance3D.new()
+	timer.name = "Timer"
+	timer.mesh = ToyModels.torus(0.9, 1.0)
+	timer.material_override = Palette.flat(Color(1, 1, 1, 0.8))
+	timer.position.y = -0.15
+	timer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(timer)
+	return root
+
+
+## La base : un cercle aux couleurs de l'équipe, là où dort son coffre
+## (et où l'on rapporte celui de l'adversaire).
+func _make_base(t: int) -> Node3D:
+	var root := Node3D.new()
+	var r := sim.cfg.flag_touch + 0.6
+	var ring := MeshInstance3D.new()
+	ring.mesh = ToyModels.torus(0.9, 1.0)
+	ring.material_override = Palette.flat(Color(Palette.TEAM_MAIN[t].lightened(0.15), 0.9))
+	ring.scale = Vector3(r, 1.0, r)
+	ring.position.y = 0.1
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	var disc := MeshInstance3D.new()
+	disc.mesh = ToyModels.cyl(1.0, 1.0, 0.02, 32)
+	disc.material_override = Palette.flat(Color(Palette.TEAM_MAIN[t], 0.18))
+	disc.scale = Vector3(r, 1.0, r)
+	disc.position.y = 0.07
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disc)
+	return root
 
 
 ## Une porte : deux bouées à fanion, reliées par une ligne de flotteurs.

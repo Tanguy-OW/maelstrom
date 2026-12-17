@@ -182,3 +182,12 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Affichage : flèche de la couleur du joueur devant son navire, vers sa prochaine porte ; lignes de flotteurs rouges et blancs entre les bouées ; rang dans le médaillon du cartouche ; bandeau « Rouge en tête · tour 2 / 5 » ; écran de fin avec tours et portes de chacun.
 - Bots : visent le point de la porte qui coupe vers la suivante, ne se détournent que pour une caisse toute proche, utilisent la vitesse en ligne droite ; ils tirent toujours sur qui passe à portée.
 - 7 nouveaux tests (45 en tout). Courses de bots : 111 s et 129 s dans la Baie, arrivées serrées. Également un tracé de 6 portes dans le Bassin d'essai.
+
+## Capture du drapeau : « Coffres volés » (17 déc.)
+- Rouges (nord : Rouge, Orange) contre bleus (sud : Bleu, Turquoise). Chaque coffre dort au fond d'une crique de son camp, dans un cercle de sa couleur ; une colonne de lumière le signale de loin.
+- On touche le coffre adverse pour l'emporter (il tourne sur le pont du porteur) ; on le rapporte dans son propre cercle : un point. Pas besoin que son propre coffre soit chez soi (règle la plus simple).
+- Le porteur va à 85 % de sa vitesse et ne peut pas se servir de ses objets (canons, grappin et mines restent). Coulé, il lâche le coffre à l'eau ; un équipier qui le touche le renvoie chez lui, un adversaire le reprend ; sinon il rentre seul en 20 s (cercle blanc qui se resserre).
+- Premiers à 3 coffres, sinon les meilleurs au bout de 5 min ; égalité : le prochain coffre gagne. Les naufrages ne rapportent rien.
+- Flèche de couleur : vers le coffre adverse, vers son propre coffre s'il est volé ou à l'eau, vers chez soi quand on porte.
+- Bots : places 0 et 1 attaquent (volent, escortent le porteur), 2 et 3 gardent l'entrée de leur crique. Nouveau : BotNav, quadrillage de points d'eau libre tous les 4 u et plus court chemin, pour sortir des criques et contourner les jetées (avant, les attaquants restaient coincés contre leur propre crique).
+- 9 nouveaux tests (54 en tout). Manches de bots dans la Baie : 248 et 265 s, 3 à 1, une douzaine de vols, une vingtaine de naufrages.

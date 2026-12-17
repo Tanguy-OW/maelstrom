@@ -129,3 +129,12 @@ extends Resource
 @export var race_laps: int = 5
 @export var race_time: float = 240.0
 @export var race_countdown: float = 3.0
+
+@export_group("Capture du drapeau")
+## Coffres rapportés pour gagner, durée de la manche, retour seul d'un coffre tombé,
+## et vitesse de celui qui porte un coffre (il est chargé).
+@export var flag_target: int = 3
+@export var flag_time: float = 300.0
+@export var flag_return: float = 20.0
+@export var flag_carrier_speed: float = 0.85
+@export var flag_touch: float = 1.9

@@ -8,7 +8,7 @@ extends Node
 ##   --sans-bots       personne ne prend les places libres
 ##   --arena=NOM       "kraken" (par défaut) ou "bassin"
 ##   --chrono=S        durée de la manche en secondes (essais)
-##   --mode=NOM        "ffa" ou "equipes" : lance directement la manche, sans menu
+##   --mode=NOM        "ffa", "equipes", "colline", "course" ou "drapeau" : lance directement la manche, sans menu
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
 ##   --clip=N          au lieu d'une image : N images successives (FICHIER-0001.png…), pour une vidéo
 
@@ -190,7 +190,7 @@ func _start_mode(mode: String) -> void:
 
 
 func _apply_mode() -> void:
-	Palette.team_mode = _mode == "equipes"
+	Palette.team_mode = _mode == "equipes" or _mode == "drapeau"
 	sim.set_mode(_mode)
 	hud.set_mode(_mode)
 

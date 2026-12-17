@@ -38,6 +38,11 @@ var hill_holder: int = -1
 ## Course : portes passées par chaque place (depuis le départ), et compte à rebours.
 var race_passed: Array[int] = [0, 0, 0, 0]
 var race_countdown: float = 0.0
+## Capture du drapeau : où est chaque coffre, qui le porte (-1 personne),
+## et le temps avant qu'un coffre tombé à l'eau rentre seul.
+var flag_pos: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var flag_carrier: Array[int] = [-1, -1]
+var flag_timer: Array[float] = [0.0, 0.0]
 ## Événements produits pendant le dernier tick.
 var events: Array[Dictionary] = []
 
@@ -217,7 +222,7 @@ func step(commands: Dictionary) -> void:
 				_fire(s, 1)
 		if cmd.mine_pressed:
 			_drop_mine(s)
-		if cmd.item_pressed and s.item != "" and s.item_cd <= 0.0:
+		if cmd.item_pressed and s.item != "" and s.item_cd <= 0.0 and not carries_flag(s.slot):
 			_use_item(s, s.item)
 			s.item_charges -= 1
 			if s.item_charges <= 0:
@@ -282,6 +287,8 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 		var boost := cfg.boost_speed if s.effect == "vitesse" else 1.0
 		if s.slow > 0.0:
 			boost *= cfg.chain_slow_factor
+		if carries_flag(s.slot):
+			boost *= cfg.flag_carrier_speed
 		var target_speed := cfg.ship_max_speed * boost * mag * (0.3 + 0.7 * align)
 		if v_fwd < target_speed:
 			v_fwd = minf(v_fwd + cfg.ship_accel * boost * mag * dt, target_speed)
@@ -947,12 +954,80 @@ func set_mode(m: String) -> void:
 	hill_index = 0
 	hill_timer = cfg.hill_move
 	time_left = cfg.match_time
+	if mode == "drapeau":
+		time_left = cfg.flag_time
+		for t in 2:
+			_flag_home(t)
 	if mode == "course":
 		time_left = cfg.race_time
 		race_countdown = cfg.race_countdown
 		for s in ships:
 			_race_start(s)
 			_respawn(s)
+
+
+# --- Capture du drapeau ------------------------------------------------------
+
+func carries_flag(slot: int) -> bool:
+	return mode == "drapeau" and (flag_carrier[0] == slot or flag_carrier[1] == slot)
+
+
+func flag_at_home(t: int) -> bool:
+	return flag_carrier[t] < 0 and flag_pos[t] == flag_home(t)
+
+
+func flag_home(t: int) -> Vector2:
+	if arena.flag_homes.size() > t:
+		return arena.flag_homes[t]
+	return Vector2.ZERO
+
+
+func _flag_home(t: int) -> void:
+	flag_pos[t] = flag_home(t)
+	flag_carrier[t] = -1
+	flag_timer[t] = 0.0
+
+
+## Coffres : on vole celui de l'adversaire, on le rapporte au sien ; couler le porteur
+## fait tomber le coffre à l'eau ; un équipier qui le touche le renvoie chez lui.
+func _tick_flags() -> void:
+	for t in 2:
+		var c := flag_carrier[t]
+		if c >= 0:
+			var s := get_ship(c)
+			if s == null or not s.alive:
+				var at: Vector2 = s.pos if s != null else flag_pos[t]
+				flag_carrier[t] = -1
+				flag_pos[t] = at
+				flag_timer[t] = cfg.flag_return
+				_emit("flag_drop", {"author": c, "target": t, "pos": at})
+				continue
+			flag_pos[t] = s.pos
+			# Rapporté à son propre coffre : un point pour l'équipe.
+			if s.pos.distance_to(flag_home(teams[c])) <= cfg.flag_touch + 0.6:
+				team_scores[teams[c]] += 1
+				scores[c] += 1
+				_flag_home(t)
+				_emit("capture", {"author": c, "target": t, "pos": s.pos})
+			continue
+		if not flag_at_home(t):
+			flag_timer[t] -= dt
+			if flag_timer[t] <= 0.0:
+				_flag_home(t)
+				_emit("flag_return", {"author": -1, "target": t, "pos": flag_pos[t]})
+				continue
+		for s in ships:
+			if not s.alive or s.pos.distance_to(flag_pos[t]) > cfg.flag_touch:
+				continue
+			if teams[s.slot] == t:
+				if not flag_at_home(t):
+					_flag_home(t)
+					_emit("flag_return", {"author": s.slot, "target": t, "pos": flag_pos[t]})
+					break
+			elif not carries_flag(s.slot):
+				flag_carrier[t] = s.slot
+				_emit("flag_take", {"author": s.slot, "target": t, "pos": flag_pos[t]})
+				break
 
 
 # --- Course ------------------------------------------------------------------
@@ -1059,8 +1134,13 @@ func _tick_hill() -> void:
 		scores[holder] = floori(hill_points[holder] + 0.0001)
 
 
+## Modes joués à deux contre deux.
+func team_mode() -> bool:
+	return mode == "equipes" or mode == "drapeau"
+
+
 func same_team(a: int, b: int) -> bool:
-	return mode == "equipes" and a >= 0 and b >= 0 and teams[a] == teams[b]
+	return team_mode() and a >= 0 and b >= 0 and teams[a] == teams[b]
 
 
 func is_enemy(a: int, b: int) -> bool:
@@ -1092,13 +1172,17 @@ func _tick_match() -> void:
 		var before := scores.duplicate()
 		_tick_hill()
 		changed = before != scores
+	if mode == "drapeau":
+		var before_t := team_scores.duplicate()
+		_tick_flags()
+		changed = before_t != team_scores
 	for e in events:
 		if e["type"] != "sunk":
 			continue
 		var a: int = e["author"]
 		var t: int = e["target"]
 		# Seul compte un naufrage infligé à un adversaire (pas à soi, pas à un équipier).
-		if a < 0 or not is_enemy(a, t) or mode == "colline":
+		if a < 0 or not is_enemy(a, t) or mode == "colline" or mode == "drapeau":
 			continue
 		scores[a] += 1
 		team_scores[teams[a]] += 1
@@ -1107,6 +1191,8 @@ func _tick_match() -> void:
 	var target := cfg.team_target if mode == "equipes" else cfg.ffa_target
 	if mode == "colline":
 		target = cfg.hill_target
+	elif mode == "drapeau":
+		target = cfg.flag_target
 	var best := _leaders()
 	if best.size() == 1 and _score_of(best[0]) >= target:
 		_finish(best[0])
@@ -1127,7 +1213,7 @@ func _tick_match() -> void:
 ## Les meilleurs (places ou équipes) à égalité.
 func _leaders() -> Array[int]:
 	var ids: Array[int] = []
-	if mode == "equipes":
+	if team_mode():
 		ids = [0, 1]
 	else:
 		for s in ships:
@@ -1145,7 +1231,7 @@ func _leaders() -> Array[int]:
 
 
 func _score_of(i: int) -> int:
-	return team_scores[i] if mode == "equipes" else scores[i]
+	return team_scores[i] if team_mode() else scores[i]
 
 
 func _finish(w: int) -> void:
