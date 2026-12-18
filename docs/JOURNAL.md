@@ -267,3 +267,12 @@ Tanguy a demandé d'adapter la bible V3 de GPT pour en faire la référence. Ell
 ## Mèche de 2 s pour les barils (18 déc.)
 
 Tanguy a tranché : un tir ou le feu allume la mèche d'un baril pour 2 s. Pris dans une explosion, un baril saute 0,35 s plus tard. Pendant la mèche, l'étincelle clignote de plus en plus vite, le baril tremble, et un cercle rouge de la portée de l'explosion apparaît sur l'eau, de plus en plus net. Une mèche allumée garde son auteur, même si un autre pousse ou remorque le baril. Les bots s'éloignent d'un baril allumé. 109 tests. Bible et fiche à jour.
+
+## Grappin : câble visible et bots qui le gardent (18 déc.)
+
+Signalé par la session « Ressources graphiques » : sur deux parties filmées, 3 grappins seulement, tous rompus en moins de 0,6 s, et un « petit bloc beige » à l'écran.
+
+- **Le câble ne s'étirait plus** : look_at remettait l'échelle à 1, et il restait un bout de corde de 1 u devant la proue. La base est maintenant posée à la main. Le câble est goudronné, sombre et teinté de la couleur du joueur. Il part en arc au lancer (0,18 s), et le croc mord le bordage côté tireur.
+- **Le croc** a quatre branches en fer sombre et un anneau de la couleur du joueur.
+- **Bots** : ils lâchaient dès qu'une cible passait sur un flanc, après 0,8 s. Désormais, sur un navire, ils tirent au moins 1,2 s et lâchent quand la cible est sur un flanc dont le canon est prêt. Un baril, ils le remorquent jusqu'à la cible. Mesure sur 12 parties : les câbles tiennent 1 à 3 s (avant : 0,8 s pour la plupart).
+- Option de capture --vitrine-grappin.

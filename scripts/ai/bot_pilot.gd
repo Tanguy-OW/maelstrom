@@ -418,13 +418,23 @@ func _use_front(sim: Simulation, s: ShipState, c: PlayerCommand, target: ShipSta
 			if ahead > 0.97 - _aim_slack * 0.3 and dist < cfg.bow_range * 0.9 and s.front_cd <= 0.0 and rng.randf() < 0.3:
 				c.front_pressed = true
 		"grappin":
-			# La proie droit devant ; on lâche quand elle passe sur un flanc.
+			# On tire la proie à soi, puis on lâche quand elle passe sur un flanc armé ;
+			# un baril, on le remorque jusqu'à elle ; un rocher, on pivote pour lui faire face.
 			var hooked := s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0
+			var gun_ready := (side > 0.0 and s.cd_left <= 0.0) or (side < 0.0 and s.cd_right <= 0.0)
 			if hooked:
-				if absf(side) > 0.85 and _hook_wait <= 0.0:
-					c.front_pressed = true
-			elif s.front_cd <= 0.0 and ahead > 0.96 and dist > 4.0 and dist < cfg.hook_range * 0.9 and _hook_wait <= 0.0 and target.cc_immune <= 0.0:
-				if rng.randf() < 0.08:
+				if s.hook_target >= 0:
+					if s.hook_time > 1.2 and absf(side) > 0.8 and gun_ready:
+						c.front_pressed = true
+				elif s.hook_floater >= 0:
+					var fl := sim._floater(s.hook_floater)
+					if fl == null or fl.pos.distance_to(target.pos) < cfg.barrel_blast * 0.8 or s.hook_time > 2.2:
+						c.front_pressed = true
+				elif not s.moored:
+					if s.hook_time > 0.6 and absf(side) > 0.85 and gun_ready:
+						c.front_pressed = true
+			elif s.front_cd <= 0.0 and ahead > 0.93 and dist > 4.0 and dist < cfg.hook_range * 0.95 and _hook_wait <= 0.0 and target.cc_immune <= 0.0:
+				if rng.randf() < 0.12:
 					c.front_pressed = true
 					_hook_wait = 0.8
 		"soufre":

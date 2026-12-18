@@ -809,19 +809,27 @@ func _sync_cable(s: ShipState, p: Vector2, h: float, frac: float) -> void:
 		var t := sim.get_ship(s.hook_target)
 		if t != null:
 			b2 = t.prev_pos.lerp(t.pos, frac)
+			# Le croc mord le bordage, côté tireur : il reste visible au lieu de se cacher sous le pont.
+			b2 += (a2 - b2).normalized() * sim.cfg.ship_radius * 0.9
 	elif s.hook_floater >= 0:
 		for f in sim.floaters:
 			if f.id == s.hook_floater:
 				b2 = f.prev_pos.lerp(f.pos, frac)
 	var a := Vector3(a2.x, 0.9, a2.y)
-	var b := Vector3(b2.x, 0.7, b2.y)
+	var b := Vector3(b2.x, 1.0, b2.y)
+	# Le lancer : le croc file de la proue jusqu'à sa prise, en un éclair, avec un arc.
+	var k := clampf(s.hook_time / 0.18, 0.0, 1.0)
+	b = a.lerp(b, k) + Vector3.UP * sin(k * PI) * 1.2
 	var rope: MeshInstance3D = node.get_node("Rope")
 	var len3 := a.distance_to(b)
+	# Le cylindre (axe Y, longueur 1) est orienté de a vers b, puis étiré : on pose la base
+	# à la main, look_at ne garde pas l'étirement.
 	rope.position = (a + b) * 0.5
-	rope.scale = Vector3(1, maxf(len3, 0.01), 1)
 	if len3 > 0.01:
-		rope.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
-		rope.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		var y := (b - a) / len3
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+		var z := x.cross(y)
+		rope.basis = Basis(x, y * len3, z)
 	var hook: Node3D = node.get_node("Hook")
 	hook.position = b
 	hook.rotation.y = -atan2(b.z - a.z, b.x - a.x)
@@ -833,16 +841,24 @@ func _make_cable(slot: int) -> Node3D:
 	var root := Node3D.new()
 	var rope := MeshInstance3D.new()
 	rope.name = "Rope"
-	rope.mesh = ToyModels.cyl(0.09, 0.09, 1.0, 6)
-	rope.material_override = DioramaModels.mat(ROPE.lerp(Palette.color(slot), 0.35))
+	# Un câble goudronné, sombre, teinté de la couleur du joueur : il tranche sur l'eau claire.
+	rope.mesh = ToyModels.cyl(0.13, 0.13, 1.0, 6)
+	rope.material_override = DioramaModels.mat(ROPE.darkened(0.55).lerp(Palette.color(slot), 0.45))
 	root.add_child(rope)
 	var hook := Node3D.new()
 	hook.name = "Hook"
 	root.add_child(hook)
-	var iron := DioramaModels.mat(Palette.IRON)
-	DioramaModels.add(hook, ToyModels.cyl(0.07, 0.07, 0.6, 6), iron, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
-	for s in [-1.0, 1.0]:
-		DioramaModels.add(hook, ToyModels.torus(0.18, 0.26), iron, Vector3(0.2, 0, s * 0.2), Vector3(PI * 0.5, 0, 0))
+	# Un croc à quatre branches, en fer sombre, cerclé de la couleur du joueur :
+	# vu de haut, une croix noire nette au bout du câble.
+	var iron := DioramaModels.mat(Palette.IRON.darkened(0.35))
+	DioramaModels.add(hook, ToyModels.cyl(0.1, 0.1, 0.9, 8), iron, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	for i in 4:
+		var ang := i * PI * 0.5
+		var arm := Node3D.new()
+		arm.rotation.x = ang
+		hook.add_child(arm)
+		DioramaModels.add(arm, ToyModels.cyl(0.08, 0.05, 0.55, 6), iron, Vector3(0.38, 0, 0.24), Vector3(PI * 0.5 - 0.5, 0, 0))
+	DioramaModels.add(hook, ToyModels.torus(0.16, 0.24), DioramaModels.mat(Palette.color(slot)), Vector3(-0.42, 0, 0), Vector3(0, 0, PI * 0.5))
 	return root
 
 

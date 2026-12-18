@@ -35,6 +35,8 @@ var _arena_id: String = "kraken"
 var _toggle_once: bool = false
 ## Pour les captures : une scène de démonstration des flammes (--vitrine-feu).
 var _vitrine_feu: bool = false
+## Pour les captures : un grappin lancé toutes les 3 s au milieu du Bassin (--vitrine-grappin).
+var _vitrine_grappin: bool = false
 var _clip: int = 0
 var _clip_done: int = 0
 var _frame_count: int = 0
@@ -128,6 +130,18 @@ func _physics_process(_delta: float) -> void:
 	hud.handle_events(sim.events)
 	if _vitrine_feu:
 		_stage_fire()
+	if _vitrine_grappin:
+		_bots.erase(0)
+		_bots.erase(1)
+	if _vitrine_grappin and sim.ships.size() > 1 and sim.tick % 150 == 140:
+		var a := sim.ships[0]
+		var b := sim.ships[1]
+		a.pos = Vector2(-8, 1); a.prev_pos = a.pos; a.heading = 0.0; a.prev_heading = 0.0; a.vel = Vector2.ZERO
+		b.pos = Vector2(4, 1); b.prev_pos = b.pos; b.heading = PI * 0.5; b.prev_heading = b.heading; b.vel = Vector2.ZERO
+		b.cc_immune = 0.0
+		sim._break_hook(a)
+		sim._throw_hook(a)
+		print("vitrine grappin : cible ", a.hook_target, " tick ", sim.tick)
 	view.handle_events(sim.events)
 	if sim.over and not _in_menu and not _ended:
 		_ended = true
@@ -374,6 +388,8 @@ func _parse_args() -> void:
 			_sans_hud = true
 		elif arg == "--vitrine-feu":
 			_vitrine_feu = true
+		elif arg == "--vitrine-grappin":
+			_vitrine_grappin = true
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
 		elif arg == "--changer-carte":
