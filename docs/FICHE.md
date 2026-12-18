@@ -30,8 +30,7 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
 |---|---|---|
 | Naviguer | stick gauche (ou croix) | Z Q S D ou flèches |
 | Tirer du flanc gauche / droit | gâchettes (ou boutons de tranche) | J / L |
-| Arme d'avant ; sans arme d'avant, amarre sur la bitte la plus proche | A | K |
-| Arme d'arrière | B | I |
+| Arme secondaire (d'avant ou d'arrière, même bouton) ; sans arme secondaire, amarre sur la bitte la plus proche | A (B fait la même chose) | K (ou I) |
 | Pause | Start | Échap |
 | Plein écran | — | Cmd + F (Mac), F11 |
 
@@ -109,6 +108,8 @@ Retirées des caisses (le code reste, pour plus tard) : boulets ramés, canon de
 
 ## 7. Les cartes
 
+Toutes les cartes sont agrandies de 35 % depuis le 18 décembre (les navires gardent leur taille). Dimensions réelles : Baie 149 × 84, Port 135 × 78, Lagon 130 × 76, Bassin 86 × 49.
+
 - **Baie du Kraken** : la grande carte de référence, environ trois fois plus grande que l'arène d'essai.
   - Au centre dort un kraken géant. Sa tête est une île, et ses six bras sortent de l'eau en arches sous lesquelles on passe.
   - Il y a des chenaux de récifs, quatre criques de contrebandiers et des îles à palmiers.
@@ -118,7 +119,11 @@ Retirées des caisses (le code reste, pour plus tard) : boulets ramés, canon de
   - Ses canaux sont étroits, avec des culs-de-sac et des ponts en dos d'âne.
   - Au milieu s'ouvre le Grand Bassin, avec la Douane et son phare.
   - **Ponts-levis** : toutes les 24 s, la cloche sonne et des lanternes rouges clignotent. Les ponts des canaux de l'ouest et de l'est se baissent alors et ferment le passage pendant 16 s. En course, ils restent levés.
-- **Bassin d'essai** : la petite arène (2 304 m², trois fois moins que la Baie). On la choisit de nouveau dans le menu : on s'y croise sans cesse, et elle permettra de comparer petite et grande carte au test.
+- **Lagon des Marées** : un lagon tropical qui change avec la marée.
+  - La mer reste haute 26 s ; pendant les 4 dernières, les hauts-fonds (sable et turquoise) clignotent et une note prévient.
+  - Elle descend en 3 s, reste basse 16 s, puis remonte en 3 s. À marée basse, de grandes étendues de sable sortent et coupent le lagon en quatre bassins reliés par six chenaux. Ce qui flotte au-dessus glisse vers l'eau profonde pendant la descente.
+  - À marée basse, deux paires de siphons s'ouvrent (rose à carrés, menthe à ronds). On plonge dans l'un, on ressort par son jumeau, de l'autre côté, avec son cap et sa vitesse ; un baril allumé aussi. Il faut 3 s avant d'en reprendre un.
+- **Bassin d'essai** : la petite arène (86 × 49, trois fois moins que la Baie). On la choisit de nouveau dans le menu : on s'y croise sans cesse, et elle permettra de comparer petite et grande carte au test.
 
 ## 8. Parcours d'une soirée (interface)
 
