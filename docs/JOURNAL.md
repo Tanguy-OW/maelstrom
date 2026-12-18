@@ -231,3 +231,15 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 - Écran de fin : podium des capitaines, trois titres tirés de la manche (l'arme qui a le plus coulé, le pilleur d'épaves, toujours à l'eau), boutons Rejouer, Changer de carte, Menu.
 - Pause en planche de bois, avec le rappel des commandes.
 - Options de capture : `--sans-hud`, `--equipage=N`, `--ecran=modes`. Outil tools/portraits.gd pour rendre les capitaines en PNG.
+
+## Le chaos du décor, après l'audit de GPT (18 déc.)
+
+GPT a audité toute la documentation. Son reproche principal : le jeu a perdu le chaos promis par la bible. Les armes font des dégâts, mais le décor ne provoque rien. Tanguy a demandé d'améliorer le jeu tout de suite, sans attendre le test.
+
+- **Barils de poudre** : les anciennes cibles d'entraînement sont devenues des barils. Un tir suffit à en faire sauter un, et l'explosion fait sauter les voisins, avec une mèche de 0,22 s entre chaque baril pour qu'on voie la chaîne. Dans le feu, la mèche dure 1,1 s. Dégâts : 30 au centre. Le naufrage est compté au tireur du premier baril. Un baril qui revient d'une explosion ou d'un grappin saute contre une coque. Les bots tirent sur un baril quand un ennemi est à côté.
+- **Grappin** : le câble se raccourcit (5 unités par seconde) et tire la cible, qui garde la barre. Il peut aussi accrocher un baril pour le remorquer, puis le lâcher.
+- **Soufre** : la barre s'affole, avec une oscillation et un virage 1,8 fois plus vif, au lieu de tourner en rond. **Fumée** : dispersion des tirs ramenée de 30° à 12°.
+- **Kraken** : dans la Baie, il frappe de lui-même toutes les 14 s, là où les navires sont les plus serrés, après 2 s de bulles. Le fil de la partie affiche « Le kraken ».
+- **Bassin d'essai** de retour au menu, à côté des deux autres cartes.
+- **Objectifs** : 7 naufrages en chacun pour soi, 8 en équipes. Mesure sur 18 parties de 3 minutes entre bots : 8 à 16 naufrages par partie, 2 à 7 pour le meilleur joueur, 2 à 8 pour un camp.
+- **Tests** : 99 réussis. Ceux du grappin et du soufre ont été réécrits pour les nouvelles règles, et des tests ont été ajoutés pour les barils (chaîne, attribution, retour, mèche dans le feu) et pour le kraken.
