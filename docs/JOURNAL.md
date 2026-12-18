@@ -253,4 +253,13 @@ Demande de Tanguy : ajouter le courant et les points d'amarrage de la bible, et 
 - **Ports de réparation** : 2,5 PV/s à moins de 3 u/s, sans protection. L'annonce « Réparation au port » n'apparaît que quand la réparation commence. Les bots abîmés y vont quand personne n'est tout près.
 - **Mesure entre bots** (18 parties de 3 min) : 8 à 16 naufrages, 2 à 24 amarres et 0 à 57 points de coque réparés au port par partie. Toutes les parties vont à leur terme.
 - **Tests** : 106 réussis (courant, amarre, port).
-- GPT a envoyé une bible V3, rangée dans docs/BIBLE-V3-proposition-GPT.md. Elle n'est pas encore adoptée : elle a été écrite avant les ajouts du jour et reprend l'erreur sur la protection de 3 s.
+- GPT a envoyé une bible V3, rangée dans docs/archives/BIBLE-V3-GPT-original.md. Elle n'était pas encore adoptée : elle a été écrite avant les ajouts du jour et reprend l'erreur sur la protection de 3 s.
+
+## Bible V3 adoptée (18 déc.)
+
+Tanguy a demandé d'adapter la bible V3 de GPT pour en faire la référence. Elle est dans docs/BIBLE.md. Le texte original de GPT et l'ancienne bible V2 sont dans docs/archives, avec le prompt et le plan de l'étape 1.
+
+- **La comparaison des protections après touche est retirée.** Le jeu n'a pas de protection globale après une touche : c'était l'erreur de la fiche dont GPT était parti.
+- **Passent en [ACQUIS], avec les valeurs du code** : barils, grappin physique, courant, bittes, ports de réparation (nouvelle section), kraken automatique, pont-levis qui repousse, objectifs 7 et 8, Bassin dans le menu.
+- **Deux points [À TRANCHER] pour Tanguy** : la mèche des barils (immédiate ou 2 s), et le déclenchement du kraken (automatique, par un tir, ou les deux).
+- **Ajouts** : deux situations de référence (le port de réparation guetté, la sortie du maelström à l'amarre). Le premier test compare le retour à 3 s ou 1 s et la mèche des barils.

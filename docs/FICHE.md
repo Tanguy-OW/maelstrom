@@ -1,7 +1,7 @@
 # Maelstrom — fiche du jeu (état au 18 décembre 2026, après l'audit de GPT)
 
 Commanditaire : Opening Worlds. « Maelstrom » est un nom de travail.
-Cette fiche décrit **le jeu tel qu'il existe aujourd'hui**, pas le jeu rêvé. La bible de conception (docs/BIBLE.md) décrit l'intention. Quand les deux divergent, la fiche le signale.
+Cette fiche décrit **le jeu tel qu'il existe aujourd'hui**, pas le jeu rêvé. La bible de conception (docs/BIBLE.md, V3 adoptée le 18 décembre) décrit l'intention. Quand les deux divergent, la fiche le signale.
 
 ---
 

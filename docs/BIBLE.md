@@ -1,308 +1,557 @@
-# PROJECT MAELSTROM — BIBLE DU JEU (V2)
+# MAELSTROM
+## Bible de conception V3 — Le chaos naval
 
-**Commanditaire : Opening Worlds** · Nom de travail provisoire, pas un nom commercial.
-**Statut : document permanent.** Il décrit le jeu visé et les règles qui ne changent pas d'une étape à l'autre. Chaque étape de production a son propre prompt court, qui renvoie à cette bible. En cas de conflit, le prompt d'étape décide du périmètre et la bible de l'intention.
+**Opening Worlds · 18 décembre 2026 · Nom de travail**
 
-> **Décision du 18 décembre 2026 (Tanguy) : la chaloupe est abandonnée.** Un joueur coulé revient en navire, vite, au lieu de continuer en chaloupe. L'audit de Gemini l'a recommandé : en soirée, le joueur coulé veut repartir tout de suite, pas ramer pendant que les autres se battent. La section 5 et les règles qui supposaient une chaloupe (abordage, sabotage, « la chaloupe qui coule le dernier navire ») sont retirées ou marquées comme abandonnées. Le format des manches (une manche de 3 minutes ou des rounds courts au meilleur de cinq) reste à trancher.
+**Statut : référence de conception, adoptée par Tanguy le 18 décembre 2026.** Rédigée par GPT à partir de la documentation du 18 décembre, puis adaptée par Claude au jeu réel le même jour. Elle remplace la bible V2, archivée dans docs/archives/BIBLE-V2.md. Le code, la fiche d'état réel (docs/FICHE.md) et les tests restent la référence de ce qui fonctionne effectivement.
 
----
+> **Ce que l'adaptation a changé par rapport au texte de GPT**
+> - **Protection après touche.** GPT partait d'une protection globale de 3 s après chaque tir. Elle n'existe pas : c'était une erreur de la fiche, corrigée depuis. Le jeu applique déjà la variante que GPT préférait (« P2 »). La comparaison P0 / P1 / P2 est donc retirée.
+> - **Ajouts du 18 décembre.** Barils explosifs, grappin physique, courant, bittes d'amarrage, kraken qui frappe de lui-même et ports de réparation sont faits. Tanguy a choisi de les faire avant le test humain. Ils passent de [V3] ou [PLUS TARD] à [ACQUIS], avec leurs valeurs réelles. Ils restent à valider en jouant.
+> - **Nouveautés.** Les ports de réparation (idée de Tanguy) sont ajoutés. Les objectifs de référence sont ceux du jeu : 7 naufrages en chacun pour soi, 8 en équipes.
+> - **À trancher par Tanguy**, marqué [À TRANCHER] : la mèche des barils et le déclenchement du kraken. GPT et le jeu actuel y font deux choix différents.
 
-## 1. Le jeu en une phrase
+### Comment utiliser cette bible
 
-> Jusqu'à quatre amis, une manette chacun, un seul écran : de petits navires corsaires se canonnent par le flanc, s'accrochent au grappin et font sauter les barils du port. Celui qui coule n'est pas éliminé : il revient quelques secondes plus tard et repart à la chasse.
+- **[ACQUIS]** : règle actuelle décrite dans la fiche du 18 décembre ou décision du commanditaire. Ne pas la réinterpréter silencieusement.
+- **[V3]** : évolution proposée, à approuver puis implémenter par lots.
+- **[TEST]** : paramètre de départ ou hypothèse à comparer in situ. Ne jamais présenter comme un équilibrage validé.
+- **[PLUS TARD]** : hors du périmètre immédiat.
+- **[À TRANCHER]** : deux options possibles ; le jeu fait l'une, la décision revient à Tanguy.
 
-**Personne n'est jamais éliminé.** Couler coûte quelques secondes, pas la partie : on revient vite pour se venger. (Jusqu'au 18 décembre 2026, la signature prévue était la chaloupe ; elle est abandonnée. La signature à confirmer au test : les sensations du diorama-jouet et les armes qui se combinent.)
-
-### Toutes les règles en cinq phrases
-C'est l'écran de chargement du jeu. Si une règle ne peut pas s'y ajouter en une phrase, elle n'entre pas dans le jeu.
-1. Pousse le stick pour naviguer ; les gâchettes tirent à gauche et à droite.
-2. Ouvre les caisses : rouge pour l'arrière (B), jaune pour les flancs (gâchettes), bleue pour l'avant (A), blanche pour réparer.
-3. Pris au grappin ou dans le soufre ? Tu ne peux plus l'être pendant trois secondes.
-4. Coulé ? Tu reviens trois secondes plus tard.
-5. Le mode choisi dit comment gagner : naufrages, l'Œil, la course ou les coffres.
-
-**La référence de genre** est le combat naval arcade vu de dessus des années 1990 (navigation à inertie, tirs latéraux, arènes pleines de pièges). Elle sert à transmettre une sensation, jamais un contenu : aucun nom, personnage, niveau, image, son ou interface d'un jeu existant n'est repris.
-
-### Ce que le jeu n'est pas
-- Un simulateur de navigation, un jeu de gestion ou une aventure narrative.
-- Un jeu de tir à deux sticks déguisé en bateau.
-- Une collection d'armes sans interactions entre elles.
-- Un jeu dont l'intérêt dépend de graphismes coûteux ou d'une IA générative.
-
-### Public et format
-- 2 à 4 joueurs sur le même écran, une manette chacun ; des bots complètent les places vides. Le jeu en ligne viendra plus tard (section 9).
-- Joueurs occasionnels comme expérimentés, réunis pour une soirée. On comprend en une minute, on progresse pendant des mois.
-- **Rounds de 60 à 90 secondes. Une partie se joue au meilleur de cinq rounds**, soit environ six minutes. Rejouer prend quelques secondes.
+Toute réalisation commence par un état des lieux du projet réel. En cas de divergence avec une règle acquise, signaler le conflit et vérifier le comportement du code avant de modifier quoi que ce soit. Archiver les anciens prompts, ne pas les cumuler avec cette bible.
 
 ---
 
-## 2. Les piliers
+## 1. Vision du jeu
 
-1. **Naviguer est amusant.** Le navire a du poids, de l'inertie, des réactions lisibles. Il n'est ni un char ni une savonnette.
-2. **On tire par le flanc.** Pour toucher, il faut se placer. La manœuvre compte plus que la précision.
-3. **Le décor joue.** Barils, courant, points d'amarrage : l'arène est un ensemble de systèmes que les joueurs utilisent.
-4. **Les interactions s'enchaînent.** Un tir peut allumer un baril, qui en allume un autre, qui projette un navire vers une chaloupe en embuscade.
-5. **Tout le monde voit tout.** L'arène entière tient à l'écran. Chacun voit venir le malheur du voisin, et c'est là qu'on rit.
-6. **Le chaos se comprend.** Après chaque perte, le joueur sait ce qui lui est arrivé et qui l'a provoqué.
-7. **Personne n'attend.** Couler fait revenir vite, pas sur la touche. Le temps mort est minimal du menu jusqu'à la revanche.
-8. **On comprend en jouant.** Aucune règle n'oblige le joueur à compter ou à se souvenir de quelque chose : tout état important se voit à l'écran (navire abordable, mèche allumée, recharge, protection). Les règles fines (ordre de résolution, limites du grappin, cas simultanés) existent pour que le jeu soit juste, mais le joueur n'a jamais besoin de les connaître.
+> **Quatre capitaines, un seul écran, des navires-jouets et un océan de catastrophes. On se canonne, on tend des pièges, on retourne le décor contre ses adversaires et, quand tout explose, on repart immédiatement à la chasse.**
 
-### Règle de décision pour toute nouvelle fonction
-- Est-ce amusant à quatre, sur un même écran ?
-- Peut-on s'en servir d'au moins deux façons ?
-- Permet-elle de provoquer une situation qui implique un autre joueur ?
-- Est-elle annoncée, lisible et contrable ?
-- Fait-elle ressortir la navigation et la physique ?
-- Améliore-t-elle vraiment le jeu actuel, ou ajoute-t-elle seulement de la complexité ?
+**Promesse :** un party game de combat naval où chaque joueur peut transformer un accident en opportunité et provoquer des situations que personne n'avait prévues.
 
-Une fonction qui échoue à ces questions n'est pas prioritaire.
+- Genre : action arcade, combat naval et épreuves multijoueurs.
+- 1 à 4 humains, manettes, écran commun. Les bots complètent jusqu'à quatre navires.
+- Parties courtes, rejouables immédiatement ; cinq modes.
+- Public : soirées entre amis, familles et joueurs expérimentés. Accessible sans connaissances navales.
+- Plateformes : PC Windows et macOS en priorité ; web pour faciliter les essais, selon performances et compatibilité des manettes.
+- Univers original : corsaires fantaisistes, ports miniatures, bois peint, créature marine et accessoires disproportionnés.
+- Pas de simulation réaliste, pas de campagne obligatoire, pas de progression qui avantage un joueur.
+
+### Positionnement
+
+Le plaisir vient d'abord du pilotage et de la manœuvre, ensuite des interactions systémiques, enfin de la victoire. Maelstrom doit donner l'impression de manipuler des jouets dans un bassin rempli de pièges.
+
+La référence historique du genre aide à communiquer la sensation de navigation : aucun niveau, personnage, nom, son, visuel ou agencement d'interface d'un jeu existant ne doit être reproduit.
+
+### Les six piliers
+
+1. **Manœuvrer est amusant.** Le navire possède de l'inertie, mais on ne lutte jamais contre les commandes.
+2. **La position compte.** Tirer par les flancs oblige à anticiper et se placer.
+3. **Le décor joue.** Un objet ou un obstacle peut être exploité, pas seulement évité.
+4. **Le chaos est créatif.** Combiner, dévier, propager et improviser produit des incidents mémorables.
+5. **Le chaos reste lisible et juste.** Toute menace importante est annoncée, compréhensible et, si possible, évitable.
+6. **Personne ne regarde les autres jouer.** Pas d'élimination durable ; réapparition et revanche rapides.
+
+### Les cinq règles affichées au joueur
+
+1. Pousse le stick pour naviguer, les gâchettes pour tirer sur les côtés.
+2. Prends les caisses : bleu devant (A), rouge derrière (B), jaune sur les flancs, blanc pour réparer.
+3. Sers-toi des armes et du décor pour piéger les autres.
+4. Coulé ? Ton navire revient presque aussitôt. Abîmé ? Répare-toi au port, si tu oses.
+5. Le mode choisi te dit comment gagner.
+
+Les règles fines existent pour que le jeu soit juste, pas pour que le joueur les mémorise. La priorité est de comprendre en jouant.
 
 ---
 
-## 3. Contrôles et navigation
+## 2. Boucle de jeu
 
-### Manette (référence)
-| Entrée | Navire | Chaloupe |
+**Rejoindre → choisir carte et mode → manœuvrer → tirer, récupérer des armes ou détourner un piège → marquer → recommencer.**
+
+À chaque instant, trois décisions doivent être intéressantes :
+
+- Vais-je chercher une meilleure position, poursuivre un objectif ou fuir ?
+- Est-ce que j'utilise mon arme maintenant ou est-ce que je conserve le dernier tir ?
+- Est-ce que je vise le bateau ou ce qui se trouve autour de lui ?
+
+Le jeu récompense le placement, la prise de risque et l'improvisation. Un navire sans arme spéciale reste dangereux ; aucun équipement n'est nécessaire pour retrouver la partie après un naufrage.
+
+---
+
+## 3. Commandes et navigation [ACQUIS]
+
+| Action | Manette | Clavier |
 |---|---|---|
-| Stick gauche | Cap et puissance voulus (relatifs au monde : on pousse vers où l'on veut aller) | Idem, plus lent |
-| Gâchette gauche | Bordée bâbord | — |
-| Gâchette droite | Bordée tribord | — |
-| Bouton A (bas) | Grappin, lancé par la proue | Allumer la mèche d'un baril au contact |
-| Bouton B (droite) | Larguer une mine derrière soi | — |
-| Bouton X (gauche) | Utiliser l'objet ramassé (une seule case, un nouvel objet remplace l'ancien ; flammes et réparation agissent seules) | — |
-| Start | Pause | Pause |
+| Naviguer | Stick gauche / croix | ZQSD / flèches |
+| Flanc gauche | LT ou LB | J |
+| Flanc droit | RT ou RB | L |
+| Arme avant | A / bouton bas | K |
+| Arme arrière | B / bouton droit | I |
+| Pause | Start | Échap |
+| Plein écran | — | Cmd+F / F11 |
 
-Aucune visée au stick droit. Aucune combinaison de boutons. **Boutons fixes, pas de défilement d'armes** (décision du 16 déc.) : chaque action a son bouton. Le clavier sert au développement et à un joueur d'appoint ; la manette est la référence d'équilibrage.
+Les glyphes visibles correspondent au type de manette reconnu. Pas de visée au stick droit, pas de combinaison de touches. Le stick indique la direction désirée dans le monde, pas un angle relatif au navire. Maintenir une gâchette tire à chaque recharge. La sensation de virage doit être cohérente au stick et à la croix.
 
-### Sensation visée
-Un hybride arcade : accélération progressive, vitesse de pointe vite atteinte, décélération par frottement, virage fluide avec un taux de rotation limité, légère dérive en virage (le cap visuel et le vecteur de déplacement se séparent un peu), recul court au tir et au choc, récupération rapide après collision, impossibilité de rester coincé.
+| Paramètre | Référence actuelle | Décision V3 |
+|---|---:|---|
+| Coque | 100 PV | Conserver |
+| Vitesse maximale | 10 m/s | Conserver au premier test |
+| Accélération | 16 m/s² | Conserver |
+| Freinage | 10 m/s² | Conserver |
+| Rotation à pleine vitesse | 180°/s | Conserver |
+| Rotation à l'arrêt | 55 % | Conserver, vérifier confort |
+| Bordée normale | 1 boulet de 9 PV par flanc utilisé | Conserver comme référence |
+| Recharge indépendante bâbord/tribord | 2 s | Conserver au premier test |
+| Éperonnage | Jusqu'à 10 PV aux deux navires | Conserver comme référence |
+| Protection après touche | Aucune ; seule une immunité de 3 s au grappin et au soufre après en avoir subi un | Conserver [ACQUIS] |
+| Réapparition | 3 s | Comparer 3 s et 1 s |
+| Protection de départ | 2 s | Conserver, tester interruption au tir |
 
-### Valeurs de départ (hypothèses à mesurer, centralisées dans une seule ressource)
-| Paramètre | Navire | Chaloupe |
+Dérive latérale modérée, cap et vecteur de déplacement distincts, petit recul au tir, impulsion lors d'un choc. Les quais bloquent et font rebondir sans infliger de dégâts de coque. Aucun navire ne doit rester coincé indéfiniment, être éjecté de l'arène ou traverser un obstacle solide. Les collisions doivent correspondre à la géométrie visible.
+
+[TEST] Après la première validation, tester un éperonnage de proue contre flanc où la victime subit jusqu'à 10 PV et l'attaquant un tiers. Un choc frontal reste symétrique. Ne changer ce réglage que si le pilotage et le combat standard sont compris.
+
+### La protection après impact [ACQUIS]
+
+Le jeu n'a pas de protection globale après une touche : chaque tir porte, et les tirs groupés et les dégâts continus s'additionnent. Seuls les contrôles forcés sont bornés. Après un grappin ou un nuage de soufre, la cible ne peut plus en subir pendant 3 s. C'est la variante « P2 » que GPT préférait. Le calcul des « 33 s pour couler un navire » venait d'une erreur de la fiche et ne s'applique pas.
+
+[TEST] Au premier test humain, vérifier que plusieurs joueurs ne peuvent pas rendre un quatrième impuissant, et que les naufrages restent lisibles.
+
+---
+
+## 4. Armes et caisses
+
+### Organisation [ACQUIS]
+
+Trois emplacements indépendants par navire : avant, flancs, arrière. La caisse annonce sa catégorie par forme, couleur et symbole. L'arme précise est tirée au hasard parmi les cinq armes de cette catégorie. Une caisse blanche répare.
+
+| Caisse | Emplacement | Commande |
 |---|---|---|
-| Longueur | 3 unités | 1,6 unité |
-| Vitesse max | 10 u/s | 5,5 u/s |
-| Accélération | 16 u/s² | 12 u/s² |
-| Décélération sans entrée | 10 u/s² | 10 u/s² |
-| Rotation max | 180°/s | 300°/s (plus maniable, plus lente) |
-| Coque | 100 | 1 seule touche (revient 3 s plus tard) |
+| Bleue, en pointe | Avant | A |
+| Jaune, carrée | Flancs | LT/RT |
+| Rouge, tonneau | Arrière | B |
+| Blanche, croix verte | Réparation | Automatique |
 
-Arène de référence : environ **64 × 36 unités** (format 16:9), afin qu'elle tienne entièrement à l'écran avec des navires lisibles. La traverser en ligne droite prend 6 à 7 secondes.
+Le flanc vide conserve toujours la bordée standard (pas de réserve commune de boulets dans la V3). A/B vides n'attaquent pas.
 
-### Retours visuels et sonores
-**Arcs de tir toujours visibles** : deux fins éventails sur l'eau, de part et d'autre du navire, pleins quand le canon est prêt, vides pendant la recharge, absents quand la réserve de boulets est vide. C'est la première chose qu'un débutant doit comprendre.
-**Un son distinct** pour : mèche qui s'allume, abordage qui commence, navire qui devient abordable, « Dernière chance ! ». On doit entendre le danger sans regarder au bon endroit.
-Roulis léger, sillage, éclaboussures. Fumée courte au tir. Navire endommagé visible (fumée, voile déchirée). Explosions cartoon, jamais gore. Secousses de caméra discrètes et désactivables. Chaque joueur a une couleur **et** une forme de figure de proue, pour les daltoniens.
+[V3] Règles à uniformiser : une arme discrète possède des charges ; une arme continue ou défensive possède un temps d'utilisation. La prise d'une nouvelle caisse remplace immédiatement l'arme du même emplacement, sans interrompre les autres. Annoncer la prise et faire apparaître l'icône. Ne pas interrompre la navigation avec une sélection. Une caisse n'est consommée que par un joueur ; traiter les arrivées simultanées par distance au centre, puis règle d'égalité déterministe indépendante du numéro de joueur (tirage à graine).
 
----
+La caisse revient à son emplacement après 12 s (réparation : 20 s), seulement lorsque la zone est libre. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée. Les caisses voisines peuvent attirer plusieurs joueurs ; les points d'apparition ne doivent pas systématiquement favoriser un départ.
 
-## 4. Le navire
+Ne pas ajouter d'armes. Les quinze suivantes constituent la boîte à jouets initiale.
 
-### Bordées
-- Deux batteries latérales indépendantes, recharge visible de chaque côté (**1,5 s** au départ), qui puisent dans **la réserve de boulets** du navire (ci-dessous).
-- Une bordée tire 3 boulets **en même temps**, en éventail serré, perpendiculaires à la coque. Les boulets sont neutres (pas de couleur de joueur : on voit de quel navire ils partent). Un boulet qui rate tombe dans l'eau avec une gerbe, **sans ricochet**. Portée **14 unités**, vitesse **23 u/s** (environ 0,6 s de vol à portée maximale : il faut anticiper un peu ; à surveiller si les débutants ratent tout).
-- Chaque boulet retire **7 points**, une bordée complète **21** : il faut environ cinq bonnes bordées pour couler un navire, ce qui tient dans un round de 60 à 90 secondes à quatre joueurs.
-- Les boulets ont un temps de vol, s'arrêtent sur les obstacles et ne traversent rien. Détection continue pour ne pas « passer au travers ».
+### Catalogue V3
 
-### Réserve de boulets
-- Chaque navire a **une seule réserve**, commune aux bordées et aux mines : **15 boulets** au départ (réserve pleine).
-- **Une bordée coûte 3 boulets, une mine en coûte 5.** Une mine vaut plus qu'une bordée, pour qu'on ne sème pas le bassin de mines.
-- La réserve **se remplit seule** : **1 boulet toutes les 1,3 s** (environ une bordée toutes les 4 s).
-- **Les caisses de boulets** flottent dans le bassin : en passer dessus remplit la réserve d'un coup. **3 caisses** à des positions symétriques, qui réapparaissent **12 s** après avoir été prises.
-- **À sec, on n'est jamais désarmé** : il reste l'éperon et le grappin. C'est le moment de l'éperon.
-- Lisible sans compter : dans le cartouche, une rangée de boulets qui se vide ; sur le pont, un tas de boulets qui diminue ; à sec, les éventails de tir disparaissent de l'eau et la vague d'étrave s'éclaire pour rappeler qu'on peut charger.
-- Toutes ces valeurs sont des réglages, à ajuster pendant la soirée de test.
+Les valeurs ci-dessous sont **des candidats [TEST]**, pas les réglages actuels attestés. Quantité = charges pour les armes discrètes, durée cumulée d'activation pour les armes continues. Première session : utiliser les réglages constatés dans le code (avec instrumentations) ; expérimenter ces valeurs ensuite, par famille.
 
-### Éperonnage
-- Une collision donne une impulsion aux deux coques et peut faire perdre un bon cap.
-- **L'éperon est une vraie arme** : les deux navires prennent des dégâts, mais **l'attaquant (celui dont la proue frappe le flanc de l'autre) en prend moins** que la victime (point de départ : un tiers). Deux proues qui se percutent : dégâts égaux.
-- Dégâts seulement au-dessus de **4 u/s** de vitesse relative, proportionnels, au maximum **10** pour la victime (valeur à mesurer : l'éperon doit valoir le risque). Ensuite, les deux mêmes navires ne peuvent plus se blesser par collision pendant **0,5 s**.
-- Personne ne reste bloqué : un mécanisme de dégagement sûr existe, sans téléportation exploitable. Aucun empilement de forces ne peut éjecter un navire hors de l'arène.
+| Arme | Fonction cible | Candidat de test | Contre-jeu et interaction |
+|---|---|---|---|
+| Mines (B) | Larguer une mine arrière | 3 charges ; armement 1 s ; 30 PV au centre | Gerbe visible ; tir ou baril déclenche la mine ; max. 2 actives par joueur |
+| Feu grégeois (B) | Laisser une traînée inflammable | 5 s d'activation ; flaques 4 s ; 4 PV/s, brûlure 2 s | Éviter la trace ; embrase l'huile et les barils |
+| Mur (B) | Déployer un écran arrière mobile | 6 s, vitesse 80 % | Arrête les projectiles qui frappent l'écran ; flanquer ou attendre ; aucune invulnérabilité générale |
+| Huile (B) | Créer une zone de dérive | 3 charges ; flaque 7 s | Freiner avant d'entrer, contourner ; devient feu si embrasée |
+| Fumée (B) | Créer un nuage de confusion | 3 charges ; nuage 5 s | Réduit la précision des tirs dans le nuage (dispersion plafonnée, pas de perte de pilotage). [ACQUIS] dispersion ajoutée de 12° |
+| Javelots (LT/RT) | Projectile rapide et étroit | 6 charges partagées ; 14 PV | Anticiper / casser la ligne de vue ; toucher des objets explosifs |
+| Lance-flammes (LT/RT) | Jet court et continu | 6 s cumulées ; 10 PV/s à portée | Prendre de la distance ; enflamme huile et barils |
+| Bordées (LT/RT) | Éventail de trois projectiles | 5 tirs ; 5 PV par projectile | Forte couverture, moins de précision ; effet de zone par barils |
+| Boulets ramés (LT/RT) | Ralentir la manœuvre adverse | 5 tirs ; 7 PV, vitesse 65 % pendant 1,5 s | Contourner ou rompre la ligne de tir ; ralentissement non cumulable |
+| Mortier (LT/RT) | Obus en cloche, zone de chute annoncée | 3 tirs ; délai visible 1,1 s ; 25 PV au centre | Sortir du cercle ; détonation possible des mines et barils |
+| Bélier (A) | Charge de proue et percussion | 3 charges ; 22 PV victime, 7 PV attaquant lors d'un choc valide | Esquiver ; ne pas doubler les dégâts de collision standard |
+| Canon de proue (A) | Tir frontal rectiligne | 5 tirs ; 12 PV | Quitter l'axe ; pratique pour poursuivre mais ne remplace pas les flancs |
+| Grappin physique (A) | Attirer, remorquer, pivoter | [ACQUIS] câble 3 s au plus, recharge 1 s ; candidat 2 s / 2 s | La cible conserve ses commandes ; traction bornée, rupture et ancrage (voir §5) |
+| Soufre (A) | Brouiller la précision du virage | [ACQUIS] barre affolée 4 s (le navire zigzague, garde à peu près son cap ; sans barre, il tourne) ; candidat 1,5 s | Éviter le nuage ; rotation modifiée, jamais imposée ; immunité spécifique de 3 s ensuite |
+| Appât à kraken (A) | Déclencher un tentacule local | 2 charges ; alerte 1,5 s ; 28 PV au centre | Quitter le cercle ; effet de zone sur tous, lanceur compris |
+| Réparation (blanc) | Restaurer la coque en passant dessus | +30 PV, plafond 100 PV, immédiat | Prévisible, disputable ; pas de stockage |
 
-### Le grappin — l'outil d'interaction principal
-Le grappin fait partie de l'équipement de base de chaque navire (pas d'objet à ramasser au départ).
-- Lancé droit devant, par la proue : les canons sont sur les flancs, le grappin à l'avant. Portée **10 unités**, recharge **6 s**.
-- Il s'accroche à la première chose rencontrée :
-  - **un navire** : **le lanceur tire sa cible vers lui** ; la cible garde ses commandes et peut lutter ; pour un pirate qui veut mettre une cible dans sa bordée, ou éloigner un navire d'une chaloupe qui l'aborde ;
-  - **une chaloupe** : on la remorque, utile pour l'éloigner, ou pour la traîner vers un baril allumé ;
-  - **un baril** : on le remorque, puis on le lâche dans le courant ou sur un adversaire ;
-  - **une bitte d'amarrage** (point fixe du décor) : le navire pivote autour, ce qui donne un virage serré, une fuite spectaculaire ou un placement de bordée imprévu.
-- Le câble casse après **3 s**, à une distance de **14 unités**, ou quand il traverse un obstacle. On peut aussi le relâcher en rappuyant. La recharge de 6 s **commence à la rupture**, pas au lancement.
-- **Le grappin dévie, il ne paralyse pas** : un navire accroché garde ses commandes et ses canons. Un seul câble sortant par navire, au plus deux câbles accrochés à une même cible, force de traction plafonnée. Trois joueurs ne doivent jamais pouvoir immobiliser le quatrième.
-- Le câble est bien visible : tout le monde voit qui tire qui.
+Les charges des deux flancs sont partagées, les recharges restent propres à chaque côté. Pour une arme continue, consommer le temps une fois par tick même si les deux gâchettes sont maintenues ; calibrer les dégâts par flanc et annoncer visuellement l'activité. Un emplacement épuisé revient à son fonctionnement standard sans input supplémentaire. Toute durée, recharge ou portée non spécifiée reste celle constatée dans le code jusqu'à décision explicite.
 
-### Mines
-- Une arme de base, pas un objet à ramasser : **bouton B**, la mine tombe dans le sillage, derrière la poupe.
-- Elle s'arme après **1 s** (on ne saute pas sur sa propre mine en la posant), puis explose au contact de n'importe quel bateau, **y compris le sien**.
-- Elle se comporte comme un petit baril : elle dérive dans le courant, déclenche les barils voisins et peut être remorquée au grappin ou poussée par une chaloupe.
-- Elle coûte **5 boulets** de la réserve. **Deux mines** au plus sur l'eau par joueur ; une troisième fait disparaître la plus ancienne (valeurs à mesurer).
+### Règles de dégâts et de contrôle [V3]
 
-### Couler
-Quand la coque atteint 0, le navire coule et le joueur revient en navire (section 5). L'épave sombre en quelques secondes et ne bloque rien.
+- Aucun empilement multiplicatif de ralentissements : garder l'effet le plus fort. Consolider l'effet de rotation du soufre sans le cumuler avec lui-même.
+- Un effet continu possède une cadence stable (0,25 s candidat) et ne dépend pas du framerate. Les contacts d'un même jet ou d'une même flaque dans un tick ne multiplient pas les dégâts. Même type de feu : rafraîchie, pas de cumul ; huile embrasée et feu grégeois partagent l'état brûlure.
+- Le grappin et le soufre accordent chacun 3 s d'immunité spécifique après relâchement/fin ; pas de nouvelle immobilisation ou de rotation forcée. Faire un test spécifique lorsque plusieurs adversaires ciblent le même navire.
+- Les effets de contrôle ne peuvent jamais supprimer la possibilité de tourner ou de tirer, hormis pause, décompte de départ et naufrage.
+- Dégâts d'aire décroissants entre centre et bord, avec signal visible. Les impacts sont attribuables au joueur qui a déclenché l'action, voir §8.
+- Le tir ami (équipes et CTF) inflige 50 % des dégâts, effets hostiles attribués compris. Les contrôles nuisibles sur équipier suivent les mêmes limites. Un accident ne rapporte pas de point.
+
+Les armes doivent avoir des fonctions différentes (précision, zone, contrôle, protection, déplacement). « Toutes les armes sont aussi fortes » est une hypothèse à mesurer, pas un fait. Relever leur utilisation, leur efficacité, leurs interactions et le ressenti.
 
 ---
 
-## 5. Après un naufrage : retour rapide (la chaloupe est abandonnée)
+## 5. La signature : le décor est une arme [V3]
 
-**Décision du 18 décembre 2026 (Tanguy).** La chaloupe, l'abordage et le sabotage sont abandonnés.
+### Le système de propriétés
 
-### Règles vues par le joueur
-- **Coulé ?** Tu reviens en navire **3 secondes** plus tard, à ton point de départ, coque pleine, armes vides.
-- À ton retour, tu es protégé **2 secondes** (le navire clignote).
+Modéliser les interactions par propriétés, pas par gags programmés un par un :
 
-### À mesurer au test
-- Le délai de retour : 3 s aujourd'hui ; Gemini propose 1 s. On essaie les deux en soirée.
-- Revenir au point de départ, ou plutôt loin du danger.
+- **Flottant** : dérive, courant, poussée.
+- **Poussable** : collision avec des navires, explosion.
+- **Accrochable** : grappin et traction.
+- **Inflammable** : feu grégeois, lance-flammes, huile embrasée.
+- **Explosif** : mèche, rayon, impulsion et attribution.
+- **Ancrable** : point fixe permettant un pivot.
+- **Activable** : déclenche un événement d'arène annoncé.
 
-### Pourquoi
-En soirée, le joueur coulé veut rejouer tout de suite. Ramer en chaloupe pendant que les autres se battent l'aurait mis sur la touche, à l'inverse du pilier « Personne n'attend ».
+Un objet possède seulement les propriétés lisibles dans son apparence. Un réceptacle explosif n'est pas une caisse de bonus. Ne pas créer un nouveau bouton pour chaque objet.
+
+### Barils de poudre [ACQUIS le 18 décembre, à valider en jouant]
+
+- Barils cerclés de rouge, mèche sur le couvercle, distincts des caisses et des mines. Il y en a 4 à 8 par carte (6 dans le Bassin). On les pousse avec la coque et on peut les remorquer au grappin.
+- Tout tir les fait sauter : boulet, javelot, flammes, mine, mortier, tentacule. Dans le feu, la mèche s'allume pour 1,1 s : on a le temps de fuir.
+- Explosion : rayon 3,6, 30 PV au centre et la moitié au bord, recul. Elle touche tout le monde, déclencheur compris.
+- Un baril pris dans une explosion s'allume et saute 0,22 s plus tard : la chaîne se voit, un baril après l'autre. Chaque baril ne saute qu'une fois.
+- Un baril lancé (au grappin, ou projeté par une explosion) saute s'il heurte une coque à plus de 8 u/s.
+- La chaîne est attribuée au joueur qui a touché le premier baril, même s'il a coulé depuis. Titre de fin : « Artificier ».
+- Un baril neuf revient à sa place 9 s après l'explosion, seulement si la place est libre.
+- Les bots tirent sur un baril quand un ennemi est à côté.
+
+[À TRANCHER] **La mèche après un tir.**
+- **Jeu actuel** : le baril saute presque aussitôt (0,22 s). C'est nerveux et chaotique.
+- **Proposition de GPT** : la mèche brûle 2 s, avec une alerte visuelle et sonore. C'est plus lisible, et on peut pousser ou remorquer le baril allumé pour renvoyer le danger.
+- **Solution intermédiaire possible** : immédiat au boulet, mèche longue au feu (comme aujourd'hui pour le feu).
+
+[TEST] Un budget de maillons par chaîne n'est pas en place. Les chaînes sont limitées par le nombre de barils de la carte.
+
+### Le grappin physique [ACQUIS le 18 décembre, à valider en jouant]
+
+Il reste une arme bleue (A), et non un équipement permanent. Chaque lancer consomme une charge, même raté. Relâcher le câble ne coûte rien.
+
+- On le lance par la proue, et il accroche le premier obstacle valide dans les 10 u.
+- **Sur un navire** : le câble se raccourcit (5 u/s, jusqu'à 3,2 u) et tire la cible vers soi. La traction se partage à 70 % sur la cible et 30 % sur le tireur. Les deux navires restent pilotables : c'est un bras de fer.
+- **Sur un baril** : on le remorque, et il garde son élan quand on lâche le câble. On peut le lancer contre une coque.
+- **Sur un point d'ancrage** (bitte, petit rocher, pied de tentacule) : on pivote autour.
+- **Limites** : deux câbles au plus sur une même cible. Rupture en cas d'obstacle, au-delà de 14 u, au bout de 3 s, à la disparition de la cible ou au deuxième appui sur A. Après la rupture, la cible est immunisée 3 s contre le grappin.
+- [TEST] Candidats de GPT : câble 2 s et recharge 2 s, contre 3 s et 1 s aujourd'hui. Un seul câble par objet.
+
+### Courant marin [ACQUIS le 18 décembre]
+
+- Des boucles fermées, annoncées par des traînées d'écume qui filent dans leur sens. Tout ce qui flotte dérive : navires, barils, mines. La barre n'est jamais confisquée : on lutte contre le courant ou on s'en sert.
+- Le courant est plein au milieu de la veine et faiblit vers les bords.
+- Baie : **le maelström**, un tourbillon autour du kraken (2,6 u/s, large de 6). Port : le tour des canaux (1,8 u/s). Bassin : une boucle en diagonale (2,0 u/s).
+- Aucun point de départ n'est dans un courant.
+- [TEST] GPT proposait 1,5 u/s. À comparer au test si la dérive gêne plus qu'elle n'amuse.
+
+### Bittes d'amarrage [ACQUIS le 18 décembre]
+
+- Des poteaux de fonte avec un tour d'amarre en attente, 6 par carte. Dans le port, ils sont plantés sur les angles des quais.
+- Sans arme d'avant, A lance une amarre sur la bitte la plus proche (7,5 u au plus) : le navire pivote autour pendant 2,5 s. Le grappin s'y accroche aussi.
+- Usage : virage en épingle, sortie du maelström, fuite ou bordée surprise. Aucun nouveau bouton : A sert déjà à l'arme d'avant.
+- Les bots s'amarrent pour présenter le flanc à leur proie.
+
+### Ports de réparation [ACQUIS le 18 décembre, idée de Tanguy]
+
+- Deux par carte, face à face. On les reconnaît à leur anneau sur l'eau, leurs pieux, leur passerelle et leur fanion vert à croix blanche.
+- Presque immobile dedans (moins de 3 u/s), on reprend 2,5 PV/s : 40 s pour une coque vide. On n'y a aucune protection : l'idée est de reprendre de la vie pendant que les autres se battent, à ses risques.
+- Dans le port, ils sont dans le Grand Bassin, au milieu de la bataille. Dans la Baie, sur les côtes ouest et est. Dans le Bassin, au pied des jetées.
+- L'annonce « Réparation au port » apparaît quand la réparation commence, pas quand on passe devant.
+- Les bots abîmés y vont si le port est plus proche qu'une caisse de soin et que personne n'est tout près.
+- [TEST] Vérifier que ce n'est pas un refuge où l'on se cache trop longtemps. Leviers : la vitesse de réparation, ou un plafond (ne pas réparer au-delà de 60 %, par exemple).
+
+### Situations de référence — critères qualitatifs
+
+Ces situations ne sont pas des animations scriptées. Elles doivent pouvoir émerger naturellement :
+
+1. Rouge allume un baril ; un deuxième explose ; Bleu coule, Vert s'échappe de justesse.
+2. Bleu remorque un baril allumé, le lâche derrière lui et attire un poursuivant dans le rayon d'explosion.
+3. Jaune dépose de l'huile ; Vert allume la traînée ; Rouge en sort de justesse mais déclenche une mine voisine.
+4. Vert s'amarre à une bitte, pivote, puis place une bordée inattendue.
+9. Rouge se répare au port ; Bleu le voit, s'approche et tire le baril qui flotte à côté.
+10. Jaune, pris dans le maelström, s'amarre à une bitte pour en sortir pendant que Vert, emporté, passe devant ses canons.
+5. Rouge et Bleu se percutent ; Jaune exploite leur perte de cap pour viser une zone explosive.
+6. Un joueur attire un rival dans la zone annoncée par un appât à kraken. Le rival s'en échappe et la créature touche le lanceur.
+7. Un pont-levis ferme un canal derrière un porteur de coffre, obligeant ses poursuivants à contourner le Grand Bassin.
+8. En course, une mine force un joueur à prendre un virage plus large et un rival le dépasse.
+
+**Critère de qualité :** les joueurs doivent être capables de raconter qui a déclenché l'événement et comment ils auraient pu l'éviter. La réaction en chaîne doit rester plus drôle que punitive.
 
 ---
 
-## 6. Gagner un round
+## 6. Naufrage : personne n'est éliminé [ACQUIS]
 
-### Pour le joueur
-> Section écrite pour la chaloupe (abandonnée le 18 décembre 2026) : les règles « Dernier capitaine », « Dernière chance » et « Sabotage » ne s'appliquent plus. Aujourd'hui, chaque mode a sa propre condition de victoire (docs/FICHE.md, section 6). Le format des manches reste à trancher.
+**La chaloupe, l'abordage, le vol de navire, la victoire par sabotage et le « dernier capitaine vivant » sont définitivement retirés du périmètre V3.** Aucun retour à ces systèmes sans décision explicite de Tanguy.
 
-**Le dernier capitaine gagne le round… ou la chaloupe qui coule le dernier navire.** *(abandonné)*
+À 0 PV, un navire coule une seule fois, lâche ses éventuels objectifs et cesse de bloquer le passage. Il revient coque pleine et emplacements vides après 3 s (référence). Afficher le compte à rebours. La protection de départ dure 2 s (il n'y a pas de protection après une touche).
 
-### Déroulement exact
-- **Dernière chance** : dès qu'il ne reste qu'un seul navire, une annonce « Dernière chance ! » lance un compte à rebours de **8 s**.
-  - S'il tient jusqu'au bout, **son capitaine gagne**.
-  - S'il est abordé, le nouveau capitaine reçoit un **nouveau compte à rebours de 8 s** pour défendre sa prise.
-  - Si une chaloupe le coule (baril allumé ou poussé par elle, y compris par réaction en chaîne), **ce saboteur gagne**, avec une annonce spéciale (« Sabotage ! »).
-  - S'il coule par la tempête, par sa propre faute ou par un baril que personne n'a allumé : round nul.
-- **Si les deux derniers navires coulent au même instant** : round nul.
-- **Attribution** : le mérite revient au joueur qui a déclenché l'action (celui qui a allumé la mèche du premier baril d'une chaîne), même si ce joueur a changé de bateau entre-temps.
-- **Tempête** : à **60 s**, elle commence à resserrer l'arène vers une zone centrale entièrement navigable d'environ **24 × 14 unités**, atteinte à **90 s**. Elle est annoncée et lisible. Hors de la zone, un navire perd **8 points de coque par seconde** et une chaloupe sombre après **1 s**.
-- **Fin absolue à 90 s**, prioritaire sur « Dernière chance » : s'il reste un seul navire, son capitaine gagne ; s'il en reste plusieurs, la plus grande coque gagne ; à égalité exacte, round nul. (Si le test montre que des joueurs fuient le combat pour garder leur coque, on tiendra aussi compte des dégâts infligés.)
+[TEST] Comparer 3 s / 1 s de délai, sans changer l'autre règle. Cible préférée : 1 s si l'annonce reste lisible. Protection visible ; elle cesse dès une action offensive effective (candidat), à tester contre les attaques opportunistes.
 
-### Partie
-- Au meilleur de cinq rounds : le premier à **3 victoires** gagne.
-- Après 5 rounds sans personne à 3, celui qui en a le plus gagne. À égalité, **un seul** round de mort subite entre les ex æquo ; s'il est nul, ils sont co-vainqueurs.
-- Entre deux rounds, tout est remis à zéro (navires, chaloupes, barils, recharges).
+[V3] Prévenir le camping : choisir un emplacement navigable et dégagé parmi les points sûrs proches du départ du joueur ; préférer un point éloigné des menaces actives, de la zone immédiate d'un adversaire et des ponts fermés. Si aucune position idéale n'existe, utiliser le meilleur point valide avec protection. Pas de téléportation vers un objectif. En course, réapparaître au dernier point de contrôle validé, derrière l'axe de la prochaine porte, orienté vers celle-ci ; le progrès enregistré demeure inchangé.
+
 ---
 
-## 7. Interactions émergentes — priorité de design
+## 7. Les cinq modes
 
-Ne pas programmer chaque gag comme une scène scriptée. Construire des composants génériques (peut être poussé, peut être accroché, peut s'enflammer, peut exploser, subit le courant) et des événements de jeu qui les relient.
+Les modes partagent les mêmes commandes, navires et armes. Seuls changent les objectifs et les paramètres d'arène nécessaires à l'épreuve.
 
-| Cause | Effet | Contre-jeu |
+Les objectifs de référence ont été ramenés de 10 à 7 et de 15 à 8 le 18 décembre. Sur 18 parties de 3 min entre bots, il y a eu 8 à 16 naufrages par partie, 2 à 7 pour le meilleur joueur et 2 à 8 pour un camp. **Les formats suivants sont les candidats V3.** Le premier playtest utilise les durées originales et relève les résultats ; la durée et les seuils sont testés ensuite. Ne pas imposer un meilleur de cinq à tous les modes.
+
+| Mode | Référence 18/12 | Candidat V3 |
 |---|---|---|
-| Boulet → baril | Mèche allumée (2 s, visible), puis explosion | S'écarter, pousser ou remorquer le baril |
-| Chaloupe → baril | Elle le pousse, ou allume sa mèche | Couler la chaloupe avant, s'éloigner |
-| Explosion → baril voisin | Réaction en chaîne (0,25 s par maillon) | Ne pas stationner près d'un tas de barils |
-| Explosion → navire / chaloupe | Rayon 3,5 u ; navire : 35 au centre, 10 au bord ; projection | Lire la mèche, fuir |
-| Navire → navire | Impulsion, perte de cap | Anticiper, freiner |
-| Grappin → navire / chaloupe / baril / bitte | Traction, remorquage, pivot | Rupture par distance, obstacle ou temps |
-| Courant → tout ce qui flotte | Dérive cohérente | Contre-braquer, autre route |
-| Navire abordable → chaloupe | Tentative d'abordage | Fuir, bordée, grappin, baril |
+| Chacun pour soi | 3 min, premier à 7 naufrages | 3 manches de 2 min, naufrages cumulés |
+| Équipes | 3 min, premier camp à 8 | 90 s par manche, premier à 2 victoires, max. 3 manches |
+| Œil du kraken | 60 s de contrôle, plafond 3 min selon journal | 2 min max., premier à 45 s de contrôle |
+| Tour du kraken | 5 tours / 4 min max. | 3 à 5 tours selon la carte, 4 min max. |
+| Coffres volés | 3 coffres / 5 min max. | 3 coffres, 4 min max. |
 
-**Événements de jeu** : dégâts, impulsion, collision, mèche allumée, explosion, accroche / rupture de grappin, naufrage, passage en chaloupe, chaloupe touchée / revenue, abordage (début, échec, réussite), entrée / sortie de zone, victoire de round (capitaine ou sabotage). Chaque événement porte son **auteur**, sa cible, son instant et sa position. Ils servent aux dégâts, aux effets, aux statistiques, aux tests, et à l'**attribution** : quand un baril allumé par Rouge coule Bleu, c'est Rouge qui est crédité.
+### 7.1 Chacun pour soi — l'épreuve de référence
 
-Borner : nombre de barils, longueur des chaînes d'explosions, projectiles actifs. Aucun événement traité deux fois, aucune récursion infinie.
+Chaque adversaire coulé donne 1 point au responsable. Auto-naufrage : aucun point pour soi. Aucun point pour un simple dommage.
 
-**Ordre de résolution à chaque tick**, toujours le même : 1) commandes des joueurs ; 2) mouvements et collisions ; 3) tirs, explosions et dégâts, tous appliqués ensemble ; 4) naufrages, puis abordages encore valides ; 5) vérification de la victoire. Le résultat ne dépend jamais de l'ordre dans lequel les joueurs sont rangés dans le code. Un navire qui coule pendant le tick où son abordage se termine coule : l'abordage échoue.
+En V3, trois manches courtes, remise à zéro du monde entre elles, conservation du score cumulé. La dernière manche reste intéressante même pour le dernier (titres de fin indépendants du classement). Pas d'élimination.
 
-### Situations de référence (doivent pouvoir se produire en jeu)
-1. Rouge tire sur un baril, qui en fait sauter un deuxième ; Bleu, à côté, coule ; Vert s'échappe de justesse.
-2. Jaune, en chaloupe, allume un baril et le pousse dans le courant ; le baril dérive vers deux navires en plein duel.
-3. Bleu, abordable, fuit une chaloupe ; Rouge l'accroche au grappin et le ramène vers elle ; la chaloupe l'aborde.
-4. Vert accroche une bitte d'amarrage, pivote et place une bordée surprise dans le flanc de Rouge.
-5. Deux navires se percutent sans rester bloqués ; un troisième profite de leur mauvais placement.
-6. Pendant la « Dernière chance », Bleu, en chaloupe, pousse un baril allumé contre le dernier navire : « Sabotage ! », Bleu gagne le round.
+Alternative à comparer : manche unique de 3 min avec victoire au temps, sans seuil prématuré, si enchaîner des manches brise l'action.
+
+### 7.2 Équipes 2 contre 2
+
+Deux camps : rouge/orange contre bleu/turquoise, symboles individuels. Tir ami à 50 % des dégâts, sans point. Un joueur peut aider son coéquipier à se dégager, détourner un baril ou tenir une route. [V3] Choix d'équipe avant lancement ; répartir les humains et compléter les camps par les bots, 2 navires par camp. Par défaut, garder les places actuelles.
+
+Chaque manche se gagne aux naufrages ennemis, au chronomètre. Une manche nulle ne donne aucune victoire. Après trois manches au maximum, le camp avec le plus de victoires gagne. Égalité : prolongation unique bornée ou co-vainqueurs ; aucun joueur ne reste spectateur.
+
+### 7.3 L'Œil du kraken
+
+Un cercle doré signale la zone à tenir. Seul navire vivant (et non protégé par une réapparition) dedans : marque 1 seconde de contrôle par seconde. Deux navires ou plus : zone disputée, personne ne marque. Un navire en train de couler ne compte pas.
+
+Le cercle change de place toutes les 30 s. La destination suivante se signale 6 s avant. Pendant son déplacement, aucun point ; après arrivée, marquage reprend. Les emplacements sont navigables, équilibrés par carte et jamais dans un obstacle fermé. Les naufrages ne donnent pas de points. Premier à 45 s ou meilleur au bout de 120 s (candidats). Les armes de déplacement prennent ici toute leur valeur.
+
+### 7.4 Le tour du kraken
+
+Tous les navires passent les portes de bouées dans l'ordre et dans le bon sens ; un passage valide ne peut être compté deux fois. Départ sur grille avec compte à rebours de 3 s, mouvements/tirs désactivés. La flèche indique la prochaine porte et le HUD le rang, le tour et la progression.
+
+Les armes restent autorisées. Les ponts-levis du Port restent levés pour préserver le trajet. La réapparition se fait derrière le dernier passage validé ; couler volontairement ne doit jamais donner un raccourci. Aucune avance de porte due à une téléportation. Le premier arrivé gagne ; à l'expiration du chrono classer par tours, portes, puis progression le long du segment vers la prochaine porte (projection sur le tracé navigable, pas distance à vol d'oiseau à travers un obstacle). Égalité technique : co-vainqueurs.
+
+Tester 3 et 5 tours. Si les combats disparaissent, travailler d'abord sur des portions larges et étroites alternées, des caisses sur trajectoires alternatives et les interactions du décor, pas sur un boost artificiel du dernier.
+
+### 7.5 Coffres volés
+
+Chaque camp possède un coffre au fond de son repaire. Toucher le coffre ennemi le transporte automatiquement ; toucher le cercle de son propre camp marque 1 point, même si son coffre est absent. Le coffre capturé réapparaît chez les adversaires immédiatement et dans une position sûre.
+
+Le porteur est à 85 % de sa vitesse. [V3] Pour simplifier la règle : bordées de base autorisées, armes spéciales suspendues pendant le transport (leurs charges sont conservées et reprennent après dépôt). Vérifier le comportement réel avant d'appliquer cette proposition.
+
+S'il coule, le coffre tombe au point navigable le plus proche. Un joueur du camp propriétaire qui touche son coffre le renvoie chez lui ; un autre joueur du camp adverse peut le récupérer ; sinon il revient après 20 s, avec compte à rebours visible. Au moment où un porteur coule, résoudre la chute avant tout dépôt ce tick ; pas de point si le porteur est déjà mort. Un navire protégé à son retour ne peut ni voler ni déposer un coffre avant fin de protection.
+
+Premier à 3 points ou meilleur camp à la limite du temps. Pas de point pour les naufrages.
+
+### Règle commune de fin [V3]
+
+Résoudre tout un tick avant de comparer les scores. Éviter que l'ordre du tableau de joueurs décide d'une victoire.
+
+À égalité finale, les modes de combat/contrôle/coffre peuvent passer à **une seule prolongation de 30 s maximum**. Seuls les ex æquo restent éligibles à la victoire ; tous les joueurs continuent de participer. En FFA/équipes/CTF : premier point qui départage ; KOTH : premier changement valide qui rompt l'égalité ; sinon classer co-vainqueurs. Si une prolongation reste nulle, pas de nouvelle prolongation. En course, appliquer le classement décrit plus haut, sans prolongation. Pas de tempête de mort subite tant que sa valeur n'est pas démontrée.
+
+### Mode Soirée [PLUS TARD]
+
+Orchestration des cinq modes existants, pas une nouvelle mécanique. Trois épreuves de cartes/modes variés, classement général. Proposition de points : 1er 4, 2e 3, 3e 2, 4e 1 ; égalité : moyenne des places occupées ; un mode par équipes donne la même note à ses coéquipiers. Choisir seulement les combinaisons de modes/cartes déjà validées. Remise à zéro entre épreuves, transitions brèves, nouvelle partie immédiate.
 
 ---
 
-## 8. Arène de référence : le Bassin d'essai
+## 8. Attribution et cohérence de la simulation [V3]
 
-Création originale : un vieux bassin portuaire fantaisiste, tenant entièrement à l'écran (environ 64 × 36, dimensions réglables sans reconstruire la scène).
-- Quatre positions de départ dans les coins, symétriques et sûres : aucun baril ni courant à proximité, 3 s de calme au début du round.
-- Deux îlots (quais en ruine) qui créent des chenaux et des abris. Chaque chenal a deux sorties : aucun ne devient un piège.
-- Un **courant** de **1,5 u/s** qui traverse le centre en diagonale, avec des stries visibles.
-- **3 caisses de boulets** flottantes, à des positions symétriques (voir la réserve de boulets).
-- **8 à 10 barils** à des positions symétriques, qui réapparaissent **7 s** après avoir explosé, à leur point d'origine, avec un signal visible ; jamais sous un bateau ou contre un autre baril, jamais hors de la zone de tempête.
-- **4 bittes d'amarrage** placées pour permettre des pivots intéressants (premier élément à retirer si le calendrier se tend).
-- Des bords d'arène visibles et solides.
+Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou environnement), cible, cause, objet source et éventuelle racine de chaîne. Les statistiques distinguent tirs directs, collision, pièges, explosions, décor et auto-naufrages. Le fil des naufrages affiche le responsable et la cause.
 
-L'arène doit être amusante en formes primitives. La géométrie et les systèmes passent avant le décor.
+- Le tir direct qui termine un navire attribue le point à son auteur ennemi. Si plusieurs ennemis le coulent sur le même tick, crédit au plus grand dommage hostile accepté sur ce tick ; égalité par tirage déterministe à graine et sans préférence de place.
+- Un piège, une mine, ou un baril déclenché porte le crédit du joueur initiateur de sa chaîne causale, indépendamment de qui le déplace ensuite. Une nouvelle mèche ne remplace pas l'auteur de la première. Co-action enregistrée en assistance (statistique, pas de point).
+- Un naufrage environnemental sans initiateur explicite crédite le dernier agresseur hostile valide dans les 5 s précédentes (candidat) ; sinon aucun point. Un auto-naufrage délibéré ne rapporte jamais de point à soi-même.
+- Un tir ami/auto-dégât qui est le coup fatal ne crédite pas son auteur. Si un adversaire a récemment infligé un dégât valide dans la fenêtre d'attribution, créditer cet adversaire pour éviter les dénis de score ; sinon aucun point.
+- Ne pas attribuer un point deux fois. Les dégâts sont bornés par les PV restants ; ne jamais laisser de coque négative.
+- Assistance candidate : un autre adversaire ayant contribué par dégâts validés, traction sur la victime ou manipulation causale du danger dans les 5 s. Les titres humoristiques utilisent les événements observés, jamais une statistique inventée.
 
-**Plus tard** (pas avant que le Bassin d'essai soit validé avec de vrais joueurs) : barrage destructible qui modifie le courant, archipel volcanique à geysers, baie habitée par une créature marine.
+**Ordre du tick :** commandes et validations d'état → mouvements et collisions → tirs et dangers (chaînes différées) → application groupée des dégâts → naufrages et chutes d'objectifs → prises de caisses, passages de porte, dépôts et contrôle de zone des survivants → attribution, agrégation des scores → vérification de victoire. Les entités disparues ne peuvent pas agir sur la fin du tick. Au changement de manche, réinitialiser tous les états (projectiles, câbles, feux, protections, objectifs, chronos, graines de manche) sauf scores cumulés explicitement prévus.
 
 ---
 
-## 9. Caméra, réseau et architecture
+## 9. Arènes
+
+### Règles communes
+
+[ACQUIS] Vue d'ensemble inclinée ; une scène par carte et un seul espace de jeu partagé. Les trois cartes se choisissent dans le menu : Baie, Port et Bassin. Chacune a ses barils, son courant, ses bittes et ses deux ports de réparation.
+
+[V3] Une arène doit produire un style de combat distinct : zones de confrontation, routes secondaires, passages risqués, au moins une alternative à chaque fermeture dynamique. Les culs-de-sac existants peuvent être des lieux de butin à risque, mais pas des pièges sans contre-jeu. Une fermeture ne peut emprisonner définitivement un bateau. Les combinaisons carte/mode doivent toutes avoir un parcours valide et des emplacements de départ sûrs.
+
+| Carte | Dimensions | Identité | Modification V3 |
+|---|---:|---|---|
+| Bassin d'essai | 64 × 36 | Compact, affrontements immédiats | [ACQUIS] de retour dans le menu ; banc d'essai des systèmes |
+| Baie du Kraken | 110 × 62 | Grands espaces, récifs, criques et arches | Kraken et raccourcis interactifs |
+| Port de contrebande | 100 × 58 | Canaux étroits, ponts, Grand Bassin | Valoriser les ponts-levis et les pièges de chenaux |
+
+**Bassin d'essai.** Carte de référence pour valider la jouabilité sans nouvel habillage. Comparer la densité de rencontres et la lisibilité à celle des grandes cartes ; ne pas augmenter la surface pour simplement accueillir plus de décor.
+
+**Baie du Kraken.** Tête centrale, six arches de tentacules, récifs, îles, quatre criques et le maelström autour de la tête. [ACQUIS] Le kraken frappe de lui-même. À partir de 12 s, puis toutes les 14 s, il vise l'endroit où les navires sont le plus serrés. Des bulles et un cercle l'annoncent 2 s avant ; la frappe fait 30 PV au centre. Le fil de la partie affiche « Le kraken », et le naufrage ne compte pour personne.
+
+[À TRANCHER] **Le déclenchement du kraken.** Dans le jeu actuel, il est automatique : c'est un danger de la carte. GPT propose qu'il frappe quand un joueur réussit un tir sur un signal visible (alerte 1,5 s, repos de 20 s par zone), et que ce joueur soit crédité des conséquences. On peut aussi garder les deux : la frappe automatique, plus un point sensible qui la déclenche tout de suite. L'appât à kraken reste une arme disponible sur toutes les cartes, distincte de cet événement. Ne pas bloquer les routes pendant l'animation. [PLUS TARD] Tester une arche qui s'ouvre ou des remous, un seul nouveau système par itération.
+
+**Port de contrebande.** Canaux, huit culs-de-sac, Grand Bassin, Douane, phare. [ACQUIS selon journal] Ponts ouest/est levés 24 s, alerte sonore/lumineuse 4 s avant descente, descente 2,5 s, baissés 16 s, remontée 2,5 s. Collision active à mi-course selon le comportement documenté ; vérifier dans le code. En course, ouverts en permanence. [ACQUIS] Un bateau sous le tablier au moment où il se baisse est repoussé aussitôt hors du pont, sans dégâts (vérifié le 18 décembre). Le courant du port fait le tour des canaux et passe sous les ponts-levis ; un baril emporté attend devant un pont baissé. Le Grand Bassin doit rester une route praticable. Priorité aux barils et au grappling dans les canaux, pas à une troisième carte.
+
+---
+
+## 10. Caméra, lisibilité et direction artistique
 
 ### Caméra
-**Un écran commun, une vue d'ensemble fixe ou presque** (vue plongeante en biais ou orthographique), qui montre toute l'arène. Le haut de l'écran reste stable, aucun mouvement de caméra pendant le combat. **Ce principe vaut aussi pour le futur mode en ligne** : chaque joueur verra toute l'arène, pas une caméra qui le suit.
 
-### Préparer le réseau sans l'implémenter
-Aucun code réseau tant qu'une étape ne le demande pas. En revanche, l'architecture doit rendre l'ajout possible sans réécrire les règles :
-- **Simulation à pas fixe** (60 ticks/s), séparée du rendu et du son, exécutable sans affichage (mode headless) pour les tests.
-- **Les joueurs agissent uniquement par des « commandes »** (un petit paquet par joueur et par tick : direction, tirs, bouton A). Manettes, clavier et bots produisent les mêmes commandes. Plus tard, le réseau transmettra ces commandes.
-- **Une seule source de vérité** pour l'état du monde : mouvements, collisions, dégâts, chaloupes, abordages, scores. L'affichage lit cet état, il ne décide de rien.
-- **Identifiants stables** pour chaque entité ; hasard à graine. Avec la même version, le même état de départ, la même graine et la même suite de commandes, la simulation doit reproduire la même partie, autant que possible ; les limites sont documentées.
-- Déplacements en contrôleur cinématique avec réactions approximées, plutôt qu'une physique moteur non reproductible.
+[ACQUIS] Vue inclinée, perspective et caméra dynamique qui cadre les navires, selon le journal. Ce comportement existe malgré l'ancienne intention de caméra fixe.
 
-### Technique
-- **Godot 4 et GDScript typé** (Godot 4.7.2 est installé sur le Mac de développement). Rendu 3D stylisé, jeu sur un plan horizontal.
-- Plateformes : macOS et Windows en priorité. **Export web** pour le site des testeurs d'Opening Worlds : faisabilité à démontrer (manettes dans le navigateur, export mono-thread compatible GitHub Pages, performances).
-- Aucun service payant, compte externe, clé d'API ni asset sous licence commerciale sans accord.
-- Tous les réglages dans des ressources typées, en un seul endroit. Pas de valeurs magiques dispersées.
+[V3] Conserver une orientation stable. Ajustement doux de cadrage uniquement s'il améliore la lisibilité ; pas de zoom brutal à chaque mouvement. Ne jamais couper un joueur vivant, son point de réapparition immédiat ou un objectif critique hors champ. Si cela impose un recul excessif, adapter la carte, la taille visuelle des navires ou limiter le zoom. Les coordonnées de pilotage restent relatives au monde. Tester sur télévision à distance de canapé, pas seulement sur une fenêtre d'ordinateur.
 
----
+Chaque joueur possède couleur, symbole de mât/anneau et profil de capitaine. Quand une coque disparaît derrière le décor, silhouette colorée sur ordinateur et anneau visible sur web ; le symbole reste identifiable. Les noms apparaissent au départ et à la réapparition. Les cinq planches de coque, le navire qui s'abîme, le pavillon, les sons et les effets expliquent son état sans devoir regarder constamment le HUD.
 
-## 10. Bots
+[TEST] Retour discret de recharge/latéralité : un bref flash sur le canon ou un petit repère uniquement lors du maintien de la gâchette, pas de grands arcs persistants. Comparer avec l'interface actuelle.
 
-Ils complètent les places vides et permettent de tester sans quatre humains. Ils utilisent **les mêmes commandes** que les joueurs, sans aucune règle spéciale.
-Comportement simple et lisible : se placer de flanc, tirer quand la cible est dans l'arc, éviter les bords et les barils allumés, fuir quand ils sont abordables, viser les barils près d'un adversaire, et en chaloupe, chercher un navire abordable ou un baril à allumer. Délais de réaction et imprécision réglables. Ils ne sont jamais présentés comme une IA intelligente.
+### DA : diorama arcade maritime
 
----
+- Navires-jouets trapus, canons et accessoires surdimensionnés, voile et fanion colorés ; bois peint, laiton, fer et pierre chaude.
+- Formes facettées, arêtes chanfreinées, pas de contour noir systématique.
+- Eau bleu profond / turquoise assourdi, écume claire, lumière chaude, ombres bleutées. Préserver le contraste des joueurs, pas de néon gratuit.
+- Palette de référence : eau #0B5D7A vers #1CA3A8, écume #F4FAFC, bois #7A4B2A, laiton #F2B705, fer #2C2E33, voile #F5EFE6.
+- Voile qui se bombe avec vitesse, gîte, animation informative, dégâts progressifs : brèches, voile déchirée, suie, feu sous 30 %. Ne pas ajouter de particules qui masquent la coque ou les zones dangereuses.
+- Flammes facettées, gerbes, éclats de bois, explosion burlesque. Aucun gore.
+- Décor moins contrasté que les bateaux et signaux de jeu. Tous les modèles/sons/éléments sont originaux ou utilisent une licence explicitement vérifiée ; documenter les licences des ressources importées, y compris les polices.
 
-## 11. Direction artistique et interface
+### Sons
 
-**Univers** : des flottes de corsaires fantaisistes dans un monde maritime bricolé, légèrement absurde et chaleureux. Navires courts et trapus, voiles rapiécées, cheminées tordues, figures de proue caricaturales. Eau turquoise, bois chaud, cuivre, tissus colorés. Le fond n'est jamais plus contrasté que l'action. Les formes primitives sont acceptées et préférées au début.
-
-**Écran de jeu** : pour chaque joueur, un cartouche dans un coin de l'écran (couleur, figure de proue, coque, recharge bâbord / tribord / grappin, victoires dans la partie). Le chrono du round et les annonces courtes (« Dernière chance ! », « La tempête se resserre ») au centre en haut. Pas de longs textes : une règle qui ne tient pas en une phrase doit être revue.
-
-**Menus** : écran titre → « Appuyez sur A pour rejoindre » (chaque manette rejoint, choisit sa couleur et se déclare prête ; les places vides deviennent des bots si on le souhaite) → partie → résultats → **Rejouer** en un bouton.
-
-**Fin de partie** : vainqueur, score, et deux ou trois titres humoristiques **calculés sur ce qui s'est vraiment passé** (« Artificier involontaire » : a fait couler quelqu'un avec un baril allumé par un autre ; « Voleur de navire » : abordage réussi ; « Revenant » : a gagné un round après être passé en chaloupe ; « Saboteur » : a gagné un round par sabotage ; « Pivot du port » : touche juste après un pivot sur une bitte). Jamais de statistique inventée.
-
-**Manettes** : chaque manette ne pilote que son joueur ; le clavier pilote au plus un joueur d'appoint ; une manette débranchée met le jeu en pause et peut se rebrancher ; une manette qui s'allume en cours de partie ne rejoint pas le round ; tous les menus se font à la manette. Un mode **Entraînement** permet de naviguer seul, sans round ni victoire.
-
-**Confort** : réduction des secousses et des flashs, volume, plein écran ou fenêtre.
+Canons, recharge, impact, coque, cloche, grappin, mèche et alerte kraken : sons courts et différenciables. Le joueur doit entendre un danger sans regarder au bon endroit, sans saturation lorsque plusieurs se déclenchent. [PLUS TARD] Musique originale pirate, chaleureuse et comique, davantage rythmée que dramatique ; mixage séparé musique/effets.
 
 ---
 
-## 12. Feuille de route
+## 11. Expérience multijoueur et interface
 
-| Étape | Contenu | Condition pour passer à la suivante |
+[ACQUIS] « Monter à bord » → sélection cartes/modes → partie → podium et titres humoristiques → Rejouer. Places libres complétées automatiquement. En partie : chrono, scores, fil des naufrages et cartouches en bas ; commandes pendant 8 s au début. Thème bois verni, laiton, parchemin ; Pirata One et Alegreya Sans.
+
+[V3] Rejoindre à la manette sans confusion : A rejoint, B quitte, puis Start de l'hôte lance lorsque les participants présents sont prêts. Un appui accidentel de la manette d'un autre joueur ne doit pas démarrer pour tous. L'hôte contrôle les choix de carte/mode ; les autres peuvent rejoindre ou quitter avant départ. En jeu, pas de changement de joueur ou de bot automatique sans confirmation.
+
+- Pause par Start/Échap ; tous les menus utilisables à la manette.
+- Déconnexion manette : pause et message au joueur concerné ; conserver score et place, reconnexion sur confirmation ; option hôte de remplacer par bot si nécessaire.
+- Cartouche : coque, recharge indépendante des flancs, trois armes et charge/durée, score/progression. Afficher l'information près du navire si elle est indispensable dans la seconde.
+- Annonces : « +1 », arme obtenue, coque réparée, ponts et coffres. Éviter de couvrir le centre de l'arène ; ordre de priorité (danger immédiat, objectif, récompense).
+- Fin : podium et trois titres issus des événements — « Pilleur d'épaves », « Artificier involontaire », « Toujours à l'eau », « Largueur de mines », « Capitaine du chaos » (critères mesurables, pas de statistique inventée). Rejouer présélectionné ; changer carte, mode ou retour.
+- Entre manches : 3 à 5 s de tableau succinct, départ rapide, remise à zéro sauf résultats cumulés ; pas de long cinéma.
+- Réglages V3 après validation : audio, réduction des flashs/secousses, plein écran/fenêtre, difficulté des bots et possibilité de modifier la durée.
+
+---
+
+## 12. Bots
+
+[ACQUIS] Les bots produisent les mêmes commandes que les humains. Ils pilotent, contournent les obstacles, se servent des armes et jouent les cinq modes. Le journal rapporte des blocages de 1 à 5 % du temps selon la carte ; aucune preuve de plaisir humain.
+
+[V3] Les bots doivent être des partenaires et adversaires imparfaits et amusants :
+
+- Vision et réaction cohérentes avec un humain, pas de connaissance des tirages ou dangers futurs non annoncés.
+- Capacité à éviter un baril allumé, utiliser huile/feu et grappin ; éviter de viser un coéquipier.
+- Objectifs prioritaires selon mode (course, capture, contrôle) ; rôles d'attaque/escorte/défense cohérents dans les camps.
+- Temps de réaction, imprécision, agressivité et prise de risque configurables. Facile : erreurs lisibles ; Normal : intentions équilibrées ; Expert : meilleur placement, jamais de bonus caché.
+- Mesurer % temps immobilisé, temps de récupération après collision, fréquence des actions valides, répartition des victoires selon spawn/carte/graine. Un bot ne doit pas avoir un profil de tir trop optimal qui masque les difficultés des débutants.
+- Ne pas utiliser de modèle génératif dans la partie. Comportements à règles, testables.
+
+---
+
+## 13. Architecture et exigences techniques
+
+Conserver Godot 4 et GDScript typé. La simulation à pas fixe 60 Hz séparée de la vue/son, les commandes communes clavier/manette/bots, les identifiants stables et le hasard à graine sont des décisions structurantes.
+
+- Source de vérité unique dans la simulation ; les vues lisent l'état et les événements. Déplacements cinématiques, collision continue des projectiles.
+- Réglages typés centralisés, configurations par mode/carte et presets de playtest ; aucun paramètre dispersé ni condition de victoire dupliquée dans l'interface.
+- Même version/graine/commandes : reproductibilité à vérifier sur la même machine ; mesurer les écarts entre architectures avant de promettre le déterminisme réseau.
+- Durées en ticks, pas dépendantes des FPS ; collisions, entrées et sorties de zones sans doubles événements.
+- Limiter objets, particules, projectiles et chaînes. Désallouer proprement à chaque changement de mode ou carte. Traiter les effets simultanés selon §8.
+- Le rendu ordinateur peut utiliser les effets avancés, le web reste en rendu léger. Garantie de lisibilité, pas de parité esthétique absolue.
+- Toujours une version lançable sans éditeur. Export Windows et macOS ; web secondaire jusqu'à test des 4 manettes. Le Mac autonome a été essayé historiquement mais sans notarisation ; la version Windows exportée n'a pas été vérifiée sur un vrai PC au 18/12.
+- Pas de développement réseau dans les prochains lots. [PLUS TARD] Hôte faisant autorité et synchronisation des commandes/états avec mesure des latences et reconnexions, pas de promesse de compatibilité déjà acquise.
+
+### Tests obligatoires à chaque lot
+
+Maintenir les tests actuels (106 au 18/12 au soir, dont barils, grappin, soufre, kraken, courant, amarres et ports) et ajouter les régressions du lot :
+
+- tirs indépendants, recharge, dégâts, coque bornée, unique naufrage, retour sûr, protection ;
+- caisse disputée, remplacement, quantités, fin d'effet, attribution en chaîne même si initiateur coulé ;
+- deux grappins simultanés, rupture par obstacle, immunité spécifique, aucun blocage durable ;
+- barils et mines : réaction en chaîne bornée, aucun double événement, réapparition dégagée ;
+- fin au tick limite, résultats simultanés, prolongation bornée, égalités, modes terminables ;
+- course : porte dans le mauvais sens/double passage, naufrage au passage, suicide sans gain de rang ;
+- CTF : deux prises concurrentes, dépôt et naufrage simultanés, restitution automatique, changement de manche ;
+- port : fermeture sur bateau, objet flottant ou trajectoire de bot, navigation alternative ;
+- entrées : 4 manettes, déconnexion/reconnexion, pause, pas de commande croisée, menu entièrement pilotable.
+
+Automatiser les combinaisons 2 cartes × 5 modes et Bassin pour les essais, sur plusieurs graines ; vérifier les manches jusqu'à leur fin et le retour au menu/rejeu. Les durées, scores, événements et blocages doivent pouvoir être exportés dans un journal de test.
+
+---
+
+## 14. Playtest : la validation humaine est prioritaire
+
+Ce prototype comporte suffisamment de fonctionnalités. Ne pas attendre un jeu « complet » pour le tester.
+
+### Session 1 — 40 minutes, 4 manettes
+
+1. 5 min : découverte sans explication orale (observer prise en main).
+2. 9 min : chacun pour soi sur les trois arènes, durée de référence si possible.
+3. 9 min : comparer le retour après naufrage à 3 s et à 1 s, et la mèche des barils (immédiate ou 2 s), même carte, réglages identiques, ordre alterné si deuxième groupe.
+4. 12 min : essayer équipes, Œil, course, coffres selon le temps (manches abrégées pour découverte, pas pour calibrer les durées).
+5. 5 min : revanche libre, relever ce que les joueurs choisissent et pourquoi.
+
+Tester le délai de retour et les formats lors d'une seconde session, sans les confondre avec la modification de protection. Idéalement : deux groupes distincts, novices et habitués, puis jeu libre de 30 minutes pour observer les problèmes de répétition. Noter les observations par joueur ; pas d'animation du test qui aide involontairement celui qui serait perdu.
+
+| Indicateur | Cible initiale (hypothèse) |
+|---|---|
+| Compréhension des deux flancs et caisses | < 60 s sans tutoriel oral |
+| Premier affrontement | < 15 s |
+| Fréquence des naufrages | Assez de points pour rythmer la manche, pas de cible définitive |
+| Temps hors contrôle | Minimal ; aucun blocage subi durablement |
+| Lisibilité | Le joueur identifie son bateau, les menaces et les causes de naufrage |
+| Situations émergentes | Plusieurs incidents spontanés par manche après lot décor |
+| Revanche | Au moins 3 joueurs sur 4 veulent rejouer spontanément |
+
+Questions après la partie : « Quel moment t'a le plus surpris ou fait rire ? », « Qu'est-ce qui t'a semblé injuste ? », « Quel objet ou quelle arme aurais-tu voulu utiliser autrement ? », « Quel mode et quelle carte choisirais-tu spontanément ? », « Tu veux en refaire une ? ».
+
+**Les anecdotes spécifiques comptent davantage qu'une note globale.** Les tests automatiques démontrent une stabilité mesurée ; ils ne prouvent pas que le jeu est amusant.
+
+### Journal de télémétrie local, anonyme
+
+Par manche, noter graine, version, carte, mode, réglages, nombre d'humains/bots, temps avant rencontre, dégâts par arme et par source, dégâts reçus pendant protections, prises/remplacements de caisses, naufrages, cause et assistance, points, temps de contrôle perdu, temps immobilisé, événements de décor, fin de manche. Aucun compte externe requis. Les joueurs ne sont identifiés que par joueur 1–4, pas de données personnelles.
+
+---
+
+## 15. Feuille de route et critères de passage
+
+| Priorité | Lot | Livrable/test de passage |
 |---|---|---|
-| **1 — La preuve du fun** | Bassin d'essai, navires, bordées, grappin, barils, courant, chaloupe et abordage, rounds « Dernier capitaine », 1 à 4 manettes, bots simples, version jouable sans éditeur, test d'export web | Une soirée à quatre vrais joueurs où les interactions produisent spontanément des situations drôles et mémorables |
-| 2 — Ce que le test a appris | Corrections issues du test, réglages, bots améliorés, export web publié sur le site des testeurs si faisable | Second test positif |
-| 3 — Profondeur | Dégâts localisés (voile, flancs), objets à ramasser (accélération, réparation, bouclier, chaîne qui barre un passage ; **flammes** : pendant 6 s les gâchettes crachent des jets de feu courts et continus sur les flancs au lieu des boulets, petits dégâts tant que la cible reste dedans, barils et mines s'enflamment ; leurre et transformations sous-marin / montgolfière à trancher, une seule transformation à l'essai), deuxième arène, barrage destructible | Les nouveaux éléments enrichissent les interactions au lieu de les noyer |
-| 4 — En ligne | Parties en ligne avec code de salle, vue globale conservée, hôte faisant autorité | Quatre joueurs à distance finissent une partie et rejouent |
-| 5 — Meneur de jeu | Directeur d'événements à règles (caisses à la dérive, courant changeant…), réglable désactivé / standard / chaos, à graine | Il crée de la variété sans injustice perçue |
+| P0 | Stabiliser et observer | Version actuelle archivée et lançable ; quatre manettes réelles ; vérification sur Windows ; session 1 réalisée |
+| P0 | Combat plus nerveux | Délai de retour, mèche des barils, densité de naufrages et confort ; décision argumentée, réglages centralisés |
+| P1 | Clarifier les règles | Cas limites, attribution, fins bornées, réapparition sûre, caisses ; tests ajoutés ; formats A/B |
+| P1 | Chaos créatif I | [FAIT le 18/12, à valider en jouant] Barils poussables, inflammables et explosifs ; chaînes lisibles |
+| P1 | Chaos créatif II | [FAIT le 18/12, à valider en jouant] Grappin physique, courant, bittes, ports de réparation |
+| P2 | Carte vivante | [FAIT en partie : kraken automatique, ponts-levis sans blocage] Trancher le déclenchement du kraken ; équilibrer tailles et routes ; valider 3 cartes × 5 modes |
+| P2 | Soirée | Formats définitifs par mode, transitions, choix d'équipes, bots et mode Soirée si positif |
+| P2 | Finition | Audio, réglages, exports, accessibilité et tests prolongés |
+| Plus tard | Extension | Nouvelles cartes, nouveaux modes, réseau, directeur d'événements à règles seulement si le jeu local est validé |
 
-Le directeur IA suit les règles d'équité de la V1 : dangers annoncés et évitables, aucun handicap ni bonus caché, aucune donnée personnelle, aucune IA générative pendant la partie.
+Le 18 décembre, Tanguy a choisi de faire les lots « Chaos créatif » avant le premier test humain. Le test reste la priorité suivante.
+
+**Interdit avant la validation du lot de base :** nouvelle carte commerciale, nouvelles armes, réseau, progression, monétisation, chantier graphique massif, IA générative en partie. Les nouvelles interactions de décor sont la seule expansion de gameplay prioritaire après l'observation du prototype.
 
 ---
 
-## 13. Pièges à éviter (vérifiés à chaque étape)
-- Le tir par le flanc frustre parce que le joueur ne comprend pas son cap.
-- Un joueur tourne en rond loin de tout sans jamais être inquiété.
-- Le gagnant est presque toujours celui qui apparaît au meilleur endroit.
-- On reste bloqué après une collision.
-- Trop d'effets visuels : on ne sait plus d'où vient le danger.
-- **La chaloupe s'ennuie** (rien à faire) ou **la chaloupe énerve** (abordages trop faciles, sabotage sans contre-jeu).
-- Un joueur immobilisé au grappin par les autres.
-- Une règle qu'il faut expliquer de vive voix pendant la partie.
-- **Couler exprès devient une stratégie.**
-- Une mort que le joueur juge incompréhensible ou injuste.
-- Beaucoup de fonctions, aucune interaction drôle entre elles.
+## 16. Consignes pour Claude Code et l'équipe de production
 
-## 14. Honnêteté des résultats
-Ne jamais annoncer un test comme réussi s'il n'a pas été exécuté. Distinguer ce qui a été lancé et vérifié, ce qui a seulement été relu, et ce qui n'a pas pu être testé. N'inventer aucun rendu, aucune mesure, aucun retour de joueur.
+1. Lire la fiche du jeu actuel, cette V3 et le code ; émettre un état des lieux réel. Si une règle est proposée, ne pas la traiter comme déjà validée.
+2. Demander l'arbitrage du commanditaire sur la V3 ; proposer les lots dans l'ordre ci-dessus. Après approbation, n'implémenter que le lot autorisé. Les réglages de playtest sont configurables et réversibles.
+3. Conserver une version témoin du prototype et les résultats des tests précédents. Écrire un court plan, modifier les sources, tester, lancer effectivement le jeu, vérifier les exports qui peuvent l'être.
+4. Ne pas réintroduire la chaloupe, l'abordage, la réserve de boulets V2 ou la tempête de dernier survivant par lecture d'un ancien document. Ne pas remplacer un élément graphique validé sans raison.
+5. À chaque fin de lot : comment lancer par double-clic ; ce qui change ; ce qui est effectivement testé ; ce qui reste non vérifié ; nouvelles valeurs exactes ; questions ouvertes ; capture de l'état réel. Mettre à jour une fiche d'état réel et un journal de décisions.
+6. Ne jamais publier en ligne, acheter un asset, engager un service payant ou télécharger un gros outil sans accord.
+7. Aucun résultat de playtest inventé, aucune mesure déduite d'un rendu, aucune annonce de lancement Windows si non exécuté sur Windows. Ne pas chercher à augmenter le nombre de fonctionnalités ou de tests pour masquer une absence de validation utilisateur.
 
-> Le succès ne se mesure pas au nombre d'armes ni de modes. Il se mesure aux moments où les joueurs se gênent, se sauvent sans le vouloir, se volent leur navire, éclatent de rire et disent tout de suite : « On en refait une ? »
+### Décisions
+
+Prises par Tanguy le 18 décembre :
+- La V3 est adoptée comme référence, adaptée au jeu réel.
+- La chaloupe est supprimée ; le retour se fait en 3 s (1 s à tester).
+- Le Bassin revient dans le menu.
+- Barils, grappin physique, courant, bittes et ports de réparation sont faits avant le test humain.
+
+Encore à trancher :
+- La mèche des barils : immédiate ou 2 s (§5).
+- Le déclenchement du kraken : automatique, par un tir, ou les deux (§9).
+- Les formats définitifs, à partir des comparaisons. Le mode Soirée viendra seulement ensuite.
+
+**La réussite de Maelstrom se mesure au nombre de moments dont les joueurs se rappellent, pas au nombre de systèmes que le jeu contient.**
+
+---
+
+### Source et limites
+
+Adaptation : Claude, le 18 décembre 2026, d'après le code, la fiche et les tests du projet ; chaque valeur marquée [ACQUIS] a été vérifiée dans le code. Source de la proposition : *Maelstrom-documentation-pour-GPT.md* (18 décembre 2026), fiche de l'état réel, fiche DA, journal, bible V2 et prompt initial ; audit de conception associé. La fiche de l'état réel prime en cas de contradiction historique. Aucun lancement du jeu, examen du code source ni test humain n'a été réalisé pour rédiger cette proposition. Toutes les valeurs nouvelles sont des hypothèses ou règles proposées, non des résultats validés.
