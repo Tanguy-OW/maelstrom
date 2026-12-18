@@ -361,6 +361,10 @@ func handle_events(events: Array) -> void:
 				_last_cause.erase(target)
 			"dock_enter":
 				_pop_text(e["author"], e["pos"], "Réparation au port")
+			"kraken_lure":
+				_pop_text(e["author"], e["pos"], "Le kraken se réveille !")
+			"kraken_lure_miss":
+				_pop_text(e["author"], e["pos"], "Personne à portée")
 			"pickup":
 				var who: int = e["author"]
 				_pickups[who] = _pickups.get(who, 0) + 1

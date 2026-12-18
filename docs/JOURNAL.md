@@ -276,3 +276,7 @@ Signalé par la session « Ressources graphiques » : sur deux parties filmées,
 - **Le croc** a quatre branches en fer sombre et un anneau de la couleur du joueur.
 - **Bots** : ils lâchaient dès qu'une cible passait sur un flanc, après 0,8 s. Désormais, sur un navire, ils tirent au moins 1,2 s et lâchent quand la cible est sur un flanc dont le canon est prêt. Un baril, ils le remorquent jusqu'à la cible. Mesure sur 12 parties : les câbles tiennent 1 à 3 s (avant : 0,8 s pour la plupart).
 - Option de capture --vitrine-grappin.
+
+## Kraken : les deux (18 déc.)
+
+Tanguy a tranché : la frappe automatique reste, et des points sensibles s'y ajoutent. Au bout des six bras brille un bulbe doré, avec un anneau sur l'eau. Un tir dessus fait frapper le kraken (alerte de 1,5 s) sur l'ennemi du tireur le plus proche du bras, à 16 u au plus. Le naufrage est crédité au tireur. Le bras dort ensuite 20 s : le bulbe s'éteint et l'anneau disparaît. Sans ennemi à portée, « Personne à portée » s'affiche et le bulbe reste éveillé. Les bots tirent sur les bulbes. Mesure : 1 à 6 réveils par partie de 3 min dans la Baie. 113 tests. La bible n'a plus de point à trancher.

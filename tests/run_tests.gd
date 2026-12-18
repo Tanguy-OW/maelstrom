@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_targets_respawn()
 	_test_barrels()
 	_test_kraken_strikes()
+	_test_kraken_lures()
 	_test_sea()
 	_test_match_rules()
 	_test_hill()
@@ -345,6 +346,31 @@ func _test_barrels() -> void:
 	b2.vel = Vector2(3, 0)
 	_run(sim, 0.3, {1: _cmd(Vector2.RIGHT)})
 	_check(k3.last_author == 0, "pousser un baril allumé ne change pas qui l'a allumé")
+
+
+func _test_kraken_lures() -> void:
+	print("— Points sensibles du kraken")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("kraken", cfg), 4)
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	var lp: Vector2 = sim.arena.kraken_lures[0]
+	_place(b, lp + Vector2(0, 6), 0.0)
+	b.invuln = 0.0
+	_place(a, Vector2(-40, 0), 0.0)
+	sim.step({})
+	sim._poke_kraken(0, lp)
+	var sh: ShellState = null
+	for x in sim.shells:
+		if x.kind == "appat" and x.author == 0:
+			sh = x
+	_check(sh != null and sh.target.distance_to(b.pos) < 3.0, "un tir sur un point sensible : le kraken vise l'ennemi le plus proche du bras")
+	_check(sim.lure_rest[0] > 19.0, "puis ce bras se rendort 20 s")
+	var n := sim.shells.size()
+	sim._poke_kraken(0, lp)
+	_check(sim.shells.size() == n, "endormi, il ne répond plus")
+	var hull := b.hull
+	_run(sim, cfg.kraken_lure_warn + 0.1, {})
+	_check(b.hull < hull or not b.alive, "la frappe touche la proie (%.0f → %.0f)" % [hull, b.hull])
 
 
 func _test_kraken_strikes() -> void:

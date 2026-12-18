@@ -113,6 +113,7 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
   - Au centre dort un kraken géant. Sa tête est une île, et ses six bras sortent de l'eau en arches sous lesquelles on passe.
   - Il y a des chenaux de récifs, quatre criques de contrebandiers et des îles à palmiers.
   - **Le kraken se réveille** : à partir de 12 s, puis toutes les 14 s, il frappe là où les navires se pressent. Des bulles et un cercle l'annoncent 2 s avant ; on a le temps de s'écarter. Le fil de la partie l'affiche : « Le kraken » a coulé quelqu'un.
+  - **Ses points sensibles** : au bout des six bras brille un bulbe doré, entouré d'un anneau. Un tir dessus fait frapper le kraken (alerte de 1,5 s) sur l'ennemi le plus proche de ce bras, et le naufrage compte pour le tireur. Le bras se rendort ensuite 20 s. Les bots s'en servent.
 - **Port de contrebande** : une ville de quais de pierre, sous une lumière de fin d'après-midi.
   - Ses canaux sont étroits, avec des culs-de-sac et des ponts en dos d'âne.
   - Au milieu s'ouvre le Grand Bassin, avec la Douane et son phare.
@@ -163,7 +164,7 @@ Il n'y a pas de niveaux de difficulté.
 
 - **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs, le courant et les points d'amarrage sont faits depuis le 18 décembre (sections 6 bis et 6 ter).
 - **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
-- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (109) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (113) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
 - **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
 - **Réglages jamais mesurés avec des humains** : nombre de tours de la course, durées des armes, puissance des barils, fréquence du kraken. Entre bots, sur 18 parties de 3 minutes (le 18 décembre), il y a 8 à 16 naufrages par partie ; le meilleur joueur en fait 2 à 7, un camp 2 à 8. D'où les objectifs ramenés à 7 (chacun pour soi) et 8 (équipes).

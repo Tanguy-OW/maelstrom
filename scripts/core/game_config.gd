@@ -178,6 +178,11 @@ extends Resource
 @export var kraken_first: float = 12.0
 @export var kraken_period: float = 14.0
 @export var kraken_warn: float = 2.0
+## Les points sensibles, au bout des six bras : un tir dessus et le kraken frappe
+## l'ennemi le plus proche de ce bras, au crédit du tireur. Puis le bras se rendort.
+@export var kraken_lure_warn: float = 1.5
+@export var kraken_lure_rest: float = 20.0
+@export var kraken_lure_range: float = 16.0
 ## Bittes d'amarrage : sans arme d'avant, A lance une amarre sur la bitte la plus proche
 ## (à moins de moor_range) et le navire pivote autour, le temps de moor_time.
 @export var moor_range: float = 7.5

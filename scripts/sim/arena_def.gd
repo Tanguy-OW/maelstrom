@@ -34,6 +34,8 @@ var theme: String = ""
 ## Pour l'habillage seulement : les bras du kraken, chacun une suite de points
 ## (racine dans la tête, puis les pieds posés dans l'eau). On passe sous les arches.
 var arms: Array[PackedVector2Array] = []
+## Baie du Kraken : les points sensibles, au bout des bras (un tir dessus réveille le kraken).
+var kraken_lures: Array[Vector2] = []
 ## Pour l'habillage seulement : les ponts, chacun deux points (ses deux appuis). On passe dessous.
 var bridges: Array[PackedVector2Array] = []
 ## Ponts-levis : le tablier pivote autour de a et se pose sur b. Baissé, il ferme le canal
@@ -220,6 +222,8 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 		a.arms.append(mirror)
 		for k in range(1, arm.size()):
 			a.add_rock(arm[k].x, arm[k].y, 1.5 if k == 1 else 1.15, "pied")
+		a.kraken_lures.append(arm[arm.size() - 1])
+		a.kraken_lures.append(mirror[mirror.size() - 1])
 	# Récifs-ventouses : anneaux roses posés sur l'eau.
 	a.add_rock(-14.0, 7.0, 1.4, "ventouse")
 	a.add_rock(34.0, -5.0, 1.6, "ventouse")

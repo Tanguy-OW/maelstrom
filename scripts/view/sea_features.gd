@@ -7,6 +7,8 @@ const FOAM := Color(0.93, 0.97, 1.0)
 const ROPE := Color("c9a66b")
 const REPAIR_GREEN := Color("3e9a5e")
 const STREAK_GAP := 1.5
+const LURE_GOLD := Color("ffb43a")
+const LURE_SLEEP := Color("5b2f57")
 
 var arena: ArenaDef
 var _sim: Simulation
@@ -14,6 +16,8 @@ var _sim: Simulation
 ## vitesse, largeur, positions des traînées le long du circuit, écarts latéraux].
 var _flows: Array = []
 var _rings: Array[MeshInstance3D] = []
+## Points sensibles du kraken : [bulbe, anneau sur l'eau] par bras.
+var _lures: Array = []
 var _time := 0.0
 
 
@@ -27,12 +31,28 @@ func setup(sim: Simulation) -> void:
 			_build_bollard(Vector2(arena.rocks[i].x, arena.rocks[i].y))
 	for d in arena.docks:
 		_build_dock(Vector2(d.x, d.y), d.z)
+	for p in arena.kraken_lures:
+		_build_lure(p)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	for f in _flows:
 		_move_streaks(f, delta)
+	# Les points sensibles : un bulbe doré qui palpite, un anneau sur l'eau ; endormis, ils s'éteignent.
+	for i in _lures.size():
+		var awake := _sim == null or i >= _sim.lure_rest.size() or _sim.lure_rest[i] <= 0.0
+		var bulb: MeshInstance3D = _lures[i][0]
+		var lring: MeshInstance3D = _lures[i][1]
+		var bm: StandardMaterial3D = bulb.material_override
+		var beat := 0.5 + 0.5 * sin(_time * 4.0 + i)
+		bm.albedo_color = LURE_GOLD if awake else LURE_SLEEP
+		bm.emission = LURE_GOLD if awake else LURE_SLEEP
+		bm.emission_energy_multiplier = (1.2 + 1.6 * beat) if awake else 0.0
+		bulb.scale = Vector3.ONE * ((1.0 + 0.12 * beat) if awake else 0.7)
+		lring.visible = awake
+		var k2 := 1.0 + 0.08 * beat
+		lring.scale = Vector3(k2, 0.15, k2)
 	# Les ports : l'anneau respire doucement, plus fort quand quelqu'un s'y répare.
 	for i in _rings.size():
 		var busy := false
@@ -215,3 +235,36 @@ func _build_dock(p: Vector2, r: float) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
 	_rings.append(ring)
+
+
+# --- Points sensibles du kraken ---------------------------------------------
+
+func _build_lure(p: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, 0.0, p.y)
+	add_child(root)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.55
+	sm.height = 1.0
+	bulb.mesh = sm
+	bulb.position = Vector3(0.0, 1.3, 0.0)
+	var bm := StandardMaterial3D.new()
+	bm.emission_enabled = true
+	bm.roughness = 0.35
+	bulb.material_override = bm
+	root.add_child(bulb)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.75
+	tm.outer_radius = 1.95
+	ring.mesh = tm
+	ring.position.y = 0.06
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(LURE_GOLD, 0.7)
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	_lures.append([bulb, ring])

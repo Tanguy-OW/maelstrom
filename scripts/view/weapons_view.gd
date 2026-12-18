@@ -519,7 +519,7 @@ func _sync_shells() -> void:
 				b.scale = Vector3.ONE * (1.0 - k)
 		ball.rotation.x = sh.time * 6.0
 		# Le kraken frappe de lui-même : pas d'appât, seulement les bulles.
-		ball.visible = sh.author >= 0
+		ball.visible = sh.land > 0.0
 		var ring: Node3D = node.get_node("Ring")
 		ring.position = Vector3(sh.target.x, 0.1, sh.target.y)
 		var whole := clampf(sh.time / sh.flight, 0.0, 1.0)

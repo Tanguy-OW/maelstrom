@@ -371,8 +371,31 @@ func carries_flag_of(sim: Simulation, s: ShipState) -> bool:
 
 
 ## Un baril sur un flanc, un ennemi tout près de lui, et nous assez loin : feu.
+## Pareil pour un point sensible du kraken éveillé, si un ennemi rôde près du bras.
 func _shoot_barrel(sim: Simulation, s: ShipState, c: PlayerCommand, reach: float) -> void:
 	var cfg := sim.cfg
+	for i in sim.arena.kraken_lures.size():
+		if i >= sim.lure_rest.size() or sim.lure_rest[i] > 0.0:
+			continue
+		var lp := sim.arena.kraken_lures[i]
+		var lto := lp - s.pos
+		var ld := lto.length()
+		if ld > reach * 0.9 or ld < 4.0:
+			continue
+		var prey := false
+		for o in sim.ships:
+			if o.alive and o.slot != s.slot and not sim.same_team(o.slot, s.slot) and o.pos.distance_to(lp) < cfg.kraken_lure_range * 0.6 and o.pos.distance_to(s.pos) > cfg.bait_radius + 1.0:
+				prey = true
+				break
+		if not prey:
+			continue
+		var lside := (lto / ld).dot(s.left())
+		if lside > 0.95 and s.cd_left <= 0.0:
+			c.fire_left = true
+			return
+		if lside < -0.95 and s.cd_right <= 0.0:
+			c.fire_right = true
+			return
 	for f in sim.floaters:
 		if not f.active or f.fuse >= 0.0:
 			continue

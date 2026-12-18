@@ -9,7 +9,7 @@
 > - **Protection après touche.** GPT partait d'une protection globale de 3 s après chaque tir. Elle n'existe pas : c'était une erreur de la fiche, corrigée depuis. Le jeu applique déjà la variante que GPT préférait (« P2 »). La comparaison P0 / P1 / P2 est donc retirée.
 > - **Ajouts du 18 décembre.** Barils explosifs, grappin physique, courant, bittes d'amarrage, kraken qui frappe de lui-même et ports de réparation sont faits. Tanguy a choisi de les faire avant le test humain. Ils passent de [V3] ou [PLUS TARD] à [ACQUIS], avec leurs valeurs réelles. Ils restent à valider en jouant.
 > - **Nouveautés.** Les ports de réparation (idée de Tanguy) sont ajoutés. Les objectifs de référence sont ceux du jeu : 7 naufrages en chacun pour soi, 8 en équipes.
-> - **À trancher par Tanguy**, marqué [À TRANCHER] : le déclenchement du kraken. (La mèche des barils a été tranchée le 18 décembre : 2 s.)
+> - **Tranchés par Tanguy le 18 décembre** : la mèche des barils (2 s) et le déclenchement du kraken (les deux : frappe automatique et points sensibles). Il ne reste rien [À TRANCHER].
 
 ### Comment utiliser cette bible
 
@@ -372,7 +372,7 @@ Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou
 
 **Baie du Kraken.** Tête centrale, six arches de tentacules, récifs, îles, quatre criques et le maelström autour de la tête. [ACQUIS] Le kraken frappe de lui-même. À partir de 12 s, puis toutes les 14 s, il vise l'endroit où les navires sont le plus serrés. Des bulles et un cercle l'annoncent 2 s avant ; la frappe fait 30 PV au centre. Le fil de la partie affiche « Le kraken », et le naufrage ne compte pour personne.
 
-[À TRANCHER] **Le déclenchement du kraken.** Dans le jeu actuel, il est automatique : c'est un danger de la carte. GPT propose qu'il frappe quand un joueur réussit un tir sur un signal visible (alerte 1,5 s, repos de 20 s par zone), et que ce joueur soit crédité des conséquences. On peut aussi garder les deux : la frappe automatique, plus un point sensible qui la déclenche tout de suite. L'appât à kraken reste une arme disponible sur toutes les cartes, distincte de cet événement. Ne pas bloquer les routes pendant l'animation. [PLUS TARD] Tester une arche qui s'ouvre ou des remous, un seul nouveau système par itération.
+**Points sensibles [ACQUIS, tranché par Tanguy le 18 décembre : les deux].** La frappe automatique reste. En plus, au bout de chacun des six bras brille un bulbe doré, avec un anneau sur l'eau. Un boulet ou un javelot qui touche un bulbe éveillé fait frapper le kraken, après une alerte de 1,5 s, sur l'ennemi du tireur le plus proche de ce bras (16 u au plus). Le naufrage compte pour le tireur, avec le titre « Ami du kraken ». Le bras se rendort ensuite 20 s : le bulbe s'éteint et l'anneau disparaît. Sans ennemi à portée, rien ne se passe, et le bulbe reste éveillé (« Personne à portée »). Les bots tirent sur un bulbe quand un ennemi rôde près du bras. Entre bots, il y a 1 à 6 réveils par partie.
 
 **Port de contrebande.** Canaux, huit culs-de-sac, Grand Bassin, Douane, phare. [ACQUIS selon journal] Ponts ouest/est levés 24 s, alerte sonore/lumineuse 4 s avant descente, descente 2,5 s, baissés 16 s, remontée 2,5 s. Collision active à mi-course selon le comportement documenté ; vérifier dans le code. En course, ouverts en permanence. [ACQUIS] Un bateau sous le tablier au moment où il se baisse est repoussé aussitôt hors du pont, sans dégâts (vérifié le 18 décembre). Le courant du port fait le tour des canaux et passe sous les ponts-levis ; un baril emporté attend devant un pont baissé. Le Grand Bassin doit rester une route praticable. Priorité aux barils et au grappling dans les canaux, pas à une troisième carte.
 
@@ -540,9 +540,9 @@ Prises par Tanguy le 18 décembre :
 - Le Bassin revient dans le menu.
 - Barils, grappin physique, courant, bittes et ports de réparation sont faits avant le test humain.
 - Les barils ont une mèche de 2 s.
+- Le kraken frappe de lui-même, et aussi quand on tire sur un de ses points sensibles.
 
 Encore à trancher :
-- Le déclenchement du kraken : automatique, par un tir, ou les deux (§9).
 - Les formats définitifs, à partir des comparaisons. Le mode Soirée viendra seulement ensuite.
 
 **La réussite de Maelstrom se mesure au nombre de moments dont les joueurs se rappellent, pas au nombre de systèmes que le jeu contient.**

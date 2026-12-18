@@ -61,6 +61,8 @@ var _contact_cooldowns: Dictionary = {}
 var _pending_damage: Array[Dictionary] = []
 var _bounds: Rect2
 var _kraken_clock: float = 0.0
+## Repos de chaque point sensible du kraken (secondes avant qu'il se réveille à nouveau).
+var lure_rest: Array[float] = []
 
 
 func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void:
@@ -395,6 +397,7 @@ func _move_balls() -> void:
 		var hit_kind := ""
 		var hit_ship: ShipState = null
 		var hit_floater: FloaterState = null
+		var hit_rock := Vector2.ZERO
 		for s in ships:
 			if not s.alive or s.slot == b.author:
 				continue
@@ -435,6 +438,7 @@ func _move_balls() -> void:
 			if t4 >= 0.0 and t4 < best_t:
 				best_t = t4
 				hit_kind = "rock"
+				hit_rock = Vector2(rock.x, rock.y)
 		if best_t <= 1.0:
 			var p := a.lerp(e, best_t)
 			match hit_kind:
@@ -450,6 +454,8 @@ func _move_balls() -> void:
 					_emit("hit_target", {"author": b.author, "target": hit_floater.id, "pos": p})
 				"rock":
 					_emit("impact", {"author": b.author, "target": -1, "pos": p})
+					if b.author >= 0:
+						_poke_kraken(b.author, hit_rock)
 				"wall":
 					_emit("impact", {"author": b.author, "target": -1, "pos": p, "wall": true})
 			continue
@@ -1371,6 +1377,11 @@ func _update_shells() -> void:
 ## Baie du Kraken : il frappe de lui-même, là où les navires sont le plus serrés.
 ## Bulles et cercle d'abord (kraken_warn secondes), puis le tentacule.
 func _tick_kraken() -> void:
+	if lure_rest.size() != arena.kraken_lures.size():
+		lure_rest.resize(arena.kraken_lures.size())
+		lure_rest.fill(0.0)
+	for i in lure_rest.size():
+		lure_rest[i] = maxf(0.0, lure_rest[i] - dt)
 	if arena.name != "Baie du Kraken" or over or (mode == "course" and race_countdown > 0.0):
 		return
 	_kraken_clock += dt
@@ -1401,6 +1412,39 @@ func _tick_kraken() -> void:
 	sh.flight = cfg.kraken_warn
 	shells.append(sh)
 	_emit("kraken_warn", {"author": -1, "target": sh.id, "pos": sh.target})
+
+
+## Un tir sur un point sensible : si un ennemi du tireur est près de ce bras, le
+## kraken le frappe (alerte plus courte), et le naufrage compte pour le tireur.
+func _poke_kraken(author: int, at: Vector2) -> void:
+	for i in arena.kraken_lures.size():
+		if arena.kraken_lures[i].distance_to(at) > 0.5 or i >= lure_rest.size() or lure_rest[i] > 0.0:
+			continue
+		var best: ShipState = null
+		var best_d := cfg.kraken_lure_range
+		for o in ships:
+			if not o.alive or o.slot == author or same_team(o.slot, author) or o.invuln > 0.0:
+				continue
+			var d := o.pos.distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = o
+		if best == null:
+			_emit("kraken_lure_miss", {"author": author, "target": i, "pos": at})
+			return
+		lure_rest[i] = cfg.kraken_lure_rest
+		var sh := ShellState.new()
+		sh.id = _new_id()
+		sh.author = author
+		sh.kind = "appat"
+		sh.target = (best.pos + best.vel * 0.5).clamp(_bounds.position, _bounds.end)
+		sh.origin = sh.target
+		sh.land = 0.0
+		sh.flight = cfg.kraken_lure_warn
+		shells.append(sh)
+		_emit("kraken_lure", {"author": author, "target": i, "pos": at})
+		_emit("kraken_warn", {"author": author, "target": sh.id, "pos": sh.target})
+		return
 
 
 # --- Courants, amarres, ports ------------------------------------------------
