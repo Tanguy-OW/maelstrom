@@ -207,7 +207,7 @@ func sync(frac: float, delta: float) -> void:
 		if b.kind == "rame":
 			mi.rotation.y = Time.get_ticks_msec() * 0.02
 	_prune(_balls, seen)
-	# Cibles d'entraînement
+	# Barils de poudre
 	for f in sim.floaters:
 		var node: Node3D = _floaters.get(f.id, null)
 		if node == null:
@@ -218,8 +218,14 @@ func sync(frac: float, delta: float) -> void:
 		var fp := f.prev_pos.lerp(f.pos, frac)
 		var bob := sin(Time.get_ticks_msec() * 0.003 + f.id) * 0.06
 		node.position = Vector3(fp.x, bob, fp.y)
-		var dmg := 1.0 - f.hp / sim.cfg.target_hp
-		node.rotation.z = dmg * 0.35
+		node.rotation.z = sin(Time.get_ticks_msec() * 0.002 + f.id * 1.7) * 0.06
+		# Mèche allumée : l'étincelle grossit et clignote, le baril tremble.
+		var spark: Node3D = node.get_node("Spark")
+		spark.visible = f.fuse >= 0.0
+		if spark.visible:
+			var flick := 0.8 + 0.5 * absf(sin(Time.get_ticks_msec() * 0.04 + f.id))
+			spark.scale = Vector3.ONE * flick
+			node.rotation.x = sin(Time.get_ticks_msec() * 0.07) * 0.08
 	weapons.sync(frac, delta)
 
 
@@ -252,9 +258,6 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"sunk":
 				fx.sink(p)
 				sfx.play("sink", 0.0)
-			"target_destroyed":
-				fx.sink(p)
-				sfx.play("hit", 0.0)
 			"respawn", "join":
 				fx.pop(p, Palette.color(e["target"]))
 				sfx.play("pop", -6.0)
@@ -302,6 +305,17 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"mortar":
 				fx.muzzle(p, (e["to"] - p).normalized())
 				sfx.play("cannon", -2.0)
+			"barrel_blast":
+				fx.sink(p)
+				fx.hit(p)
+				fx.splash(p, 1.8)
+				sfx.play("sink", 0.0)
+				sfx.play("ram", -4.0)
+			"barrel_lit":
+				sfx.play("pop", -6.0)
+			"kraken_warn":
+				fx.splash(p, 1.0)
+				sfx.play("splash", -4.0)
 			"mortar_blast":
 				fx.sink(p)
 				sfx.play("sink", -3.0)
@@ -603,9 +617,19 @@ func _apply_theme() -> void:
 
 func _make_buoy() -> Node3D:
 	var root := Node3D.new()
-	# Caisse flottante faite maison, un peu de travers dans l'eau.
-	var crate := DioramaModels.crate(1.25)
-	crate.position.y = 0.3
-	crate.rotation = Vector3(0.12, 0.5, -0.08)
-	root.add_child(crate)
+	# Baril de poudre : bois sombre, cerclage rouge, mèche sur le couvercle.
+	var keg := DioramaModels.barrel(2.5)
+	keg.position.y = -0.15
+	root.add_child(keg)
+	DioramaModels.add(root, ToyModels.cyl(0.79, 0.79, 0.16, 12), DioramaModels.mat(Color("b23a28")), Vector3(0, 0.6, 0))
+	DioramaModels.add(root, ToyModels.cyl(0.05, 0.05, 0.36, 5), DioramaModels.mat(Color("efe0bd")), Vector3(0.18, 1.45, 0))
+	var spark := Node3D.new()
+	spark.name = "Spark"
+	spark.position = Vector3(0.18, 1.68, 0)
+	var glow := DioramaModels.add(spark, ToyModels.sph(0.16, 8), Palette.flat(Color(1.0, 0.75, 0.25)))
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var halo := DioramaModels.add(spark, ToyModels.sph(0.3, 8), Palette.flat(Color(1.0, 0.45, 0.1, 0.45)))
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spark.visible = false
+	root.add_child(spark)
 	return root

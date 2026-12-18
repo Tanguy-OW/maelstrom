@@ -1,4 +1,4 @@
-# Maelstrom — fiche du jeu (état au 18 décembre 2026)
+# Maelstrom — fiche du jeu (état au 18 décembre 2026, après l'audit de GPT)
 
 Commanditaire : Opening Worlds. « Maelstrom » est un nom de travail.
 Cette fiche décrit **le jeu tel qu'il existe aujourd'hui**, pas le jeu rêvé. La bible de conception (docs/BIBLE.md) décrit l'intention. Quand les deux divergent, la fiche le signale.
@@ -57,7 +57,7 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
   - **feu grégeois** : une traînée de flaques de feu, et on continue de brûler après les avoir traversées ;
   - **mur** : arrête les tirs venus de l'arrière, mais ralentit ;
   - **huile** : fait glisser, et s'embrase au contact du feu ;
-  - **fumée** : ceux qui sont dedans tirent au hasard.
+  - **fumée** : ceux qui sont dedans visent moins bien (leurs tirs s'écartent un peu).
 - **Caisse jaune, carrée** (flancs, gâchettes) :
   - **javelots** : un trait rapide et précis ;
   - **lance-flammes** : un jet continu à très courte portée ;
@@ -67,8 +67,8 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 - **Caisse bleue, en pointe** (avant, bouton A) :
   - **bélier** : une charge à gros dégâts de proue, qui abîme aussi l'attaquant ;
   - **canon de proue** : un boulet droit devant ;
-  - **grappin** : immobilise la cible, et le tireur, pendant quelques secondes ;
-  - **soufre** : un baril lancé devant, dont le nuage fait tourner en rond ;
+  - **grappin** : le câble accroche un navire ou un baril et le tire vers soi pendant 3 s. La cible garde la barre : c'est un bras de fer. Un baril remorqué garde son élan quand on lâche le câble : on peut le lancer contre un navire. Accroché à un petit rocher, il sert de pivot pour virer serré ;
+  - **soufre** : un baril lancé devant. Dans son nuage, la barre s'affole : le navire zigzague mais garde à peu près son cap ; si on lâche la barre, il tourne en rond ;
   - **appât à kraken** : il tombe, des bulles montent, puis un tentacule frappe tout le monde dans la zone.
 - **Caisse blanche à croix verte** : elle répare la coque.
 
@@ -82,22 +82,33 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 
 | Mode | Règle | Victoire |
 |---|---|---|
-| Chacun pour soi | tous contre tous | premier à 10 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage |
-| Équipes 2 contre 2 | le nord (rouge, orange) contre le sud (bleu, turquoise) ; les tirs sur un équipier font la moitié des dégâts | premier camp à 15 naufrages, sinon le meilleur camp au bout de 3 min |
+| Chacun pour soi | tous contre tous | premier à 7 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage |
+| Équipes 2 contre 2 | le nord (rouge, orange) contre le sud (bleu, turquoise) ; les tirs sur un équipier font la moitié des dégâts | premier camp à 8 naufrages, sinon le meilleur camp au bout de 3 min |
 | L'Œil du kraken (roi de la colline) | rester **seul** dans un cercle doré ; à plusieurs, il est disputé et personne ne marque ; il change de place toutes les 30 s, et sa prochaine place clignote avant | premier à 60 s de présence |
 | Le tour du kraken (course) | 5 tours en passant des portes de bouées dans l'ordre, départ sur grille après « 3, 2, 1, Partez ! » ; une flèche montre la prochaine porte ; les armes restent ; un navire coulé repart de sa dernière porte | premier arrivé, 4 min au plus |
 | Coffres volés (capture du drapeau) | rouges contre bleus ; on vole le coffre adverse au fond de son repaire et on le rapporte dans son propre cercle ; le porteur est plus lent et ne peut pas utiliser ses objets ; s'il coule, le coffre tombe à l'eau, un équipier qui le touche le renvoie chez lui, sinon il revient seul au bout de 20 s | premiers à 3 coffres, 5 min au plus |
+
+## 6 bis. Les barils de poudre (sur toutes les cartes)
+
+- Des barils de poudre flottent sur chaque carte (4 à 8). On les pousse avec la coque.
+- **Un tir les fait sauter** (boulet, javelot, flammes, mine, mortier, tentacule). Ils sautent aussi dans le feu, mais avec une mèche plus longue (1 s) : on a le temps de fuir.
+- **L'explosion** fait 30 points de dégâts au centre (moins au bord), repousse les navires et **fait sauter les barils voisins** : les réactions en chaîne se voient, un baril après l'autre.
+- **Un baril lancé** (au grappin, ou projeté par une explosion) saute s'il heurte une coque à pleine vitesse.
+- Le naufrage est compté à celui qui a touché le premier baril de la chaîne. Titre de fin : « Artificier ».
+- Un baril neuf revient à sa place 9 s plus tard.
+- Les bots tirent sur un baril quand un ennemi est à côté.
 
 ## 7. Les cartes
 
 - **Baie du Kraken** : la grande carte de référence, environ trois fois plus grande que l'arène d'essai.
   - Au centre dort un kraken géant. Sa tête est une île, et ses six bras sortent de l'eau en arches sous lesquelles on passe.
   - Il y a des chenaux de récifs, quatre criques de contrebandiers et des îles à palmiers.
+  - **Le kraken se réveille** : à partir de 12 s, puis toutes les 14 s, il frappe là où les navires se pressent. Des bulles et un cercle l'annoncent 2 s avant ; on a le temps de s'écarter. Le fil de la partie l'affiche : « Le kraken » a coulé quelqu'un.
 - **Port de contrebande** : une ville de quais de pierre, sous une lumière de fin d'après-midi.
   - Ses canaux sont étroits, avec des culs-de-sac et des ponts en dos d'âne.
   - Au milieu s'ouvre le Grand Bassin, avec la Douane et son phare.
   - **Ponts-levis** : toutes les 24 s, la cloche sonne et des lanternes rouges clignotent. Les ponts des canaux de l'ouest et de l'est se baissent alors et ferment le passage pendant 16 s. En course, ils restent levés.
-- **Bassin d'essai** : une petite arène d'entraînement. On ne peut plus la choisir depuis le menu.
+- **Bassin d'essai** : la petite arène (2 304 m², trois fois moins que la Baie). On la choisit de nouveau dans le menu : on s'y croise sans cesse, et elle permettra de comparer petite et grande carte au test.
 
 ## 8. Parcours d'une soirée (interface)
 
@@ -141,12 +152,12 @@ Il n'y a pas de niveaux de difficulté.
 
 ## 11. Ce qui n'est pas fait, ou pas encore vérifié
 
-- **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). La bible prévoit aussi des barils explosifs, du courant et des points d'amarrage : ils ne sont pas faits.
+- **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs sont faits depuis le 18 décembre (section 6 bis). Le courant et les points d'amarrage ne le sont pas.
 - **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
-- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (88) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (99) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
 - **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
-- **Réglages jamais mesurés** : nombre de tours de la course, cible de 15 naufrages en équipes, durées des armes, rythme des naufrages (2 à 4 en 90 s entre bots dans la Baie).
+- **Réglages jamais mesurés avec des humains** : nombre de tours de la course, durées des armes, puissance des barils, fréquence du kraken. Entre bots, sur 18 parties de 3 minutes (le 18 décembre), il y a 8 à 16 naufrages par partie ; le meilleur joueur en fait 2 à 7, un camp 2 à 8. D'où les objectifs ramenés à 7 (chacun pour soi) et 8 (équipes).
 - **Pas de choix d'équipe** (les équipes sont fixes selon la place), pas de réglages (volume, durée), pas de musique, pas de jeu en ligne.
 - **Version web** : rendu simplifié. Les silhouettes se réduisent à l'anneau coloré.
 

@@ -48,6 +48,8 @@ var hook_target: int = -1
 ## Point fixe accroché (pied du kraken, rocher) quand hook_anchor_on.
 var hook_anchor: Vector2 = Vector2.ZERO
 var hook_anchor_on: bool = false
+## Baril remorqué au grappin (id du flotteur, -1 aucun), et longueur du câble.
+var hook_floater: int = -1
 var hook_len: float = 0.0
 var hook_time: float = 0.0
 ## Jets de feu en cours (flammes), pour l'affichage.

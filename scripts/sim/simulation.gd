@@ -60,6 +60,7 @@ var _next_event_id: int = 1
 var _contact_cooldowns: Dictionary = {}
 var _pending_damage: Array[Dictionary] = []
 var _bounds: Rect2
+var _kraken_clock: float = 0.0
 
 
 func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void:
@@ -136,6 +137,7 @@ func step(commands: Dictionary) -> void:
 	_pending_damage.clear()
 	tick += 1
 	_tick_drawbridges()
+	_tick_kraken()
 	if mode == "course" and race_countdown > 0.0:
 		# Compte à rebours du départ : personne ne bouge ni ne tire.
 		var before := ceili(race_countdown)
@@ -187,6 +189,8 @@ func step(commands: Dictionary) -> void:
 				f.prev_pos = f.home
 				f.vel = Vector2.ZERO
 				f.hp = cfg.target_hp
+				f.fuse = -1.0
+				f.last_author = -1
 				_emit("target_back", {"author": -1, "target": f.id, "pos": f.pos})
 
 	for m in mines:
@@ -238,18 +242,14 @@ func step(commands: Dictionary) -> void:
 	_update_zones()
 	_apply_damage()
 
-	# 4) Naufrages et cibles détruites.
+	# 4) Barils qui sautent (leurs dégâts comptent dans ce tick), puis naufrages.
+	_tick_barrels()
 	for s in ships:
 		if s.alive and s.hull <= 0.0:
 			s.hull = 0.0
 			s.alive = false
 			s.respawn_timer = cfg.ship_respawn_delay
 			_emit("sunk", {"author": s.last_damage_author, "target": s.slot, "pos": s.pos})
-	for f in floaters:
-		if f.active and f.hp <= 0.0:
-			f.active = false
-			f.respawn_timer = cfg.target_respawn
-			_emit("target_destroyed", {"author": -1, "target": f.id, "pos": f.pos})
 
 	# 5) Manche : points, chrono, victoire.
 	_tick_match()
@@ -277,8 +277,12 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 		s.vel *= exp(-6.0 * dt)
 		return
 	if s.stun > 0.0:
-		# Soufre : la barre ne répond plus, le navire tourne en rond.
-		m = Vector2.from_angle(s.heading + 1.2)
+		# Soufre : la barre s'affole. On garde la main, mais le navire zigzague ;
+		# sans barre, il part en rond.
+		if m.length() > cfg.input_deadzone:
+			m = m.rotated(sin(s.stun * 9.0) * 0.9)
+		else:
+			m = Vector2.from_angle(s.heading + 1.2) * 0.6
 	var mag := minf(m.length(), 1.0)
 	var fwd := s.forward()
 	var v_fwd := s.vel.dot(fwd)
@@ -288,6 +292,8 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 		var turn_rate := deg_to_rad(cfg.ship_turn_rate_deg) * lerpf(cfg.ship_turn_at_rest, 1.0, speed_factor)
 		if s.oil > 0.0:
 			turn_rate *= 0.35
+		if s.stun > 0.0:
+			turn_rate *= 1.8
 		var max_turn := turn_rate * dt
 		s.heading = wrapf(s.heading + clampf(diff, -max_turn, max_turn), -PI, PI)
 	# On redécompose la vitesse dans le nouveau cap : c'est ce qui crée la dérive en virage.
@@ -304,7 +310,7 @@ func _steer(s: ShipState, cmd: PlayerCommand) -> void:
 		if s.rear == "mur" and s.rear_on:
 			boost *= cfg.wall_speed
 		if s.stun > 0.0:
-			boost *= 0.6
+			boost *= 0.8
 		if s.slow > 0.0:
 			boost *= cfg.chain_slow_factor
 		if carries_flag(s.slot):
@@ -473,6 +479,8 @@ func _apply_damage() -> void:
 			var f: FloaterState = d["floater"]
 			if f.active:
 				f.hp = maxf(0.0, f.hp - amount)
+				if d["author"] >= 0:
+					f.last_author = d["author"]
 
 
 # --- Collisions --------------------------------------------------------------
@@ -562,6 +570,11 @@ func _collide_ships_floaters() -> void:
 			f.pos += n * overlap * (1.0 / (1.0 + m_f))
 			s.pos -= n * overlap * (m_f / (1.0 + m_f))
 			var rel := (f.vel - s.vel).dot(n)
+			if rel < -cfg.barrel_impact_speed and f.vel.length() > s.vel.length() and f.fuse < 0.0:
+				# Un baril lancé (au grappin, par une explosion) saute contre la coque.
+				_light_barrel(f, f.last_author if f.last_author >= 0 else s.slot, cfg.barrel_fuse * 0.3)
+			elif rel < 0.0:
+				f.last_author = s.slot
 			if rel < 0.0:
 				var j := -(1.0 + cfg.restitution) * rel / (1.0 / m_f + 1.0)
 				f.vel += n * j / m_f
@@ -627,6 +640,7 @@ func _respawn(s: ShipState) -> void:
 	s.last_damage_author = -1
 	s.hook_target = -1
 	s.hook_anchor_on = false
+	s.hook_floater = -1
 	s.rear = ""
 	s.main = ""
 	s.front = ""
@@ -722,7 +736,7 @@ func _collect_supplies(s: ShipState) -> void:
 					s.main = c.item
 					s.main_ammo = ammo_for(c.item)
 				"avant":
-					if s.hook_target >= 0 or s.hook_anchor_on:
+					if s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
 						_break_hook(s)
 					s.front = c.item
 					s.front_ammo = ammo_for(c.item)
@@ -813,7 +827,7 @@ func _use_front(s: ShipState, cmd: PlayerCommand) -> void:
 				s.front_cd = cfg.bow_cooldown
 				_emit("fire", {"author": s.slot, "target": -1, "pos": s.pos, "side": 0, "dir": fwd, "weapon": "canon"})
 		"grappin":
-			if cmd.front_pressed and s.front_cd <= 0.0 and s.hook_target < 0 and not s.hook_anchor_on:
+			if cmd.front_pressed and s.front_cd <= 0.0 and s.hook_target < 0 and not s.hook_anchor_on and s.hook_floater < 0:
 				_throw_hook(s)
 				s.front_ammo -= 1.0
 				s.front_cd = cfg.hook_cooldown
@@ -828,7 +842,7 @@ func _use_front(s: ShipState, cmd: PlayerCommand) -> void:
 				s.front_ammo -= 1.0
 				s.front_cd = cfg.bait_cooldown
 	# Le grappin reste accroché jusqu'au bout, même si c'était le dernier lancer.
-	if s.front_ammo <= 0.0 and s.hook_target < 0 and not s.hook_anchor_on:
+	if s.front_ammo <= 0.0 and s.hook_target < 0 and not s.hook_anchor_on and s.hook_floater < 0:
 		_spent(s, "avant")
 
 
@@ -936,6 +950,10 @@ func _update_zones() -> void:
 			continue
 		keep.append(z)
 		var fire := z.kind == "feu" or z.burning > 0.0
+		if fire:
+			for f in floaters:
+				if f.active and f.fuse < 0.0 and f.pos.distance_to(z.pos) < z.radius + cfg.target_radius * 0.5:
+					_light_barrel(f, z.author, cfg.barrel_fire_fuse)
 		for s in ships:
 			if not s.alive or not _ship_in(s, z.pos, z.radius):
 				continue
@@ -1029,16 +1047,59 @@ func _update_mines() -> void:
 		mines.erase(m)
 
 
+# --- Barils de poudre --------------------------------------------------------
+
+func _floater(id: int) -> FloaterState:
+	for f in floaters:
+		if f.id == id:
+			return f
+	return null
+
+
+func _light_barrel(f: FloaterState, author: int, fuse: float) -> void:
+	if not f.active or f.fuse >= 0.0:
+		return
+	f.fuse = fuse
+	if author >= 0:
+		f.last_author = author
+	_emit("barrel_lit", {"author": f.last_author, "target": f.id, "pos": f.pos})
+
+
+## Mèches qui brûlent, barils qui sautent. Un baril touché s'allume ; l'explosion
+## allume ses voisins : les réactions en chaîne se voient, un baril après l'autre.
+func _tick_barrels() -> void:
+	_pending_damage.clear()
+	var blew := false
+	for f in floaters:
+		if not f.active or f.fuse < 0.0:
+			continue
+		f.fuse -= dt
+		if f.fuse > 0.0:
+			continue
+		f.active = false
+		f.fuse = -1.0
+		f.respawn_timer = cfg.target_respawn
+		blew = true
+		_emit("barrel_blast", {"author": f.last_author, "target": f.id, "pos": f.pos})
+		_emit("target_destroyed", {"author": f.last_author, "target": f.id, "pos": f.pos})
+		_blast(f.last_author, f.pos, cfg.barrel_blast, cfg.barrel_damage, cfg.barrel_knockback, "baril")
+	if blew:
+		_apply_damage()
+	for f in floaters:
+		if f.active and f.hp <= 0.0 and f.fuse < 0.0:
+			_light_barrel(f, -1, cfg.barrel_fuse)
+
+
 # --- Grappin -----------------------------------------------------------------
 
 func _update_hooks(commands: Dictionary) -> void:
 	for s in ships:
 		if not s.alive:
-			if s.hook_target >= 0 or s.hook_anchor_on:
+			if s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
 				_break_hook(s)
 			continue
 		var cmd := _command_for(commands, s.slot)
-		var hooked := s.hook_target >= 0 or s.hook_anchor_on
+		var hooked := s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0
 		if not hooked:
 			continue
 		if cmd.front_pressed:
@@ -1047,18 +1108,47 @@ func _update_hooks(commands: Dictionary) -> void:
 			continue
 		s.hook_time += dt
 		var end := s.hook_anchor
+		var t: ShipState = null
+		var fl: FloaterState = null
 		if s.hook_target >= 0:
-			var t := get_ship(s.hook_target)
+			t = get_ship(s.hook_target)
 			if t == null or not t.alive:
 				_break_hook(s)
 				continue
 			end = t.pos
+		elif s.hook_floater >= 0:
+			fl = _floater(s.hook_floater)
+			if fl == null or not fl.active:
+				_break_hook(s)
+				continue
+			end = fl.pos
 		var bow := s.bow_point(cfg.ship_half_length)
 		var dist := bow.distance_to(end)
 		if s.hook_time > cfg.hook_max_time or dist > cfg.hook_break_distance or _cable_blocked(bow, end, s):
 			_break_hook(s)
 			continue
-		if s.hook_anchor_on:
+		if t != null or fl != null:
+			# Le câble se raccourcit et tire : la cible garde la barre, c'est un bras de fer.
+			s.hook_len = maxf(cfg.hook_min_len, minf(s.hook_len, dist) - cfg.hook_reel_speed * dt)
+			if dist > s.hook_len:
+				var dir_t := (end - bow) / maxf(dist, 0.001)
+				var excess := dist - s.hook_len
+				if t != null:
+					t.pos -= dir_t * excess * 0.7
+					s.pos += dir_t * excess * 0.3
+					var rel := (t.vel - s.vel).dot(dir_t)
+					if rel > 0.0:
+						t.vel -= dir_t * rel * 0.7
+						s.vel += dir_t * rel * 0.3
+				else:
+					# Un baril est léger : il suit, et garde son élan quand on lâche.
+					fl.pos -= dir_t * excess
+					var rel_f := (fl.vel - s.vel).dot(dir_t)
+					if rel_f > 0.0:
+						fl.vel -= dir_t * rel_f
+					fl.vel -= dir_t * cfg.hook_reel_speed * 0.8 * dt * 10.0
+					fl.last_author = s.slot
+		elif s.hook_anchor_on:
 			# Point fixe : on pivote autour, le câble ne s'allonge pas.
 			var dir := (end - bow) / maxf(dist, 0.001)
 			if dist > s.hook_len:
@@ -1076,6 +1166,7 @@ func _throw_hook(s: ShipState) -> void:
 	var target: ShipState = null
 	var anchor := Vector2.ZERO
 	var anchored := false
+	var barrel: FloaterState = null
 	for o in ships:
 		if o == s or not o.alive:
 			continue
@@ -1087,12 +1178,22 @@ func _throw_hook(s: ShipState) -> void:
 			best_t = t
 			target = o
 			anchored = false
+			barrel = null
+	for f in floaters:
+		if not f.active:
+			continue
+		var tf := Geom.segment_param(f.pos, a, e)
+		if a.lerp(e, tf).distance_to(f.pos) <= cfg.target_radius + 0.45 and tf < best_t:
+			best_t = tf
+			barrel = f
+			target = null
 	for i in arena.rocks.size():
 		var rock := arena.rocks[i]
 		var t4 := Geom.segment_circle_t(a, e, Vector2(rock.x, rock.y), rock.z + 0.3)
 		if t4 >= 0.0 and t4 < best_t:
 			best_t = t4
 			target = null
+			barrel = null
 			# Les petits rochers et les pieds du kraken servent de points d'ancrage.
 			anchored = rock.z <= 2.0
 			anchor = a.lerp(e, t4)
@@ -1104,16 +1205,21 @@ func _throw_hook(s: ShipState) -> void:
 		# Pas d'acharnement : une cible tout juste libérée glisse entre les crocs.
 		if count >= cfg.hook_max_on_target or target.cc_immune > 0.0 or target.stun > 0.0 or target.held > 0.0:
 			target = null
-	if target == null and not anchored:
+	if target == null and barrel == null and not anchored:
 		_emit("hook_miss", {"author": s.slot, "target": -1, "pos": e if best_t > 1.0 else a.lerp(e, best_t)})
 		return
 	s.hook_time = 0.0
 	if target != null:
-		# La cible est immobilisée, et le tireur aussi : les autres peuvent en profiter.
+		# La cible est tirée vers le tireur ; elle garde la barre et peut résister.
 		s.hook_target = target.slot
-		target.held = cfg.hook_max_time
-		s.held = cfg.hook_max_time
+		s.hook_len = a.distance_to(target.pos)
 		_emit("hook", {"author": s.slot, "target": target.slot, "pos": target.pos})
+	elif barrel != null:
+		# Un baril au bout du câble : on le remorque, on le fait tournoyer, on le lâche.
+		s.hook_floater = barrel.id
+		s.hook_len = a.distance_to(barrel.pos)
+		barrel.last_author = s.slot
+		_emit("hook", {"author": s.slot, "target": -1, "pos": barrel.pos})
 	else:
 		s.hook_anchor = anchor
 		s.hook_anchor_on = true
@@ -1124,12 +1230,11 @@ func _throw_hook(s: ShipState) -> void:
 func _break_hook(s: ShipState) -> void:
 	if s.hook_target >= 0:
 		var t := get_ship(s.hook_target)
-		if t != null and t.held > 0.0:
-			t.held = 0.0
+		if t != null:
 			t.cc_immune = cfg.cc_immunity
-		s.held = 0.0
 	s.hook_target = -1
 	s.hook_anchor_on = false
+	s.hook_floater = -1
 	s.front_cd = maxf(s.front_cd, 0.4)
 	_emit("hook_break", {"author": s.slot, "target": -1, "pos": s.pos})
 
@@ -1242,6 +1347,41 @@ func _update_shells() -> void:
 	shells = keep
 
 
+## Baie du Kraken : il frappe de lui-même, là où les navires sont le plus serrés.
+## Bulles et cercle d'abord (kraken_warn secondes), puis le tentacule.
+func _tick_kraken() -> void:
+	if arena.name != "Baie du Kraken" or over or (mode == "course" and race_countdown > 0.0):
+		return
+	_kraken_clock += dt
+	var first := _kraken_clock - cfg.kraken_first
+	if first < 0.0 or fmod(first, cfg.kraken_period) >= dt:
+		return
+	var best: ShipState = null
+	var best_n := -1.0
+	for s in ships:
+		if not s.alive or s.invuln > 0.0:
+			continue
+		var n := rng.randf() * 0.5
+		for o in ships:
+			if o != s and o.alive and o.pos.distance_to(s.pos) < 10.0:
+				n += 1.0
+		if n > best_n:
+			best_n = n
+			best = s
+	if best == null:
+		return
+	var sh := ShellState.new()
+	sh.id = _new_id()
+	sh.author = -1
+	sh.kind = "appat"
+	sh.target = (best.pos + best.vel * 0.6).clamp(_bounds.position, _bounds.end)
+	sh.origin = sh.target
+	sh.land = 0.0
+	sh.flight = cfg.kraken_warn
+	shells.append(sh)
+	_emit("kraken_warn", {"author": -1, "target": sh.id, "pos": sh.target})
+
+
 ## Explosion en zone : dégâts plus forts au centre, recul, mines et huile touchées.
 func _blast(author: int, at: Vector2, radius: float, damage: float, knock: float, cause: String) -> void:
 	for s in ships:
@@ -1254,8 +1394,11 @@ func _blast(author: int, at: Vector2, radius: float, damage: float, knock: float
 			var away := (s.pos - at).normalized() if d > 0.01 else Vector2.RIGHT
 			s.vel += away * knock * k
 	for f in floaters:
-		if f.active and f.pos.distance_to(at) <= radius:
+		var df := f.pos.distance_to(at)
+		if f.active and df <= radius:
 			_pending_damage.append({"floater": f, "amount": damage, "author": author, "cause": cause})
+			var away_f := (f.pos - at).normalized() if df > 0.01 else Vector2.RIGHT
+			f.vel += away_f * knock * 1.4
 	for m in mines:
 		if m.pos.distance_to(at) <= radius:
 			m.arm = -1.0

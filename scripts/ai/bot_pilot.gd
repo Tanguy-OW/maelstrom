@@ -137,6 +137,8 @@ func command(sim: Simulation) -> PlayerCommand:
 				c.fire_left = true
 			elif side < -need and s.cd_right <= 0.0:
 				c.fire_right = true
+		if not c.fire_left and not c.fire_right and s.main != "flammes" and s.main != "mortier":
+			_shoot_barrel(sim, s, c, reach)
 		_use_front(sim, s, c, target, dist, dir, side)
 	_use_rear(sim, s, c)
 	if sim.mode == "colline" and not (dry and supply != null):
@@ -328,6 +330,32 @@ func _main_reach(cfg: GameConfig, w: String) -> float:
 	return cfg.cannon_range
 
 
+## Un baril sur un flanc, un ennemi tout près de lui, et nous assez loin : feu.
+func _shoot_barrel(sim: Simulation, s: ShipState, c: PlayerCommand, reach: float) -> void:
+	var cfg := sim.cfg
+	for f in sim.floaters:
+		if not f.active or f.fuse >= 0.0:
+			continue
+		var to := f.pos - s.pos
+		var d := to.length()
+		if d > reach * 0.9 or d < cfg.barrel_blast + 1.5:
+			continue
+		var near := false
+		for o in sim.ships:
+			if o.alive and o.slot != s.slot and not sim.same_team(o.slot, s.slot) and o.pos.distance_to(f.pos) < cfg.barrel_blast * 0.9:
+				near = true
+				break
+		if not near:
+			continue
+		var side := (to / d).dot(s.left())
+		if side > 0.93 and s.cd_left <= 0.0:
+			c.fire_left = true
+			return
+		if side < -0.93 and s.cd_right <= 0.0:
+			c.fire_right = true
+			return
+
+
 ## Armes d'avant : chacune a sa bonne situation.
 func _use_front(sim: Simulation, s: ShipState, c: PlayerCommand, target: ShipState, dist: float, dir: Vector2, side: float) -> void:
 	var cfg := sim.cfg
@@ -341,7 +369,7 @@ func _use_front(sim: Simulation, s: ShipState, c: PlayerCommand, target: ShipSta
 				c.front_pressed = true
 		"grappin":
 			# La proie droit devant ; on lâche quand elle passe sur un flanc.
-			var hooked := s.hook_target >= 0 or s.hook_anchor_on
+			var hooked := s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0
 			if hooked:
 				if absf(side) > 0.85 and _hook_wait <= 0.0:
 					c.front_pressed = true

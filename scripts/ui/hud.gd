@@ -25,6 +25,7 @@ const MODES := ["ffa", "equipes", "colline", "course", "drapeau"]
 const ARENAS := [
 	["kraken", "Baie du Kraken", "Grand large, récifs, un kraken endormi", "res://assets/ui/carte-kraken.jpg"],
 	["port", "Port de contrebande", "Canaux étroits, ponts-levis, la Douane", "res://assets/ui/carte-port.jpg"],
+	["bassin", "Bassin d'essai", "Petit, serré : on se croise sans cesse", "res://assets/ui/carte-bassin.jpg"],
 ]
 const FEED_LIFE := 6.0
 const POP_LIFE := 1.8
@@ -394,6 +395,12 @@ func _feed_row(author: int, target: int, cause: String) -> void:
 		h.add_child(_name_chip(author))
 		h.add_child(WeaponIcon.new(UiTheme.CAUSE_ICON.get(cause, "bordees"), 26))
 		h.add_child(_name_chip(target))
+	elif author < 0 and cause == "kraken":
+		var k := UiTheme.ink("Le kraken", 19, UiTheme.heavy_font())
+		k.add_theme_color_override("font_color", Color("5a3a6b"))
+		h.add_child(k)
+		h.add_child(WeaponIcon.new("appat", 26))
+		h.add_child(_name_chip(target))
 	else:
 		h.add_child(_name_chip(target))
 		h.add_child(UiTheme.ink("a sombré", 18))
@@ -573,14 +580,14 @@ func _build_modes(root: Control) -> void:
 	var title := UiTheme.title("Où se bat-on ?", 64, UiTheme.CREAM)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	# Les deux cartes, en grandes images.
+	# Les trois cartes, en grandes images.
 	var maps := HBoxContainer.new()
 	maps.alignment = BoxContainer.ALIGNMENT_CENTER
-	maps.add_theme_constant_override("separation", 36)
+	maps.add_theme_constant_override("separation", 28)
 	v.add_child(maps)
 	for a in ARENAS:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(520, 340)
+		b.custom_minimum_size = Vector2(440, 300)
 		var mv := VBoxContainer.new()
 		mv.set_anchors_preset(Control.PRESET_FULL_RECT)
 		mv.offset_left = 14
@@ -1122,6 +1129,16 @@ class WeaponIcon extends Control:
 				draw_rect(Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), Color("5c3a22"), false, r * 0.18)
 				draw_line(c - Vector2(r, r), c + Vector2(r, r), Color("5c3a22"), r * 0.18)
 				draw_line(c + Vector2(-r, r), c + Vector2(r, -r), Color("5c3a22"), r * 0.18)
+				return
+			"baril":
+				# Un baril de poudre, cerclé de rouge, mèche allumée.
+				var c := size * 0.5
+				var r := size.x * 0.36
+				draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.6), Vector2(r * 1.4, r * 1.5)), Color("7a4a26"))
+				draw_line(c + Vector2(-r * 0.7, -r * 0.1), c + Vector2(r * 0.7, -r * 0.1), Color("b23a28"), r * 0.26)
+				draw_line(c + Vector2(-r * 0.7, r * 0.55), c + Vector2(r * 0.7, r * 0.55), Color("3a2414"), r * 0.14)
+				draw_line(c + Vector2(r * 0.15, -r * 0.6), c + Vector2(r * 0.4, -r * 1.0), Color("3a2414"), r * 0.12)
+				draw_circle(c + Vector2(r * 0.45, -r * 1.05), r * 0.2, Color("f2a23a"))
 				return
 			"naufrage":
 				# Un mât qui s'enfonce, des bulles.

@@ -20,6 +20,8 @@ func _init() -> void:
 	_test_wall_escape()
 	_test_ram_damage_threshold_and_immunity()
 	_test_targets_respawn()
+	_test_barrels()
+	_test_kraken_strikes()
 	_test_match_rules()
 	_test_hill()
 	_test_race()
@@ -288,6 +290,68 @@ func _test_ram_damage_threshold_and_immunity() -> void:
 	var lost := cfg.ship_hull - a.hull
 	_check(lost > 0.0 and lost <= cfg.ram_damage_max * 1.001, "choc violent : dégâts entre 0 et %d (%.1f)" % [int(cfg.ram_damage_max), lost])
 	_check(rams == 1, "un seul éperonnage compté pendant la protection (%d)" % rams)
+
+
+func _test_barrels() -> void:
+	print("Barils de poudre")
+	var sim := _open_sim()
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	_place(a, Vector2(-14, 0), 0.0)
+	var k1 := _keg(sim, Vector2(0, 0))
+	var k2 := _keg(sim, Vector2(2.6, 0))
+	_place(b, Vector2(1.3, 2.6), 0.0)
+	# Un baril touché par un tir de a.
+	sim._pending_damage.append({"floater": k1, "amount": 99.0, "author": 0, "cause": "boulet"})
+	sim._apply_damage()
+	var blasts := 0
+	var sunk_by := -2
+	for i in 90:
+		sim.step({})
+		blasts += _events(sim, "barrel_blast")
+		for e in sim.events:
+			if e["type"] == "damage" and e["target"] == 1 and sunk_by == -2:
+				sunk_by = e["author"]
+	_check(blasts == 2, "un baril touché saute, et fait sauter son voisin (%d explosions)" % blasts)
+	_check(b.hull < cfg.ship_hull - cfg.barrel_damage * 0.5, "le navire à côté est durement touché (coque %.0f)" % b.hull)
+	_check(sunk_by == 0, "les dégâts sont comptés au tireur du premier baril")
+	_check(not k1.active and not k2.active, "les barils ont disparu")
+	_run(sim, cfg.target_respawn + 0.5)
+	_check(k1.active and k1.pos == k1.home, "puis un baril neuf revient à sa place")
+	# Dans le feu, la mèche est longue.
+	sim = _open_sim()
+	var k := _keg(sim, Vector2(0, 0))
+	var z := ZoneState.new()
+	z.kind = "feu"
+	z.pos = k.pos
+	z.radius = 2.0
+	z.life = 5.0
+	z.author = 2
+	sim.zones.append(z)
+	sim.step({})
+	_check(k.fuse > cfg.barrel_fuse and k.last_author == 2, "dans le feu, la mèche s'allume et laisse le temps de fuir")
+
+
+func _test_kraken_strikes() -> void:
+	print("Le kraken de la baie")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("kraken", cfg), 3)
+	sim.set_mode("ffa")
+	for i in 4:
+		sim.add_ship(i)
+	var warns := 0
+	var strikes := 0
+	for i in int((cfg.kraken_first + cfg.kraken_period + cfg.kraken_warn + 0.5) * cfg.tick_rate):
+		sim.step({})
+		warns += _events(sim, "kraken_warn")
+		strikes += _events(sim, "kraken_strike")
+	_check(warns == 2 and strikes == 2, "il frappe de lui-même, annoncé par des bulles (%d annonces, %d coups)" % [warns, strikes])
+	var calm := Simulation.new(cfg, ArenaDef.by_name("port", cfg), 3)
+	calm.add_ship(0)
+	var any := 0
+	for i in int((cfg.kraken_first + 1.0) * cfg.tick_rate):
+		calm.step({})
+		any += _events(calm, "kraken_warn")
+	_check(any == 0, "pas de kraken dans le port")
 
 
 func _test_targets_respawn() -> void:
@@ -633,20 +697,35 @@ func _test_weapons() -> void:
 		else:
 			_check(a.hull < cfg.ship_hull, "sans mur, le même tir touche (coque %.0f)" % a.hull)
 
-	# Grappin : la cible et le tireur sont retenus ; puis la cible est protégée.
+	# Grappin : le câble tire la cible vers le tireur ; elle garde la barre. Puis protégée.
 	sim = _open_sim()
 	a = sim.add_ship(0)
 	b = sim.add_ship(1)
-	_place(a, Vector2(-6, -12), 0.0)
+	_place(a, Vector2(-8, -12), 0.0)
 	_place(b, Vector2(1, -12), PI * 0.5)
 	_equip(sim, a, "avant", "grappin")
 	sim.step({0: _press(true)})
-	_check(a.hook_target == 1 and b.held > 0.0 and a.held > 0.0, "grappin : la cible est retenue, le tireur aussi")
-	var start := b.pos
-	_run(sim, 2.0, {1: _cmd(Vector2.RIGHT)})
-	_check(b.pos.distance_to(start) < 1.0, "retenue, la cible n'avance plus (%.1f)" % b.pos.distance_to(start))
-	_run(sim, 1.2, {1: _cmd(Vector2.RIGHT)})
-	_check(b.held <= 0.0 and b.cc_immune > 0.0, "au bout de %d s elle est libre, et protégée un moment" % int(cfg.hook_max_time))
+	_check(a.hook_target == 1 and b.held <= 0.0, "grappin : la cible est accrochée, sans être figée")
+	var d0 := a.pos.distance_to(b.pos)
+	_run(sim, 1.0)
+	_check(a.pos.distance_to(b.pos) < d0 - 2.0, "le câble la ramène vers le tireur (%.1f -> %.1f)" % [d0, a.pos.distance_to(b.pos)])
+	var h_b := b.heading
+	_run(sim, 0.5, {1: _cmd(Vector2.RIGHT)})
+	_check(absf(wrapf(b.heading - h_b, -PI, PI)) > 0.3, "accrochée, elle tourne encore à la barre")
+	_run(sim, cfg.hook_max_time)
+	_check(a.hook_target < 0 and b.cc_immune > 0.0, "au bout de %d s le câble lâche, et elle est protégée un moment" % int(cfg.hook_max_time))
+
+	# Grappin sur un baril : on le remorque, et lâché, il garde son élan.
+	sim = _open_sim()
+	a = sim.add_ship(0)
+	_place(a, Vector2(-8, -12), 0.0)
+	var keg := _keg(sim, Vector2(-1, -12))
+	_equip(sim, a, "avant", "grappin")
+	sim.step({0: _press(true)})
+	_check(a.hook_floater == keg.id, "grappin : il accroche un baril")
+	var k0 := keg.pos
+	_run(sim, 1.0, {0: _cmd(Vector2.UP)})
+	_check(keg.pos.distance_to(k0) > 2.0 and keg.active, "le baril suit le navire au bout du câble (%.1f)" % keg.pos.distance_to(k0))
 
 	# Soufre : la cible tourne en rond ; protégée, elle n'y est plus sensible.
 	sim = _open_sim()
@@ -657,10 +736,13 @@ func _test_weapons() -> void:
 	_equip(sim, a, "avant", "soufre")
 	sim.step({0: _press(true)})
 	_run(sim, cfg.sulfur_flight + 0.1)
-	_check(b.stun > 0.0, "soufre : la cible perd le contrôle")
+	_check(b.stun > 0.0, "soufre : la barre de la cible s'affole")
 	var h0 := b.heading
-	_run(sim, 1.0, {1: _cmd(Vector2.DOWN)})
-	_check(absf(wrapf(b.heading - h0, -PI, PI)) > 0.5, "elle tourne en rond malgré la barre")
+	var zig := 0.0
+	for i in 60:
+		sim.step({1: _cmd(Vector2.DOWN)})
+		zig = maxf(zig, absf(wrapf(b.heading - h0, -PI, PI)))
+	_check(zig > 0.3 and absf(wrapf(b.heading - h0, -PI, PI)) < 1.2, "elle zigzague, mais garde à peu près son cap (écart max %.2f)" % zig)
 	_run(sim, cfg.sulfur_time)
 	_check(b.stun <= 0.0 and b.cc_immune > 0.0, "après %d s elle reprend la main, protégée" % int(cfg.sulfur_time))
 	a.front_cd = 0.0
@@ -751,6 +833,18 @@ func _test_weapons() -> void:
 
 
 ## Une mer libre, sans îlot ni caisse : pour essayer les armes sans obstacle.
+## Un baril de poudre posé à la main.
+func _keg(sim: Simulation, p: Vector2) -> FloaterState:
+	var f := FloaterState.new()
+	f.id = sim._new_id()
+	f.home = p
+	f.pos = p
+	f.prev_pos = p
+	f.hp = cfg.target_hp
+	sim.floaters.append(f)
+	return f
+
+
 func _open_sim() -> Simulation:
 	var a := ArenaDef.new()
 	a.size = Vector2(cfg.arena_width, cfg.arena_height)

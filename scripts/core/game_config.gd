@@ -41,8 +41,17 @@ extends Resource
 
 @export_group("Cibles d'entraînement")
 @export var target_radius: float = 0.9
-@export var target_hp: float = 42.0
-@export var target_respawn: float = 3.0
+## Barils de poudre : un boulet suffit, la mèche brûle un instant, puis tout saute.
+@export var target_hp: float = 8.0
+@export var target_respawn: float = 9.0
+@export var barrel_fuse: float = 0.22
+## Dans le feu, la mèche est plus longue : on a le temps de le voir venir.
+@export var barrel_fire_fuse: float = 1.1
+@export var barrel_blast: float = 3.6
+@export var barrel_damage: float = 30.0
+@export var barrel_knockback: float = 11.0
+## Un baril qui file plus vite que ça contre une coque saute.
+@export var barrel_impact_speed: float = 8.0
 ## Masse d'une cible par rapport à un navire.
 @export var target_mass_ratio: float = 0.35
 @export var target_damping: float = 1.5
@@ -126,7 +135,7 @@ extends Resource
 ## Fumée : ceux qui sont dedans tirent au hasard.
 @export var smoke_radius: float = 2.7
 @export var smoke_life: float = 4.0
-@export var smoke_spread_deg: float = 30.0
+@export var smoke_spread_deg: float = 12.0
 
 @export_group("Avant")
 ## Bélier : charge (vitesse) et gros dégâts de proue ; le choc abîme aussi son navire.
@@ -143,6 +152,9 @@ extends Resource
 @export var hook_max_time: float = 3.0
 @export var hook_break_distance: float = 14.0
 @export var hook_max_on_target: int = 2
+## Le câble se raccourcit : il tire la cible (ou un baril) vers le tireur.
+@export var hook_reel_speed: float = 5.0
+@export var hook_min_len: float = 3.2
 ## Soufre : baril lancé devant, nuage qui fait tourner en rond.
 @export var sulfur_range: float = 7.0
 @export var sulfur_flight: float = 0.6
@@ -159,12 +171,17 @@ extends Resource
 @export var bait_radius: float = 2.6
 @export var bait_damage: float = 30.0
 @export var bait_cooldown: float = 1.5
+## Baie du Kraken : le kraken frappe de lui-même là où les navires se pressent.
+## Des bulles l'annoncent ; on a le temps de s'écarter.
+@export var kraken_first: float = 12.0
+@export var kraken_period: float = 14.0
+@export var kraken_warn: float = 2.0
 
 @export_group("Manches")
 @export var match_time: float = 180.0
 ## Naufrages pour gagner : chacun pour soi, et par équipe.
-@export var ffa_target: int = 10
-@export var team_target: int = 15
+@export var ffa_target: int = 7
+@export var team_target: int = 8
 ## Part des dégâts qu'on inflige à un équipier.
 @export var friendly_fire: float = 0.5
 

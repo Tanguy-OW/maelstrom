@@ -244,7 +244,7 @@ func _choose_arena(id: String) -> void:
 
 ## Pour les essais (--changer-carte) : passe à la carte suivante.
 func _toggle_arena() -> void:
-	var order := ["kraken", "port"]
+	var order := ["kraken", "port", "bassin"]
 	_choose_arena(order[(order.find(_arena_id) + 1) % order.size()])
 	hud.focus_arena()
 

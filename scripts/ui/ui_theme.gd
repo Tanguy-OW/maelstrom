@@ -199,6 +199,7 @@ const WEAPON_NAMES := {
 const CAUSE_ICON := {
 	"boulet": "bordees", "javelot": "javelots", "rame": "rames", "canon": "canon", "ram": "belier",
 	"flammes": "flammes", "feu": "feu", "mine": "mines", "mortier": "mortier", "kraken": "appat",
+	"baril": "baril",
 }
 
 ## Cause -> titre de fin de partie pour celui qui a le plus coulé avec.
@@ -206,4 +207,5 @@ const CAUSE_TITLE := {
 	"boulet": "Canonnier en chef", "javelot": "Lanceur de javelots", "rame": "Roi des boulets ramés",
 	"canon": "Tireur de proue", "ram": "Roi de l'éperon", "flammes": "Roi du lance-flammes",
 	"feu": "Maître du feu grégeois", "mine": "Poseur de mines", "mortier": "Artilleur du mortier", "kraken": "Ami du kraken",
+	"baril": "Artificier",
 }

@@ -518,6 +518,8 @@ func _sync_shells() -> void:
 				b.position.y = k * 1.4
 				b.scale = Vector3.ONE * (1.0 - k)
 		ball.rotation.x = sh.time * 6.0
+		# Le kraken frappe de lui-même : pas d'appât, seulement les bulles.
+		ball.visible = sh.author >= 0
 		var ring: Node3D = node.get_node("Ring")
 		ring.position = Vector3(sh.target.x, 0.1, sh.target.y)
 		var whole := clampf(sh.time / sh.flight, 0.0, 1.0)
@@ -789,7 +791,7 @@ func _sync_chain(s: ShipState, p: Vector2) -> void:
 # --- Grappin -----------------------------------------------------------------
 
 func _sync_cable(s: ShipState, p: Vector2, h: float, frac: float) -> void:
-	var on := s.alive and (s.hook_target >= 0 or s.hook_anchor_on)
+	var on := s.alive and (s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0)
 	var node: Node3D = _cables.get(s.slot, null)
 	if not on:
 		if node != null:
@@ -807,6 +809,10 @@ func _sync_cable(s: ShipState, p: Vector2, h: float, frac: float) -> void:
 		var t := sim.get_ship(s.hook_target)
 		if t != null:
 			b2 = t.prev_pos.lerp(t.pos, frac)
+	elif s.hook_floater >= 0:
+		for f in sim.floaters:
+			if f.id == s.hook_floater:
+				b2 = f.prev_pos.lerp(f.pos, frac)
 	var a := Vector3(a2.x, 0.9, a2.y)
 	var b := Vector3(b2.x, 0.7, b2.y)
 	var rope: MeshInstance3D = node.get_node("Rope")
