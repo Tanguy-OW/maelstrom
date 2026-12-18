@@ -83,9 +83,10 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	_bow.initial_velocity_max = 1.6
 	add_child(_bow)
 	# Incendie à bord quand la coque est presque perdue.
-	_fire = FlameFx.blaze(0.32, 0.9)
-	_fire.position = Vector3(0.4, 0.9, 0.2)
-	_fire.scale = Vector3.ONE * 0.8
+	_fire = FlameFx.ship_fire(0.85)
+	var glow := FlameFx.light(3.5, 1.1)
+	glow.position = Vector3(0, 1.2, 0)
+	_fire.add_child(glow)
 	FlameFx.set_on(_fire, false)
 	_body.add_child(_fire)
 	_smoke = _make_smoke()
@@ -145,8 +146,10 @@ func sync(s: ShipState, frac: float, delta: float) -> void:
 	_bow.emitting = speed > 4.0
 	_smoke.emitting = s.hull < _cfg.ship_hull * 0.6
 	var burning := s.hull < _cfg.ship_hull * 0.3
-	if (_fire.get_child(0) as CPUParticles3D).emitting != burning:
+	if FlameFx.is_on(_fire) != burning:
 		FlameFx.set_on(_fire, burning)
+	if burning:
+		FlameFx.flicker(_fire, _time, slot)
 
 
 ## Paliers de dégâts visibles sur la maquette : brèches, pont brûlé, voile déchirée.
