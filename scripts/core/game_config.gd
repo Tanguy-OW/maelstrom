@@ -98,10 +98,18 @@ extends Resource
 @export var javelin_range: float = 16.0
 @export var javelin_cooldown: float = 0.7
 ## Boulets ramés : faibles, ralentissent la cible.
+## Couleuvrine (caisse ivoire) : un seul gros boulet, lent à recharger, qui fait mal et repousse fort.
+@export var culverin_damage: float = 24.0
+@export var culverin_cooldown: float = 2.6
+@export var culverin_speed: float = 26.0
+@export var culverin_range: float = 20.0
+@export var culverin_knockback: float = 6.0
+@export var culverin_recoil: float = 2.5
+@export var culverin_shots: int = 6
 @export var chain_damage: float = 5.0
 @export var chain_cooldown: float = 1.2
 @export var chain_slow_time: float = 4.0
-@export var chain_slow_factor: float = 0.5
+@export var chain_slow_factor: float = 0.4
 ## Flammes : jet continu, très courte portée.
 @export var flames_length: float = 5.0
 @export var flames_width: float = 2.4
@@ -228,7 +236,7 @@ extends Resource
 @export var hill_radius: float = 6.5
 ## Secondes avant que l'Œil change de place, et secondes de présence pour gagner.
 @export var hill_move: float = 30.0
-@export var hill_target: int = 60
+@export var hill_target: int = 30
 
 @export_group("Pont-levis")
 ## Secondes pendant lesquelles le pont-levis reste levé (canal ouvert).

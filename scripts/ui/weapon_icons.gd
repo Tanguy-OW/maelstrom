@@ -36,6 +36,11 @@ static func draw(ci: CanvasItem, weapon: String, c: Vector2, r: float, col: Colo
 			ci.draw_circle(c + Vector2(-r * 0.55, r * 0.4), r * 0.35, col)
 			ci.draw_circle(c + Vector2(r * 0.55, -r * 0.4), r * 0.35, col)
 			ci.draw_line(c + Vector2(-r * 0.55, r * 0.4), c + Vector2(r * 0.55, -r * 0.4), col, w * 0.7)
+		"couleuvrine":
+			# Un long fût sur son affût, et le gros boulet devant.
+			ci.draw_line(c + Vector2(-r, r * 0.35), c + Vector2(r * 0.35, -r * 0.2), col, w * 2.2)
+			ci.draw_circle(c + Vector2(-r * 0.55, r * 0.6), r * 0.28, col)
+			ci.draw_circle(c + Vector2(r * 0.72, -r * 0.55), r * 0.3, col)
 		"mortier":
 			ci.draw_circle(c + Vector2(-r * 0.1, r * 0.35), r * 0.55, col)
 			ci.draw_line(c + Vector2(r * 0.15, -r * 0.1), c + Vector2(r * 0.6, -r * 0.85), col, w * 1.4)

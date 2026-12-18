@@ -37,6 +37,8 @@ var _toggle_once: bool = false
 var _vitrine_feu: bool = false
 ## Pour les captures : un grappin lancé toutes les 3 s au milieu du Bassin (--vitrine-grappin).
 var _vitrine_grappin: bool = false
+## Pour les captures : une couleuvrine et des boulets ramés tirés toutes les 3 s (--vitrine-canons).
+var _vitrine_canons: bool = false
 ## Pour les captures : montrer aussi aux bots la pastille d'amarrage (--pastilles-bots).
 var _pastilles_bots: bool = false
 var _clip: int = 0
@@ -137,6 +139,21 @@ func _physics_process(_delta: float) -> void:
 	if _vitrine_grappin:
 		_bots.erase(0)
 		_bots.erase(1)
+	if _vitrine_canons and sim.ships.size() > 3:
+		for k in 4:
+			_bots.erase(k)
+		for f in sim.floaters:
+			f.active = false
+		if sim.tick % 150 == 100:
+			var spots := [Vector2(-8, 4), Vector2(-8, -5), Vector2(8, 4), Vector2(8, -5)]
+			for k in 4:
+				var sh := sim.ships[k]
+				sh.pos = spots[k]; sh.prev_pos = sh.pos; sh.heading = 0.0; sh.prev_heading = 0.0; sh.vel = Vector2.ZERO
+				sh.hull = _cfg_ship_hull()
+			sim.ships[0].main = "couleuvrine"; sim.ships[0].main_ammo = 6.0; sim.ships[0].cd_left = 0.0
+			sim.ships[2].main = "rames"; sim.ships[2].main_ammo = 10.0; sim.ships[2].cd_left = 0.0
+			sim._fire_main(sim.ships[0], -1)
+			sim._fire_main(sim.ships[2], -1)
 	if _vitrine_grappin and sim.ships.size() > 1 and sim.tick % 150 == 140:
 		var a := sim.ships[0]
 		var b := sim.ships[1]
@@ -401,6 +418,8 @@ func _parse_args() -> void:
 			_sans_hud = true
 		elif arg == "--vitrine-feu":
 			_vitrine_feu = true
+		elif arg == "--vitrine-canons":
+			_vitrine_canons = true
 		elif arg == "--vitrine-grappin":
 			_vitrine_grappin = true
 		elif arg == "--pastilles-bots":
@@ -452,3 +471,7 @@ func _hide_capture_window() -> void:
 			return
 	var r := DisplayServer.screen_get_usable_rect(main)
 	DisplayServer.window_set_position(r.position + r.size - Vector2i(6, 6))
+
+
+func _cfg_ship_hull() -> float:
+	return sim.cfg.ship_hull

@@ -816,16 +816,31 @@ func _sync_chain(s: ShipState, p: Vector2) -> void:
 		return
 	if node == null:
 		node = Node3D.new()
-		var iron := DioramaModels.mat(Color("4a4744"))
-		for i in 10:
-			var a := TAU * i / 10.0
-			DioramaModels.add(node, ToyModels.torus(0.09, 0.17), iron, Vector3(cos(a) * 1.5, 0, sin(a) * 1.5), Vector3(0, -a, PI * 0.5 * (i % 2)))
+		# Une chaîne de laiton enroulée autour de la coque, et deux boulets qui la lestent.
+		var brass := DioramaModels.mat(Color("e0b24a"))
+		var iron := DioramaModels.mat(Color("2e2c2b"))
+		for i in 14:
+			var a := TAU * i / 14.0
+			DioramaModels.add(node, ToyModels.torus(0.13, 0.24), brass, Vector3(cos(a) * 2.0, 0, sin(a) * 2.0), Vector3(0, -a, PI * 0.5 * (i % 2)))
+		for k in 2:
+			var a2 := PI * k
+			DioramaModels.add(node, _iron_ball(), iron, Vector3(cos(a2) * 2.0, 0, sin(a2) * 2.0), Vector3.ZERO)
 		add_child(node)
 		_chains[s.slot] = node
 	node.visible = true
 	node.position = Vector3(p.x, 0.9, p.y)
-	node.rotation.y = _time * 2.0
-	node.scale = Vector3(1.0, 1.0, 1.0)
+	node.rotation.y = _time * 2.6
+	var pulse := 1.0 + 0.08 * sin(_time * 9.0)
+	node.scale = Vector3(pulse, 1.0, pulse)
+
+
+func _iron_ball() -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = 0.34
+	m.height = 0.68
+	m.radial_segments = 12
+	m.rings = 6
+	return m
 
 
 # --- Grappin -----------------------------------------------------------------

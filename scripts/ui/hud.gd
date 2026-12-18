@@ -224,7 +224,7 @@ func refresh(sim: Simulation, slot_devices: Dictionary) -> void:
 		card.score = sim.scores[slot] if _playing else -1
 		if _playing and sim.mode == "course":
 			card.score = sim.race_rank(slot)
-		var c_main := _cfg.base_cooldown if s.main == "" else (_cfg.javelin_cooldown if s.main == "javelots" else (_cfg.chain_cooldown if s.main == "rames" else (_cfg.mortar_cooldown if s.main == "mortier" else _cfg.cannon_cooldown)))
+		var c_main := _cfg.base_cooldown if s.main == "" else (_cfg.javelin_cooldown if s.main == "javelots" else (_cfg.chain_cooldown if s.main == "rames" else (_cfg.culverin_cooldown if s.main == "couleuvrine" else (_cfg.mortar_cooldown if s.main == "mortier" else _cfg.cannon_cooldown))))
 		card.left_ready = 1.0 - s.cd_left / c_main
 		card.right_ready = 1.0 - s.cd_right / c_main
 		card.rear = s.rear

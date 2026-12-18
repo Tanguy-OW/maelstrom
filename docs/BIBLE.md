@@ -128,16 +128,16 @@ Deux emplacements par navire : **l'arme principale** (flancs) et **une seule arm
 
 | Caisse | Emplacement | Armes possibles | Commande |
 |---|---|---|---|
-| Ivoire | Principale (flancs) | javelots, lance-flammes, bordées, mortier | LT/RT |
+| Ivoire | Principale (flancs) | javelots, lance-flammes, bordées, boulets ramés, couleuvrine | LT/RT |
 | Violette | Secondaire | bélier, grappin (avant) ; mines, feu grégeois (arrière) | A (ou B) |
 
 Le flanc vide conserve toujours la bordée standard. Sans arme secondaire, A sert d'amarre près d'une bitte.
 
 La caisse revient à son emplacement après 8 s, seulement lorsque la zone est libre. [ACQUIS 18 déc.] 12 caisses par carte (6 de chaque sorte), 7 dans le Bassin : les anciennes places des caisses de réparation portent désormais des caisses d’armes. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée.
 
-Ne pas ajouter d'armes. **Huit armes sont actives** ; les sept autres (boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée) restent dans le code mais ne sortent plus des caisses. GPT suggère, si les tests montrent un manque de combinaisons, de faire revenir l'huile **à la place** d'une arme, pas en plus.
+Ne pas ajouter d'armes. **Neuf armes sont actives** ; les sept autres (mortier, canon de proue, soufre, appât à kraken, mur, huile, fumée) restent dans le code mais ne sortent plus des caisses. [ACQUIS 18 déc., après l'audit de Mistral] Le mortier, qui ne coulait qu'1 % des navires, est retiré ; trois armes principales étant trop peu (Tanguy), les boulets ramés reviennent, rendus lisibles, et la couleuvrine s'ajoute. L'huile ne revient pas : elle ferait double emploi avec le feu grégeois (Tanguy).
 
-### Catalogue V3 (les 15 armes ; seules les 8 actives sortent des caisses)
+### Catalogue V3 (les 16 armes ; seules les 9 actives sortent des caisses)
 
 Les armes archivées sont marquées *(archivée)*. Les valeurs ci-dessous sont **des candidats [TEST]**, pas les réglages actuels attestés. Quantité = charges pour les armes discrètes, durée cumulée d'activation pour les armes continues. Première session : utiliser les réglages constatés dans le code (avec instrumentations) ; expérimenter ces valeurs ensuite, par famille.
 
@@ -151,8 +151,9 @@ Les armes archivées sont marquées *(archivée)*. Les valeurs ci-dessous sont *
 | Javelots (LT/RT) | Projectile rapide et étroit | 6 charges partagées ; 14 PV | Anticiper / casser la ligne de vue ; toucher des objets explosifs |
 | Lance-flammes (LT/RT) | Jet court et continu | 6 s cumulées ; 10 PV/s à portée | Prendre de la distance ; enflamme huile et barils |
 | Bordées (LT/RT) | Éventail de trois projectiles | 5 tirs ; 5 PV par projectile | Forte couverture, moins de précision ; effet de zone par barils |
-| Boulets ramés (LT/RT) *(archivée)* | Ralentir la manœuvre adverse | 5 tirs ; 7 PV, vitesse 65 % pendant 1,5 s | Contourner ou rompre la ligne de tir ; ralentissement non cumulable |
-| Mortier (LT/RT) | Obus en cloche, zone de chute annoncée | 3 tirs ; délai visible 1,1 s ; 25 PV au centre | Sortir du cercle ; détonation possible des mines et barils |
+| Boulets ramés (LT/RT) | Ralentir la manœuvre adverse | 10 tirs ; 5 PV, vitesse 40 % pendant 4 s ; chaîne de laiton lestée autour de la cible | Contourner ou rompre la ligne de tir ; ralentissement non cumulable |
+| Couleuvrine (LT/RT) [ACQUIS 18 déc.] | Le coup qui fait mal, à bien placer | 6 tirs ; 24 PV, recharge 2,6 s, portée 20 m ; repousse fort la cible, recul du tireur ; boulet deux fois plus gros | S'écarter de l'axe du flanc ; la recharge longue laisse une fenêtre |
+| Mortier (LT/RT) *(archivée)* | Obus en cloche, zone de chute annoncée | 3 tirs ; délai visible 1,1 s ; 25 PV au centre | Sortir du cercle ; détonation possible des mines et barils |
 | Bélier (A) | Charge de proue et percussion | 3 charges ; 22 PV victime, 7 PV attaquant lors d'un choc valide | Esquiver ; ne pas doubler les dégâts de collision standard |
 | Canon de proue (A) *(archivée)* | Tir frontal rectiligne | 5 tirs ; 12 PV | Quitter l'axe ; pratique pour poursuivre mais ne remplace pas les flancs |
 | Grappin physique (A) | Attirer, remorquer, pivoter | [ACQUIS] câble 3 s au plus, recharge 1 s ; candidat 2 s / 2 s | La cible conserve ses commandes ; traction bornée, rupture et ancrage (voir §5) |
@@ -283,7 +284,7 @@ Les objectifs de référence ont été ramenés de 10 à 7 et de 15 à 8 le 18 d
 |---|---|---|
 | Chacun pour soi | 3 min, premier à 7 naufrages | 3 manches de 2 min, naufrages cumulés |
 | Équipes | 3 min, premier camp à 8 | 90 s par manche, premier à 2 victoires, max. 3 manches |
-| Œil du kraken | 60 s de contrôle, plafond 3 min selon journal | 2 min max., premier à 45 s de contrôle |
+| Œil du kraken | 30 s de contrôle (60 s jusqu'au 18 déc.), plafond 3 min | 2 min max., premier à 45 s de contrôle |
 | Tour du kraken | 5 tours / 4 min max. | 3 à 5 tours selon la carte, 4 min max. |
 | Coffres volés | 3 coffres / 5 min max. | 3 coffres, 4 min max. |
 
@@ -395,7 +396,7 @@ Chaque joueur possède couleur, symbole de mât/anneau et profil de capitaine. Q
 
 [TEST] Retour discret de recharge/latéralité : un bref flash sur le canon ou un petit repère uniquement lors du maintien de la gâchette, pas de grands arcs persistants. Comparer avec l'interface actuelle.
 
-[ACQUIS 18 déc.] **Deux armes, deux caisses** (Tanguy) : chaque navire porte une arme principale (flancs, caisse ivoire) et une seule arme secondaire, d'avant ou d'arrière (caisse violette), déclenchée par un seul bouton (A, ou B). Plus de caisse de réparation : seuls les ports réparent. Les caisses ne donnent plus que 8 armes : javelots, lance-flammes, bordées et mortier (principale) ; bélier, grappin, mines et feu grégeois (secondaire). Quand une règle ancienne de ce document parle de trois places d'armes ou de quatre caisses, c'est cette règle qui prévaut.
+[ACQUIS 18 déc.] **Deux armes, deux caisses** (Tanguy) : chaque navire porte une arme principale (flancs, caisse ivoire) et une seule arme secondaire, d'avant ou d'arrière (caisse violette), déclenchée par un seul bouton (A, ou B). Plus de caisse de réparation : seuls les ports réparent. Les caisses donnent 9 armes : javelots, lance-flammes, bordées, boulets ramés et couleuvrine (principale) ; bélier, grappin, mines et feu grégeois (secondaire). Quand une règle ancienne de ce document parle de trois places d'armes ou de quatre caisses, c'est cette règle qui prévaut.
 
 ### DA : diorama arcade maritime
 
@@ -511,7 +512,7 @@ Pour les comparaisons, garder la même carte et les mêmes réglages, sauf la va
 - les ports ne deviennent pas des refuges ;
 - au moins trois joueurs veulent rejouer spontanément.
 
-**À relever** : naufrages par arme et par élément du décor, en séparant bordée de base et arme « bordées », simple choc et charge au bélier, dégâts directs et contributions indirectes (une explosion qui pousse vers un choc) ; le mortier en particulier (GPT : à examiner ; si les humains le jugent faible, essayer une zone d'impact un peu plus grande **ou** un vol plus court, pas les deux) ; les collisions (servent-elles à désorienter avant une bordée, ou remplacent-elles le tir ?) ; dans l'Œil du kraken, le meilleur temps de contrôle (entre bots, 35 s au mieux sur 60 : essayer 30 à 40 s si les humains n'y arrivent pas non plus) ; part des naufrages par le décor qui ne rapportent rien ; chaînes de plusieurs barils ; temps passé au port par joueur ; amarrages et grappins volontaires réussis ; temps passé loin des autres ; fois où un joueur perd son navire de vue ; naufrages jugés injustes.
+**À relever** : naufrages par arme et par élément du décor, en séparant bordée de base et arme « bordées », simple choc et charge au bélier, dégâts directs et contributions indirectes (une explosion qui pousse vers un choc) ; la couleuvrine (trop forte ?) et les boulets ramés (le ralentissement se comprend-il ?) ; les collisions (servent-elles à désorienter avant une bordée, ou remplacent-elles le tir ?) ; dans l'Œil du kraken, le temps pour gagner (passé de 60 à 30 s après l'audit de Mistral ; entre bots, 3 parties sur 8 finissent avant les 3 min) ; part des naufrages par le décor qui ne rapportent rien ; chaînes de plusieurs barils ; temps passé au port par joueur ; amarrages et grappins volontaires réussis ; temps passé loin des autres ; fois où un joueur perd son navire de vue ; naufrages jugés injustes.
 
 **Trois questions à chacun, après la séance** : quel est le moment le plus drôle ? Qu'est-ce qui t'a le plus frustré ? À quel mode et sur quelle carte veux-tu rejouer ?
 

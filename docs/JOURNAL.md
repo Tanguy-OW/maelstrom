@@ -360,3 +360,17 @@ Tanguy : « il manque un tout petit peu de caisses d'armes, non ? ». Retirer la
 - **Caisses ajoutées.** Les anciennes places des caisses de réparation portent des caisses d'armes, une paire symétrique sur deux de chaque sorte. Il y a maintenant 12 caisses par carte (6 ivoire, 6 violettes), et 7 dans le Bassin (4 ivoire, 3 violettes).
 - **Retour plus rapide.** Une caisse ramassée revient en 8 s au lieu de 12.
 - **Effet.** Entre bots, les parties sont plus vives : 13 à 22 naufrages, et le score de 7 est plus souvent atteint avant la fin du temps. 126 tests passent.
+
+## Audit de Mistral, et ce que Tanguy en a retenu (18 déc.)
+
+Mistral donne 7/10 (docs/audits/2026-12-18-audit-mistral.md). Tanguy : « ok pour ses avis », puis :
+- **Mortier retiré** (1 % des naufrages). L'huile ne revient pas : « ça fait double emploi avec le feu grégeois ».
+- **« 3 armes principales c'est trop peu »** : deux armes à la place du mortier, ce qui fait 9 armes.
+  - **Boulets ramés, rendus lisibles.** La chaîne est deux fois plus longue et en laiton. Autour du navire touché, une chaîne de laiton lestée de deux boulets tourne et pulse. Le ralentissement est plus net : 40 % de la vitesse pendant 4 s.
+  - **Couleuvrine (nouvelle).** Un seul gros boulet, deux fois plus gros, rechargé en 2,6 s : 24 points de dégâts, la cible est fortement repoussée et le tireur recule. 6 coups par caisse. Gros éclair au tir, double explosion et gerbe d'eau à l'impact.
+- **L'Œil du kraken se gagne à 30 s** de contrôle au lieu de 60 (les bots ne dépassaient jamais 35).
+- **Effet sur 40 parties de bots** :
+  - la couleuvrine coule 9 % des navires et les boulets ramés 3 % (ils ralentissent plus qu'ils ne coulent) ;
+  - les 9 armes sont ramassées à parts égales (de 92 à 134 fois) ;
+  - 3 parties de l'Œil sur 8 finissent avant les 3 minutes.
+- Option de capture `--vitrine-canons`. 133 tests passent, dont un nouveau test de la couleuvrine.

@@ -368,6 +368,10 @@ func _fire_main(s: ShipState, side: int) -> void:
 		"rames":
 			_shoot(s, dir, 0.0, "rame", cfg.chain_damage, cfg.cannon_ball_speed, cfg.cannon_range, cfg.cannon_spread_deg)
 			cd = cfg.chain_cooldown
+		"couleuvrine":
+			_shoot(s, dir, 0.0, "couleuvrine", cfg.culverin_damage, cfg.culverin_speed, cfg.culverin_range, 1.0)
+			s.vel -= dir * cfg.culverin_recoil
+			cd = cfg.culverin_cooldown
 		"mortier":
 			var to := s.pos + dir * cfg.mortar_range + s.vel * cfg.mortar_flight * 0.5
 			_lob(s, "mortier", s.pos + dir * cfg.ship_radius, to, cfg.mortar_flight, cfg.mortar_flight)
@@ -461,7 +465,7 @@ func _move_balls() -> void:
 			match hit_kind:
 				"ship":
 					_pending_damage.append({"ship": hit_ship, "amount": b.damage, "author": b.author, "cause": b.kind})
-					hit_ship.vel += b.vel.normalized() * cfg.ball_knockback
+					hit_ship.vel += b.vel.normalized() * (cfg.culverin_knockback if b.kind == "couleuvrine" else cfg.ball_knockback)
 					if b.kind == "rame":
 						hit_ship.slow = cfg.chain_slow_time
 					_emit("hit", {"author": b.author, "target": hit_ship.slot, "pos": p, "weapon": b.kind})
@@ -743,7 +747,7 @@ func _emit(type: String, data: Dictionary) -> void:
 ## Chacune a une action franche. Les autres (mur, huile, fumée, boulets ramés, canon de proue,
 ## soufre, appât) restent dans le code mais ne sortent plus des caisses.
 const REAR_WEAPONS := ["mines", "feu"]
-const MAIN_WEAPONS := ["javelots", "flammes", "bordees", "mortier"]
+const MAIN_WEAPONS := ["javelots", "flammes", "bordees", "rames", "couleuvrine"]
 const FRONT_WEAPONS := ["belier", "grappin"]
 ## Armes qu'on tient : leurs munitions sont des secondes.
 const HELD_WEAPONS := ["feu", "mur", "fumee", "flammes", "belier"]
@@ -761,6 +765,8 @@ func _random_in(kind: String) -> String:
 
 
 func ammo_for(weapon: String) -> float:
+	if weapon == "couleuvrine":
+		return float(cfg.culverin_shots)
 	return cfg.weapon_seconds if HELD_WEAPONS.has(weapon) else float(cfg.weapon_shots)
 
 

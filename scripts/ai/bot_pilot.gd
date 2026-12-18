@@ -121,7 +121,7 @@ func command(sim: Simulation) -> PlayerCommand:
 			var radial := clampf((dist - ideal) / ideal, -1.0, 1.0)
 			want = (tangent + dir * radial * 1.2).normalized()
 		# Tir : la proie (et sa position un peu plus tard) dans l'axe d'un flanc.
-		var speed := cfg.javelin_speed if s.main == "javelots" else cfg.cannon_ball_speed
+		var speed := cfg.javelin_speed if s.main == "javelots" else (cfg.culverin_speed if s.main == "couleuvrine" else cfg.cannon_ball_speed)
 		var lead := target.pos + target.vel * (dist / speed) * 0.7
 		var aim := (lead - s.pos).normalized()
 		var side := aim.dot(s.left())
@@ -343,6 +343,7 @@ func _main_reach(cfg: GameConfig, w: String) -> float:
 		"javelots": return cfg.javelin_range
 		"flammes": return cfg.flames_length
 		"mortier": return cfg.mortar_range * 1.2
+		"couleuvrine": return cfg.culverin_range
 	return cfg.cannon_range
 
 

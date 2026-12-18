@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_flags()
 	_test_drawbridge()
 	_test_weapons()
+	_test_culverin()
 	print("")
 	print("RÉSULTAT : %d réussis, %d échoués" % [_passed, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -1023,3 +1024,33 @@ func _open_sim() -> Simulation:
 	a.spawns = [Vector2(-w, -h), Vector2(w, h), Vector2(w, -h), Vector2(-w, h)]
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	return Simulation.new(cfg, a, 1)
+
+
+func _test_culverin() -> void:
+	print("Couleuvrine : un gros boulet qui fait mal et repousse")
+	var sim := _new_sim()
+	var a := sim.add_ship(0)
+	var b := sim.add_ship(1)
+	_place(a, Vector2(-14, 4), 0.0)
+	_place(b, a.pos + a.left() * 8.0, 0.0)
+	a.main = "couleuvrine"
+	a.main_ammo = sim.ammo_for("couleuvrine")
+	_check(a.main_ammo == float(cfg.culverin_shots), "%d coups par caisse" % cfg.culverin_shots)
+	var hull0 := b.hull
+	var hit := false
+	var recoil := 0.0
+	for i in 60:
+		sim.step({0: _cmd(Vector2.ZERO, i == 0, false)})
+		if i == 0:
+			recoil = a.vel.dot(-a.left())
+		for e in sim.events:
+			if e["type"] == "hit" and e.get("weapon", "") == "couleuvrine":
+				hit = true
+		if hit:
+			break
+	_check(hit, "le boulet touche")
+	_check(is_equal_approx(hull0 - b.hull, cfg.culverin_damage), "dégâts lourds (%.0f)" % (hull0 - b.hull))
+	_check(b.vel.dot(a.left()) > cfg.culverin_knockback * 0.7, "la cible est repoussée")
+	_check(recoil > cfg.culverin_recoil * 0.5, "le tireur recule")
+	_check(a.main_ammo == float(cfg.culverin_shots - 1), "un coup dépensé")
+	_check(cfg.hill_target == 30, "l'Œil du kraken se gagne à 30 s de contrôle")

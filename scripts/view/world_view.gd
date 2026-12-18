@@ -177,14 +177,17 @@ func sync(frac: float, delta: float) -> void:
 				var twin := MeshInstance3D.new()
 				twin.mesh = _ball_mesh
 				twin.material_override = _ball_mat
-				twin.position = Vector3(0.7, 0, 0)
+				twin.position = Vector3(1.4, 0, 0)
 				mi.add_child(twin)
 				var link := MeshInstance3D.new()
-				link.mesh = ToyModels.cyl(0.05, 0.05, 0.7, 5)
-				link.material_override = DioramaModels.mat(Color("b8862f"))
-				link.position = Vector3(0.35, 0, 0)
+				link.mesh = ToyModels.cyl(0.09, 0.09, 1.4, 6)
+				link.material_override = DioramaModels.mat(Color("e0b24a"))
+				link.position = Vector3(0.7, 0, 0)
 				link.rotation.z = PI * 0.5
 				mi.add_child(link)
+			elif b.kind == "couleuvrine":
+				# Couleuvrine : un boulet deux fois plus gros.
+				mi.scale = Vector3.ONE * 2.1
 			elif b.kind == "javelot":
 				# Javelot : une hampe de bois et une pointe de fer, dans l'axe du tir.
 				mi.mesh = null
@@ -207,7 +210,7 @@ func sync(frac: float, delta: float) -> void:
 		var arc := 0.4 if b.kind == "javelot" else 1.4
 		mi.position = Vector3(p.x, 0.65 + arc * 4.0 * t * (1.0 - t), p.y)
 		if b.kind == "rame":
-			mi.rotation.y = Time.get_ticks_msec() * 0.02
+			mi.rotation.y = Time.get_ticks_msec() * 0.025
 	_prune(_balls, seen)
 	# Barils de poudre
 	for f in sim.floaters:
@@ -254,12 +257,23 @@ func handle_events(events: Array[Dictionary]) -> void:
 		match e["type"]:
 			"fire":
 				fx.muzzle(p, e["dir"])
-				sfx.play("cannon", -4.0)
+				if e.get("weapon", "") == "couleuvrine":
+					fx.muzzle(p, e["dir"] * 1.3)
+					fx.splash(p, 0.9)
+					sfx.play("cannon", 1.0)
+				else:
+					sfx.play("cannon", -4.0)
 				var shooter := sim.get_ship(e["author"])
 				if shooter != null and _ships.has(shooter.id):
 					(_ships[shooter.id] as ShipView).kick(e["side"])
 			"hit", "hit_target":
 				fx.hit(p)
+				if e.get("weapon", "") == "couleuvrine":
+					fx.hit(p)
+					fx.splash(p, 1.4)
+					sfx.play("ram", 0.0)
+				elif e.get("weapon", "") == "rame":
+					fx.splash(p, 1.1)
 				sfx.play("hit", -3.0)
 			"impact":
 				fx.impact(p)

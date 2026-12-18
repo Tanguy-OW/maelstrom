@@ -191,20 +191,20 @@ static func hints(pairs: Array) -> HBoxContainer:
 
 const WEAPON_NAMES := {
 	"mines": "Mines", "feu": "Feu grégeois", "mur": "Mur", "huile": "Huile", "fumee": "Fumée",
-	"javelots": "Javelots", "flammes": "Lance-flammes", "bordees": "Bordées", "rames": "Boulets ramés", "mortier": "Mortier",
+	"javelots": "Javelots", "flammes": "Lance-flammes", "bordees": "Bordées", "rames": "Boulets ramés", "couleuvrine": "Couleuvrine", "mortier": "Mortier",
 	"belier": "Bélier", "canon": "Canon de proue", "grappin": "Grappin", "soufre": "Soufre", "appat": "Appât à kraken",
 }
 
 ## Cause d'un dégât (simulation) -> icône d'arme.
 const CAUSE_ICON := {
-	"boulet": "bordees", "bordee": "bordees", "javelot": "javelots", "rame": "rames", "canon": "canon", "ram": "belier", "belier": "belier",
+	"boulet": "bordees", "bordee": "bordees", "javelot": "javelots", "rame": "rames", "couleuvrine": "couleuvrine", "canon": "canon", "ram": "belier", "belier": "belier",
 	"flammes": "flammes", "feu": "feu", "mine": "mines", "mortier": "mortier", "kraken": "appat",
 	"baril": "baril",
 }
 
 ## Cause -> titre de fin de partie pour celui qui a le plus coulé avec.
 const CAUSE_TITLE := {
-	"boulet": "Canonnier en chef", "javelot": "Lanceur de javelots", "rame": "Roi des boulets ramés",
+	"boulet": "Canonnier en chef", "javelot": "Lanceur de javelots", "rame": "Roi des boulets ramés", "couleuvrine": "Maître de la couleuvrine",
 	"canon": "Tireur de proue", "ram": "Roi de l'abordage", "belier": "Roi de l'éperon", "bordee": "Maître des bordées", "flammes": "Roi du lance-flammes",
 	"feu": "Maître du feu grégeois", "mine": "Poseur de mines", "mortier": "Artilleur du mortier", "kraken": "Ami du kraken",
 	"baril": "Artificier",

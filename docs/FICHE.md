@@ -47,24 +47,25 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
   - quand un navire passe derrière une maison ou sous un pont, sa silhouette colorée reste visible ;
   - son nom flotte 3 s au-dessus du mât à chaque départ.
 
-## 5. Les armes : 2 places, 8 armes
+## 5. Les armes : 2 places, 9 armes
 
 Chaque navire porte **une arme principale** (aux flancs) et **une seule arme secondaire** (d'avant ou d'arrière). Il n'y a que deux sortes de caisses, posées sur un losange. Une caisse donne une arme **tirée au hasard dans sa catégorie**, qui remplace la précédente. Cette arme dure environ 10 coups ou 10 secondes, puis la place redevient vide. Il n'y a plus de caisse de réparation : on se répare dans les ports.
 
-Il y a 8 armes, chacune avec une action franche (Tanguy, 18 déc. : « un peu trop chaotique »).
+Il y a 9 armes, chacune avec une action franche (Tanguy, 18 déc. : « un peu trop chaotique »). Après l'audit de Mistral, le mortier a laissé sa place à la couleuvrine et aux boulets ramés.
 
 - **Caisse ivoire : arme principale** (flancs, gâchettes) :
   - **javelots** : un trait rapide et précis, pour viser loin ;
   - **lance-flammes** : un jet continu à très courte portée ;
   - **bordées** : trois boulets en éventail, faibles, à longue portée ;
-  - **mortier** : un obus en cloche, par-dessus les obstacles ; un cercle montre où il tombe.
+  - **boulets ramés** : deux boulets reliés par une chaîne de laiton, qui tournoient. Ils font peu de dégâts, mais la chaîne s'enroule autour du navire touché, lestée de deux boulets : il avance à 40 % de sa vitesse pendant 4 s. Pour couper une fuite ;
+  - **couleuvrine** : un seul gros boulet, deux fois plus gros que les autres, rechargé en 2,6 s. Il fait de gros dégâts (24 points sur 100) et repousse violemment la cible ; le tireur recule aussi. 6 coups par caisse.
 - **Caisse violette : arme secondaire**, déclenchée par un seul bouton (A, ou B) :
   - **bélier** (avant) : une charge à gros dégâts de proue, qui abîme aussi l'attaquant ;
   - **grappin** (avant) : le câble accroche un navire ou un baril et le tire vers soi pendant 3 s. La cible garde la barre : c'est un bras de fer. Un baril remorqué garde son élan quand on lâche le câble : on peut le lancer contre un navire. Accroché à un petit rocher, il sert de pivot pour virer serré ;
   - **mines** (arrière) : posées derrière soi, elles font de gros dégâts ;
   - **feu grégeois** (arrière) : une traînée de flaques de feu, et on continue de brûler après les avoir traversées.
 
-Retirées des caisses (le code reste, pour plus tard) : boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée.
+Retirées des caisses (le code reste, pour plus tard) : mortier, canon de proue, soufre, appât à kraken, mur, huile, fumée. L'huile ne reviendra pas : elle ferait double emploi avec le feu grégeois (Tanguy).
 
 **Règle** : après un grappin, la cible ne peut plus en subir pendant un moment.
 
@@ -76,7 +77,7 @@ Retirées des caisses (le code reste, pour plus tard) : boulets ramés, canon de
 |---|---|---|
 | Chacun pour soi | tous contre tous | premier à 7 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage, 30 s au plus, sinon « Égalité ! » |
 | Équipes 2 contre 2 | le nord (rouge, orange) contre le sud (bleu, turquoise) ; les tirs sur un équipier font la moitié des dégâts | premier camp à 8 naufrages, sinon le meilleur camp au bout de 3 min |
-| L'Œil du kraken (roi de la colline) | rester **seul** dans un cercle doré ; à plusieurs, il est disputé et personne ne marque ; il change de place toutes les 30 s, et sa prochaine place clignote avant | premier à 60 s de présence |
+| L'Œil du kraken (roi de la colline) | rester **seul** dans un cercle doré ; à plusieurs, il est disputé et personne ne marque ; il change de place toutes les 30 s, et sa prochaine place clignote avant | premier à 30 s de présence (60 s jusqu'au 18 déc. : jamais atteint), sinon le meilleur au bout de 3 min |
 | Le tour du kraken (course) | 5 tours en passant des portes de bouées dans l'ordre, départ sur grille après « 3, 2, 1, Partez ! » ; une flèche montre la prochaine porte ; les armes restent ; un navire coulé repart de sa dernière porte | premier arrivé, 4 min au plus |
 | Coffres volés (capture du drapeau) | rouges contre bleus ; on vole le coffre adverse au fond de son repaire et on le rapporte dans son propre cercle ; le porteur est plus lent et ne peut pas utiliser ses objets ; s'il coule, le coffre tombe à l'eau, un équipier qui le touche le renvoie chez lui, sinon il revient seul au bout de 20 s | premiers à 3 coffres, 5 min au plus |
 
