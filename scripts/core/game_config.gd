@@ -71,7 +71,7 @@ extends Resource
 @export_group("Caisses")
 @export var supply_radius: float = 1.1
 ## Secondes avant qu'une caisse réapparaisse : armes, et caisse blanche de réparation.
-@export var weapon_respawn: float = 12.0
+@export var weapon_respawn: float = 8.0
 @export var repair_respawn: float = 20.0
 @export var repair_amount: float = 25.0
 ## Munitions d'une arme ramassée : coups, ou secondes pour les armes qu'on tient.

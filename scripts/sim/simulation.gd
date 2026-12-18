@@ -97,6 +97,15 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 		_add_crate(spot, "flancs")
 	for spot in arena.weapon_spots:
 		_add_crate(spot, "secondaire")
+	# Aux anciennes places des caisses blanches : des caisses d'armes, une paire symétrique
+	# sur deux de chaque sorte (Tanguy : « il manque un tout petit peu de caisses »).
+	var n := arena.ammo_spots.size()
+	var single := n % 2
+	for i in n:
+		var kind := "secondaire"
+		if i >= single and ((i - single) >> 1) % 2 == 0:
+			kind = "flancs"
+		_add_crate(arena.ammo_spots[i], kind)
 
 
 func _add_crate(spot: Vector2, kind: String) -> void:

@@ -69,7 +69,7 @@ Retirées des caisses (le code reste, pour plus tard) : boulets ramés, canon de
 
 **Règle** : après un grappin, la cible ne peut plus en subir pendant un moment.
 
-**Objectif d'équilibrage** (pas encore vérifié avec des joueurs) : qu'aucune arme ne soit plus forte que les autres. Chacune a un point fort et un point faible. Les caisses réapparaissent au bout de 12 s.
+**Objectif d'équilibrage** (pas encore vérifié avec des joueurs) : qu'aucune arme ne soit plus forte que les autres. Chacune a un point fort et un point faible. Les caisses réapparaissent au bout de 8 s. Il y en a 12 par carte (6 ivoire, 6 violettes), 7 dans le Bassin.
 
 ## 6. Les cinq modes
 

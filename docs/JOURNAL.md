@@ -353,3 +353,10 @@ GPT recommande de ne plus rien ajouter avant le premier test à quatre, et de co
   - 126 tests, et le protocole de test sur quatre cartes ;
   - de nouvelles choses à relever pendant le test : le mortier, les collisions, le score de l'Œil (35 s au mieux entre bots, contre 60 demandées) et les duels isolés sur les cartes agrandies.
 - **Pas fait, car GPT conseille de l'attendre après le test** : musique, décors moins répétitifs, kraken plus expressif, plages moins géométriques.
+
+## Plus de caisses (18 déc.)
+
+Tanguy : « il manque un tout petit peu de caisses d'armes, non ? ». Retirer la caisse blanche avait supprimé une caisse sur trois, et les cartes agrandies avaient 82 % de surface en plus : on trouvait près de trois fois moins de caisses par surface de mer qu'au matin.
+- **Caisses ajoutées.** Les anciennes places des caisses de réparation portent des caisses d'armes, une paire symétrique sur deux de chaque sorte. Il y a maintenant 12 caisses par carte (6 ivoire, 6 violettes), et 7 dans le Bassin (4 ivoire, 3 violettes).
+- **Retour plus rapide.** Une caisse ramassée revient en 8 s au lieu de 12.
+- **Effet.** Entre bots, les parties sont plus vives : 13 à 22 naufrages, et le score de 7 est plus souvent atteint avant la fin du temps. 126 tests passent.

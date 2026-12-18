@@ -133,7 +133,7 @@ Deux emplacements par navire : **l'arme principale** (flancs) et **une seule arm
 
 Le flanc vide conserve toujours la bordée standard. Sans arme secondaire, A sert d'amarre près d'une bitte.
 
-La caisse revient à son emplacement après 12 s, seulement lorsque la zone est libre. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée.
+La caisse revient à son emplacement après 8 s, seulement lorsque la zone est libre. [ACQUIS 18 déc.] 12 caisses par carte (6 de chaque sorte), 7 dans le Bassin : les anciennes places des caisses de réparation portent désormais des caisses d’armes. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée.
 
 Ne pas ajouter d'armes. **Huit armes sont actives** ; les sept autres (boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée) restent dans le code mais ne sortent plus des caisses. GPT suggère, si les tests montrent un manque de combinaisons, de faire revenir l'huile **à la place** d'une arme, pas en plus.
 
