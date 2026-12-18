@@ -8,6 +8,8 @@ extends RefCounted
 
 const FLAME_SHADER := preload("res://scripts/view/flame.gdshader")
 const POOL_SHADER := preload("res://scripts/view/fire_pool.gdshader")
+const SHEET_SHADER := preload("res://scripts/view/flame_sheet.gdshader")
+const GLOW_SHADER := preload("res://scripts/view/fire_glow.gdshader")
 
 static var _noise: NoiseTexture2D
 static var _meshes: Dictionary = {}
@@ -66,8 +68,8 @@ static func smoke_ramp() -> Gradient:
 	g.offsets = PackedFloat32Array([0.0, 0.15, 0.6, 1.0])
 	g.colors = PackedColorArray([
 		Color(0.15, 0.12, 0.11, 0.0),
-		Color(0.13, 0.11, 0.1, 0.92),
-		Color(0.2, 0.19, 0.18, 0.75),
+		Color(0.1, 0.085, 0.08, 0.9),
+		Color(0.16, 0.15, 0.145, 0.72),
 		Color(0.34, 0.32, 0.31, 0.0),
 	])
 	return g
@@ -100,7 +102,7 @@ static func jet(length: float, width: float) -> Node3D:
 	var root := Node3D.new()
 	var speed := length / 0.42
 	var spread := rad_to_deg(atan(width * 0.42 / length))
-	var body := _base(48, 0.55, 1, _fade(0.05, 0.75))
+	var body := _base(64, 0.6, 1, _fade(0.04, 0.72))
 	body.name = "Body"
 	body.direction = Vector3(1, 0.06, 0)
 	body.spread = spread
@@ -110,9 +112,11 @@ static func jet(length: float, width: float) -> Node3D:
 	body.damping_min = speed * 0.6
 	body.damping_max = speed * 0.9
 	body.gravity = Vector3(0, 2.6, 0)
-	body.scale_amount_min = 1.0
-	body.scale_amount_max = 1.5
-	body.scale_amount_curve = _grow_curve(0.5, 1.7, 2.6)
+	body.scale_amount_min = 0.6
+	body.scale_amount_max = 1.6
+	body.scale_amount_curve = _grow_curve(0.22, 1.1, 2.7, 0.4)
+	body.tangential_accel_min = -6.0
+	body.tangential_accel_max = 6.0
 	body.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	body.emission_sphere_radius = 0.12
 	root.add_child(body)
@@ -124,9 +128,9 @@ static func jet(length: float, width: float) -> Node3D:
 	core.initial_velocity_max = speed * 1.05
 	core.damping_min = speed * 0.5
 	core.damping_max = speed * 0.7
-	core.scale_amount_min = 0.45
-	core.scale_amount_max = 0.7
-	core.scale_amount_curve = _grow_curve(0.6, 1.1, 0.7)
+	core.scale_amount_min = 0.35
+	core.scale_amount_max = 0.6
+	core.scale_amount_curve = _grow_curve(0.35, 0.9, 1.1)
 	root.add_child(core)
 	var sparks := _sparks(16, 0.15, 1.0)
 	sparks.direction = Vector3(1, 0.4, 0)
@@ -151,7 +155,46 @@ static func jet(length: float, width: float) -> Node3D:
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(glow)
 	root.add_child(light(4.5, 2.2))
+	for k in [0.25, 0.6]:
+		var halo := _glow(width * 2.2 + 1.2, 0.35, k * 7.0)
+		halo.position = Vector3(length * k, 0.2, 0)
+		root.add_child(halo)
 	return root
+
+
+## Grande flamme continue (dessinée par flame_sheet.gdshader), pied à l'origine.
+static func _sheet(seed_value: float, w: float, h: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	q.center_offset = Vector3(0, h * 0.5, 0)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = SHEET_SHADER
+	m.set_shader_parameter("noise_tex", noise())
+	m.set_shader_parameter("seed", seed_value)
+	m.set_shader_parameter("speed", 0.9 + fmod(seed_value * 0.37, 0.4))
+	m.render_priority = 3
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Halo lumineux doux, ajouté à l'image (diamètre « d »).
+static func _glow(d: float, power: float, seed_value: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Halo"
+	var q := QuadMesh.new()
+	q.size = Vector2(d, d)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = GLOW_SHADER
+	m.set_shader_parameter("power", power)
+	m.set_shader_parameter("seed", seed_value)
+	m.render_priority = 4
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 ## Étincelles qui montent en tournoyant.
@@ -179,7 +222,23 @@ static func _sparks(amount: int, radius: float, size: float) -> CPUParticles3D:
 static func blaze(radius: float, density := 1.0, size := 1.0, smoke := true) -> Node3D:
 	var root := Node3D.new()
 	var area := maxf(radius * radius, 0.35)
-	var body := _base(int(clampf(16.0 * area * density, 7.0, 60.0)), 0.85, 0, _fade(0.08, 0.7))
+	# Grandes flammes : une au centre, les autres en couronne, de tailles différentes.
+	var sheets := Node3D.new()
+	sheets.name = "Sheets"
+	sheets.set_meta("r0", radius)
+	root.add_child(sheets)
+	var n := clampi(int(round(radius * 3.2 * sqrt(density))), 1, 6)
+	for i in n:
+		var a := TAU * float(i) / maxf(n - 1, 1) + radius * 3.1
+		var ring := 0.0 if i == 0 else radius * (0.55 + 0.25 * fmod(i * 0.618, 1.0))
+		var big := (1.0 if i == 0 else 0.7 + 0.25 * fmod(i * 0.381, 1.0)) * size
+		var sh := _sheet(float(i) * 1.7 + radius * 5.0, 1.4 * big, 2.0 * big)
+		sh.position = Vector3(cos(a) * ring, 0.0, sin(a) * ring)
+		sheets.add_child(sh)
+	var halo := _glow(radius * 3.2 + 2.2 * size, 0.55, radius * 9.0)
+	halo.position.y = 0.7 * size
+	root.add_child(halo)
+	var body := _base(int(clampf(7.0 * area * density, 4.0, 24.0)), 0.85, 0, _fade(0.08, 0.7))
 	body.name = "Body"
 	body.direction = Vector3(0, 1, 0)
 	body.spread = 8.0
@@ -192,7 +251,7 @@ static func blaze(radius: float, density := 1.0, size := 1.0, smoke := true) -> 
 	body.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	body.emission_sphere_radius = radius
 	root.add_child(body)
-	var lick := _base(int(clampf(12.0 * area * density, 6.0, 45.0)), 0.5, 0, _fade(0.08, 0.6))
+	var lick := _base(int(clampf(7.0 * area * density, 4.0, 24.0)), 0.5, 0, _fade(0.08, 0.6))
 	lick.name = "Lick"
 	lick.direction = Vector3(0, 1, 0)
 	lick.spread = 15.0
@@ -265,6 +324,13 @@ static func pool(seed_value: float) -> MeshInstance3D:
 
 ## Rayon du brasier (à changer quand la zone grandit ou rétrécit).
 static func set_blaze_radius(root: Node3D, radius: float) -> void:
+	var sheets := root.get_node_or_null("Sheets") as Node3D
+	if sheets != null:
+		var k := clampf(radius / maxf(sheets.get_meta("r0", radius), 0.01), 0.3, 1.6)
+		sheets.scale = Vector3.ONE * k
+		var halo := root.get_node_or_null("Halo") as Node3D
+		if halo != null:
+			halo.scale = Vector3.ONE * k
 	var k := {"Body": 1.0, "Lick": 0.8, "Sparks": 0.7, "Smoke": 0.6}
 	for n in k:
 		var p := root.get_node_or_null(n) as CPUParticles3D
@@ -299,6 +365,10 @@ static func set_on(root: Node3D, on: bool) -> void:
 	root.set_meta("on", on)
 	for c in root.find_children("*", "CPUParticles3D", true, false):
 		(c as CPUParticles3D).emitting = on
+	# Les grandes flammes et les halos s'allument et s'éteignent d'un coup.
+	for n in ["Sheets*", "Halo*"]:
+		for c in root.find_children(n, "Node3D", true, false):
+			(c as Node3D).visible = on
 	var l := root.get_node_or_null("Light") as OmniLight3D
 	if l != null:
 		l.visible = on

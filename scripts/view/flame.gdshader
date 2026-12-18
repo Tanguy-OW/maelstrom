@@ -1,5 +1,5 @@
 shader_type spatial;
-// Particules de feu dessinées face à la caméra, en aplats comme le reste du diorama.
+// Particules de feu dessinées face à la caméra, en dégradés doux.
 // shape 0 : langue de flamme (pointe en haut), 1 : boule de feu (jet), 2 : fumée, 3 : étincelle.
 // COLOR.a (rampe des particules) règle l'opacité ; INSTANCE_CUSTOM.y est l'âge (0 à 1).
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
@@ -11,11 +11,7 @@ uniform float speed = 1.0;
 varying float seed;
 varying float age;
 
-const vec3 CORE = vec3(2.2, 1.8, 0.85);
-const vec3 YELLOW = vec3(2.1, 1.25, 0.28);
-const vec3 ORANGE = vec3(1.55, 0.5, 0.08);
-const vec3 RED = vec3(0.85, 0.16, 0.05);
-const vec3 SOOT = vec3(0.16, 0.12, 0.1);
+const vec3 SOOT = vec3(0.13, 0.1, 0.09);
 
 void vertex() {
 	seed = fract(float(INSTANCE_ID) * 0.6180339 + INSTANCE_CUSTOM.z);
@@ -27,11 +23,12 @@ void vertex() {
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 }
 
-vec3 bands(float v) {
-	if (v > 0.7) return CORE;
-	if (v > 0.47) return YELLOW;
-	if (v > 0.22) return ORANGE;
-	return RED;
+// Du plus froid au plus chaud : rouge sombre, orange, jaune, blanc-jaune.
+vec3 ramp(float i) {
+	vec3 c = mix(vec3(0.5, 0.05, 0.02), vec3(1.45, 0.4, 0.06), smoothstep(0.0, 0.32, i));
+	c = mix(c, vec3(1.8, 0.95, 0.2), smoothstep(0.34, 0.68, i));
+	c = mix(c, vec3(1.95, 1.55, 0.75), smoothstep(0.85, 1.1, i));
+	return c;
 }
 
 void fragment() {
@@ -45,38 +42,39 @@ void fragment() {
 		float n = texture(noise_tex, vec2(UV.x * 0.7 + seed * 5.0, h * 0.8 - t * 1.5 + seed * 3.0)).r;
 		float n2 = texture(noise_tex, vec2(UV.x * 1.6 - seed * 2.0, h * 1.7 - t * 2.6)).r;
 		float wob = (n - 0.5) * 0.45 * h;
-		float w = 0.6 * pow(max(1.0 - h, 0.0), 0.9) * smoothstep(-0.12, 0.25, h);
+		float w = 0.5 * pow(max(1.0 - h, 0.0), 0.7) * smoothstep(-0.12, 0.25, h);
 		float d = abs(x + wob) / max(w, 0.001);
-		float v = (1.0 - d) - (n2 - 0.5) * 0.55 - age * 0.5 - h * 0.12;
-		if (v < 0.0) discard;
-		col = bands(v);
-		a = COLOR.a;
+		float i = (1.0 - d) * (1.05 - h * 0.8) - (n2 - 0.5) * 0.5 * h - age * 0.45;
+		if (i <= 0.0) discard;
+		col = ramp(i);
+		a = COLOR.a * smoothstep(0.0, 0.1, i);
 	} else if (shape == 1) {
-		// Boule de feu du lance-flammes : bandes rondes, puis elle noircit en fumée.
+		// Boule de feu du lance-flammes : chaude au centre, lambeaux au bord, puis fumée.
 		vec2 q = UV - 0.5;
-		float n = texture(noise_tex, UV * 0.3 + vec2(seed * 7.0, -t * 0.6)).r;
-		float v = 1.0 - length(q) * 2.0 - (n - 0.5) * 0.45 - age * 0.5;
-		if (v < 0.0) discard;
-		col = mix(bands(v + 0.08), SOOT, smoothstep(0.55, 0.9, age));
-		a = COLOR.a;
+		float n = texture(noise_tex, UV * 0.4 + vec2(seed * 7.0, -t * 0.8)).r;
+		float n2 = texture(noise_tex, UV * 1.1 + vec2(-seed * 3.0, -t * 1.6)).r;
+		float i = 1.0 - length(q) * 2.0 - (n - 0.5) * 0.55 - (n2 - 0.5) * 0.3 - age * 0.6;
+		if (i <= 0.0) discard;
+		col = mix(ramp(i * 1.25), SOOT, smoothstep(0.5, 0.85, age));
+		a = COLOR.a * smoothstep(0.0, 0.12, i);
 	} else if (shape == 2) {
-		// Fumée : boule cotonneuse à deux tons, plus claire en haut à gauche.
+		// Fumée : boule cotonneuse aux bords doux, éclairée par le haut, rougie par le feu en bas.
 		vec2 q = UV - 0.5;
-		float n = texture(noise_tex, UV * 0.45 + vec2(seed * 9.0, -t * 0.2)).r;
-		float v = 1.0 - length(q) * 2.05 - (n - 0.5) * 0.55;
-		if (v < 0.0) discard;
-		float lit = step(0.15, dot(normalize(q + vec2(0.0001)), vec2(-0.55, -0.83)) * length(q) * 2.0 + (n - 0.5) * 0.4);
-		col = COLOR.rgb * mix(1.0, 1.45, lit);
-		// Le bas de la fumée garde un reflet du feu quand elle est jeune.
-		col = mix(col, ORANGE * 0.6, (1.0 - smoothstep(0.0, 0.35, age)) * smoothstep(0.1, 0.5, UV.y) * 0.6);
-		a = COLOR.a * step(0.03, v);
+		float n = texture(noise_tex, UV * 0.5 + vec2(seed * 9.0, -t * 0.18)).r;
+		float n2 = texture(noise_tex, UV * 1.3 + vec2(seed * 4.0, -t * 0.3)).r;
+		float v = 1.0 - length(q) * 2.0 - (n - 0.5) * 0.6 - (n2 - 0.5) * 0.25;
+		if (v <= 0.0) discard;
+		float lit = smoothstep(0.75, 0.15, UV.y + (n - 0.5) * 0.3);
+		col = COLOR.rgb * mix(0.7, 1.25, lit);
+		col = mix(col, vec3(1.1, 0.4, 0.1), (1.0 - smoothstep(0.0, 0.4, age)) * smoothstep(0.35, 0.95, UV.y) * 0.55);
+		a = COLOR.a * smoothstep(0.0, 0.4, v);
 	} else {
 		// Étincelle : point brillant qui scintille.
 		float r = length(UV - 0.5) * 2.0;
 		if (r > 1.0) discard;
 		float tw = 0.75 + 0.25 * sin(TIME * 40.0 + seed * 60.0);
-		col = mix(CORE, ORANGE, smoothstep(0.2, 1.0, r)) * tw;
-		a = COLOR.a;
+		col = mix(vec3(2.2, 1.6, 0.7), vec3(1.5, 0.45, 0.08), smoothstep(0.1, 1.0, r)) * tw;
+		a = COLOR.a * (1.0 - smoothstep(0.5, 1.0, r));
 	}
 	ALBEDO = col;
 	ALPHA = a;
