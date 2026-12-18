@@ -237,7 +237,14 @@ func sync(frac: float, delta: float) -> void:
 			var r := sim.cfg.barrel_blast
 			danger.scale = Vector3(r, 1.0, r)
 			var dm: StandardMaterial3D = danger.material_override
-			dm.albedo_color = Color(0.85, 0.18, 0.1, lerpf(0.75, 0.25, left) * (0.75 + 0.25 * flick))
+			dm.albedo_color = Color(0.85, 0.18, 0.1, lerpf(0.9, 0.35, left) * (0.75 + 0.25 * flick))
+			# Le disque rouge s'étend du baril jusqu'au cercle : quand il le touche, ça saute.
+			var fill: MeshInstance3D = node.get_node("DangerFill")
+			fill.visible = true
+			var fr := r * (1.0 - left)
+			fill.scale = Vector3(fr, 1.0, fr)
+		else:
+			node.get_node("DangerFill").visible = false
 	weapons.sync(frac, delta)
 
 
@@ -670,4 +677,21 @@ func _make_buoy() -> Node3D:
 	danger.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	danger.visible = false
 	root.add_child(danger)
+	var fill := MeshInstance3D.new()
+	fill.name = "DangerFill"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.01
+	cm.radial_segments = 32
+	fill.mesh = cm
+	fill.position.y = 0.06
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.albedo_color = Color(0.85, 0.15, 0.08, 0.28)
+	fill.material_override = fm
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fill.visible = false
+	root.add_child(fill)
 	return root

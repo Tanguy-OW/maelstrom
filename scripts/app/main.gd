@@ -37,6 +37,8 @@ var _toggle_once: bool = false
 var _vitrine_feu: bool = false
 ## Pour les captures : un grappin lancé toutes les 3 s au milieu du Bassin (--vitrine-grappin).
 var _vitrine_grappin: bool = false
+## Pour les captures : montrer aussi aux bots la pastille d'amarrage (--pastilles-bots).
+var _pastilles_bots: bool = false
 var _clip: int = 0
 var _clip_done: int = 0
 var _frame_count: int = 0
@@ -127,6 +129,8 @@ func _physics_process(_delta: float) -> void:
 	for slot in _bots.keys():
 		commands[slot] = _bots[slot].command(sim)
 	sim.step(commands)
+	if view._sea != null:
+		view._sea.bot_slots = {} if _pastilles_bots else _bots
 	hud.handle_events(sim.events)
 	if _vitrine_feu:
 		_stage_fire()
@@ -195,6 +199,15 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Plein écran : F11, ou Cmd+F sur Mac.
 	if event is InputEventKey and event.pressed and not event.echo:
+		# Réglages d'essai pour le test à quatre (comparaisons A/B), au clavier.
+		if event.physical_keycode == KEY_F1:
+			cfg.ship_respawn_delay = 1.0 if cfg.ship_respawn_delay > 2.0 else 3.0
+			hud.note("Essai : retour après naufrage en %d s" % int(cfg.ship_respawn_delay))
+			return
+		if event.physical_keycode == KEY_F2:
+			cfg.kraken_auto = not cfg.kraken_auto
+			hud.note("Essai : frappes automatiques du kraken " + ("activées" if cfg.kraken_auto else "coupées (points sensibles seulement)"))
+			return
 		if event.physical_keycode == KEY_F11 or (event.physical_keycode == KEY_F and event.meta_pressed):
 			var mode := DisplayServer.window_get_mode()
 			var full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -390,6 +403,8 @@ func _parse_args() -> void:
 			_vitrine_feu = true
 		elif arg == "--vitrine-grappin":
 			_vitrine_grappin = true
+		elif arg == "--pastilles-bots":
+			_pastilles_bots = true
 		elif arg.begins_with("--arena="):
 			_arena_id = arg.substr(8)
 		elif arg == "--changer-carte":

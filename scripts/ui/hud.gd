@@ -50,6 +50,14 @@ var _team_l: Label
 var _team_r: Label
 var _news_panel: PanelContainer
 var _news: Label
+## Une annonce brève qui passe devant les autres (réglages d'essai F1, F2).
+var _note := ""
+var _note_left := 0.0
+
+
+func note(text: String, seconds: float = 3.0) -> void:
+	_note = text
+	_note_left = seconds
 var _count: Label
 var _help: Control
 var _feed: VBoxContainer
@@ -174,7 +182,7 @@ func _build_game(root: Control) -> void:
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 4)
 	help.add_child(hv)
-	hv.add_child(UiTheme.hints([["LT RT", "tirer des flancs"], ["A", "arme d'avant"], ["B", "arme d'arrière"]]))
+	hv.add_child(UiTheme.hints([["LT RT", "tirer des flancs"], ["A", "arme d'avant (sans arme : amarre)"], ["B", "arme d'arrière"]]))
 	var kb := UiTheme.label("Au clavier : Z Q S D pour naviguer, J et L pour les flancs, K à l'avant, I à l'arrière", 15, Color(UiTheme.CREAM, 0.7), UiTheme.body_font())
 	kb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hv.add_child(kb)
@@ -282,7 +290,7 @@ func refresh_match(sim: Simulation, playing: bool) -> void:
 		_:
 			sub = "premier à %d naufrages" % _cfg.ffa_target
 	if sim.overtime:
-		_clock.text = "Prolongation"
+		_clock.text = "Prolongation %d" % ceili(maxf(0.0, sim.overtime_left))
 		sub = "le prochain coffre gagne" if sim.mode == "drapeau" else "le prochain naufrage gagne"
 	_clock_sub.text = sub
 	if not sim.arena.drawbridges.is_empty():
@@ -293,6 +301,9 @@ func refresh_match(sim: Simulation, playing: bool) -> void:
 				news = "Les ponts-levis se baissent : canaux de l'est et de l'ouest fermés"
 			"raising":
 				news = "Les ponts-levis se lèvent"
+	if _note_left > 0.0:
+		_note_left -= get_process_delta_time()
+		news = _note
 	_news.text = news
 	_news_panel.visible = news != ""
 	var elapsed := sim.tick * sim.dt
@@ -816,8 +827,11 @@ func show_end(sim: Simulation) -> void:
 	_game_root.visible = false
 	for c in _podium.get_children() + _titles.get_children():
 		c.queue_free()
-	# Le titre : qui l'emporte.
-	if sim.team_mode():
+	# Le titre : qui l'emporte (ou personne, après une prolongation sans départage).
+	if sim.winner < 0:
+		_end_title.text = "Égalité !"
+		_end_title.add_theme_color_override("font_color", UiTheme.CREAM)
+	elif sim.team_mode():
 		_end_title.text = ("Les rouges" if sim.winner == 0 else "Les bleus") + " l'emportent !"
 		_end_title.add_theme_color_override("font_color", Palette.TEAM_MAIN[sim.winner].lightened(0.35))
 	else:

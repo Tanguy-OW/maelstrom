@@ -30,7 +30,7 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
 |---|---|---|
 | Naviguer | stick gauche (ou croix) | Z Q S D ou flèches |
 | Tirer du flanc gauche / droit | gâchettes (ou boutons de tranche) | J / L |
-| Arme d'avant | A | K |
+| Arme d'avant ; sans arme d'avant, amarre sur la bitte la plus proche | A | K |
 | Arme d'arrière | B | I |
 | Pause | Start | Échap |
 | Plein écran | — | Cmd + F (Mac), F11 |
@@ -76,13 +76,13 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 - l'huile s'enflamme au contact du feu grégeois ou du lance-flammes ;
 - après un grappin ou du soufre, la cible ne peut plus en subir pendant un moment.
 
-**Principe d'équilibrage** : aucune arme n'est plus forte que les autres. Chacune a un point fort et un point faible. Les caisses réapparaissent au bout de 12 s, et la caisse de réparation au bout de 20 s.
+**Objectif d'équilibrage** (pas encore vérifié avec des joueurs) : qu'aucune arme ne soit plus forte que les autres. Chacune a un point fort et un point faible. Les caisses réapparaissent au bout de 12 s, et la caisse de réparation au bout de 20 s.
 
 ## 6. Les cinq modes
 
 | Mode | Règle | Victoire |
 |---|---|---|
-| Chacun pour soi | tous contre tous | premier à 7 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage |
+| Chacun pour soi | tous contre tous | premier à 7 naufrages, sinon le meilleur au bout de 3 min ; en cas d'égalité, prolongation jusqu'au prochain naufrage, 30 s au plus, sinon « Égalité ! » |
 | Équipes 2 contre 2 | le nord (rouge, orange) contre le sud (bleu, turquoise) ; les tirs sur un équipier font la moitié des dégâts | premier camp à 8 naufrages, sinon le meilleur camp au bout de 3 min |
 | L'Œil du kraken (roi de la colline) | rester **seul** dans un cercle doré ; à plusieurs, il est disputé et personne ne marque ; il change de place toutes les 30 s, et sa prochaine place clignote avant | premier à 60 s de présence |
 | Le tour du kraken (course) | 5 tours en passant des portes de bouées dans l'ordre, départ sur grille après « 3, 2, 1, Partez ! » ; une flèche montre la prochaine porte ; les armes restent ; un navire coulé repart de sa dernière porte | premier arrivé, 4 min au plus |
@@ -106,6 +106,13 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
   - Bassin : une boucle en diagonale au milieu.
 - **Bittes d'amarrage** (6 par carte) : un poteau de fonte avec un tour d'amarre. Sans arme à la proue, A lance une amarre sur la bitte la plus proche (7,5 unités au plus) et le navire pivote autour pendant 2,5 s. Ça sert à faire un virage en épingle, à semer un poursuivant ou à placer une bordée surprise. Le grappin s'y accroche aussi. Les bots s'en servent pour présenter le flanc.
 - **Ports de réparation** (2 par carte, face à face) : un anneau sur l'eau, des pieux, une passerelle et un fanion vert à croix blanche. Presque immobile dedans (moins de 3 unités par seconde), on reprend 2,5 points de coque par seconde, soit 40 s pour une coque vide. On n'y est pas protégé. Les bots abîmés y vont quand le port est plus proche qu'une caisse de soin et que personne n'est tout près.
+- **Pastille d'amarrage** : quand un joueur sans arme d'avant a une bitte à portée, un « A » à sa couleur flotte au-dessus, avec un anneau sur l'eau.
+
+## 6 quater. Qui marque, et réglages d'essai (18 décembre, après le deuxième audit de GPT)
+
+- **Coulé par le décor** (frappe automatique du kraken, son propre baril, son propre feu) : le point va au dernier adversaire qui t'a touché dans les 5 s. Sinon, personne ne marque.
+- **Deux grappins sur un même navire** se partagent la traction : il n'est jamais tiré plus fort qu'avec un seul.
+- **Réglages d'essai au clavier**, en pleine partie, avec une annonce à l'écran : **F1** fait passer le retour après naufrage de 3 s à 1 s, et inversement ; **F2** coupe ou remet les frappes automatiques du kraken (les points sensibles restent).
 
 ## 7. Les cartes
 
@@ -163,8 +170,8 @@ Il n'y a pas de niveaux de difficulté.
 ## 11. Ce qui n'est pas fait, ou pas encore vérifié
 
 - **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs, le courant et les points d'amarrage sont faits depuis le 18 décembre (sections 6 bis et 6 ter).
-- **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
-- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (113) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Format de partie** : le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé. La bible V3 a abandonné le « meilleur de cinq » comme format unique : les formats se compareront mode par mode, après le premier test.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (116) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
 - **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
 - **Réglages jamais mesurés avec des humains** : nombre de tours de la course, durées des armes, puissance des barils, fréquence du kraken. Entre bots, sur 18 parties de 3 minutes (le 18 décembre), il y a 8 à 16 naufrages par partie ; le meilleur joueur en fait 2 à 7, un camp 2 à 8. D'où les objectifs ramenés à 7 (chacun pour soi) et 8 (équipes).

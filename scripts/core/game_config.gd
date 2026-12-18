@@ -166,6 +166,11 @@ extends Resource
 @export var sulfur_cooldown: float = 1.2
 ## Après un grappin ou du soufre, on ne peut plus le subir pendant ce temps.
 @export var cc_immunity: float = 3.0
+## Un naufrage sans auteur adverse (kraken automatique, son propre baril, un équipier) compte
+## pour le dernier adversaire qui a touché la victime dans ces secondes-là.
+@export var kill_credit_window: float = 5.0
+## Prolongation : au plus tant de secondes, puis la manche s'arrête sur une égalité.
+@export var overtime_max: float = 30.0
 ## Appât à kraken : il tombe, des bulles, puis un tentacule frappe tout le monde.
 @export var bait_range: float = 8.0
 @export var bait_flight: float = 0.5
@@ -175,6 +180,8 @@ extends Resource
 @export var bait_cooldown: float = 1.5
 ## Baie du Kraken : le kraken frappe de lui-même là où les navires se pressent.
 ## Des bulles l'annoncent ; on a le temps de s'écarter.
+## Réglage d'essai (touche F2) : le kraken frappe-t-il de lui-même ? Les points sensibles restent.
+@export var kraken_auto: bool = true
 @export var kraken_first: float = 12.0
 @export var kraken_period: float = 14.0
 @export var kraken_warn: float = 2.0

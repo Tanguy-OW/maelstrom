@@ -20,6 +20,9 @@ var respawn_timer: float = 0.0
 var spawn_pos: Vector2 = Vector2.ZERO
 var spawn_heading: float = 0.0
 var last_damage_author: int = -1
+## Le dernier adversaire qui a touché ce navire, et quand (en secondes de manche).
+var last_enemy_author: int = -1
+var last_enemy_time: float = -100.0
 ## Les trois places d'armes ("" = vide) et leurs munitions (coups, ou secondes
 ## pour les armes qu'on tient). Sans arme de flanc, on a la petite bordée de base.
 var rear: String = ""

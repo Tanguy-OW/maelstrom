@@ -35,6 +35,7 @@ var _drawbridge_clock: float = 0.0
 ## Obstacles rectangulaires du moment : les îles, plus les ponts-levis baissés.
 var solid_rects: Array[Rect2] = []
 var overtime: bool = false
+var overtime_left: float = 0.0
 var over: bool = false
 ## Vainqueur : une place (chacun pour soi) ou une équipe ; -1 = personne encore.
 var winner: int = -1
@@ -253,7 +254,7 @@ func step(commands: Dictionary) -> void:
 			s.hull = 0.0
 			s.alive = false
 			s.respawn_timer = cfg.ship_respawn_delay
-			_emit("sunk", {"author": s.last_damage_author, "target": s.slot, "pos": s.pos})
+			_emit("sunk", {"author": _killer_of(s), "target": s.slot, "pos": s.pos})
 
 	# 5) Manche : points, chrono, victoire.
 	_tick_match()
@@ -482,6 +483,9 @@ func _apply_damage() -> void:
 				amount *= cfg.friendly_fire
 			s.hull = maxf(0.0, s.hull - amount)
 			s.last_damage_author = d["author"]
+			if d["author"] >= 0 and is_enemy(d["author"], s.slot) and amount > 0.0:
+				s.last_enemy_author = d["author"]
+				s.last_enemy_time = tick * dt
 			_emit("damage", {"author": d["author"], "target": s.slot, "pos": s.pos, "amount": amount, "cause": d["cause"]})
 		elif d.has("floater"):
 			var f: FloaterState = d["floater"]
@@ -650,6 +654,8 @@ func _respawn(s: ShipState) -> void:
 	s.invuln = cfg.spawn_invulnerability
 	s.alive = true
 	s.last_damage_author = -1
+	s.last_enemy_author = -1
+	s.last_enemy_time = -100.0
 	s.hook_target = -1
 	s.hook_anchor_on = false
 	s.hook_floater = -1
@@ -1155,12 +1161,19 @@ func _update_hooks(commands: Dictionary) -> void:
 				var dir_t := (end - bow) / maxf(dist, 0.001)
 				var excess := dist - s.hook_len
 				if t != null:
-					t.pos -= dir_t * excess * 0.7
-					s.pos += dir_t * excess * 0.3
+					# Deux câbles sur la même cible se partagent la traction : la cible
+					# n'est jamais tirée plus fort qu'avec un seul.
+					var cables := 0
+					for o in ships:
+						if o.alive and o.hook_target == t.slot:
+							cables += 1
+					var share := 0.7 / maxf(1.0, cables)
+					t.pos -= dir_t * excess * share
+					s.pos += dir_t * excess * (1.0 - share)
 					var rel := (t.vel - s.vel).dot(dir_t)
 					if rel > 0.0:
-						t.vel -= dir_t * rel * 0.7
-						s.vel += dir_t * rel * 0.3
+						t.vel -= dir_t * rel * share
+						s.vel += dir_t * rel * (1.0 - share)
 				else:
 					# Un baril est léger : il suit, et garde son élan quand on lâche.
 					fl.pos -= dir_t * excess
@@ -1386,7 +1399,7 @@ func _tick_kraken() -> void:
 		return
 	_kraken_clock += dt
 	var first := _kraken_clock - cfg.kraken_first
-	if first < 0.0 or fmod(first, cfg.kraken_period) >= dt:
+	if not cfg.kraken_auto or first < 0.0 or fmod(first, cfg.kraken_period) >= dt:
 		return
 	var best: ShipState = null
 	var best_n := -1.0
@@ -1484,7 +1497,11 @@ func _drift() -> void:
 
 
 ## Amarre sur une bitte : le navire pivote autour, comme au grappin, puis elle lâche.
-func _moor(s: ShipState) -> void:
+## La bitte où s s'amarrerait en appuyant sur A maintenant (Vector2.INF si aucune).
+## Sert aussi à la vue, pour signaler la bitte à portée.
+func moor_target(s: ShipState) -> Vector2:
+	if not s.alive or s.front != "" or s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
+		return Vector2.INF
 	var bow := s.bow_point(cfg.ship_half_length)
 	var best := cfg.moor_range
 	var at := Vector2.INF
@@ -1496,6 +1513,12 @@ func _moor(s: ShipState) -> void:
 		if d < best and not _cable_blocked(bow, c - (c - bow).normalized() * 1.0, s):
 			best = d
 			at = c
+	return at
+
+
+func _moor(s: ShipState) -> void:
+	var bow := s.bow_point(cfg.ship_half_length)
+	var at := moor_target(s)
 	if at == Vector2.INF:
 		return
 	s.hook_anchor = at
@@ -1769,6 +1792,18 @@ func is_enemy(a: int, b: int) -> bool:
 	return a != b and not same_team(a, b)
 
 
+## Qui a coulé s : l'auteur du coup fatal s'il est un adversaire. Sinon (kraken automatique,
+## son propre baril, un équipier), le dernier adversaire qui l'a touché dans les
+## kill_credit_window secondes. Sinon personne.
+func _killer_of(s: ShipState) -> int:
+	var a := s.last_damage_author
+	if a >= 0 and is_enemy(a, s.slot):
+		return a
+	if s.last_enemy_author >= 0 and tick * dt - s.last_enemy_time <= cfg.kill_credit_window:
+		return s.last_enemy_author
+	return a
+
+
 func _tick_match() -> void:
 	if over:
 		return
@@ -1825,11 +1860,17 @@ func _tick_match() -> void:
 			if best.size() == 1:
 				_finish(best[0])
 			else:
-				# Égalité : le prochain naufrage départage.
+				# Égalité : le prochain naufrage départage, 30 s au plus.
 				overtime = true
+				overtime_left = cfg.overtime_max
 				_emit("overtime", {"author": -1, "target": -1, "pos": Vector2.ZERO})
 	elif changed and best.size() == 1:
 		_finish(best[0])
+	else:
+		overtime_left -= dt
+		if overtime_left <= 0.0:
+			# Toujours à égalité : la manche s'arrête là, sans vainqueur.
+			_finish(best[0] if best.size() == 1 else -1)
 
 
 ## Les meilleurs (places ou équipes) à égalité.

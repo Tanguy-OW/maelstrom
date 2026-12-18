@@ -518,6 +518,38 @@ func _test_match_rules() -> void:
 	_check(sim.overtime and not sim.over, "égalité au temps : prolongation")
 	_sink(sim, a, 1)
 	_check(sim.over and sim.winner == 1, "en prolongation, le prochain naufrage gagne")
+	# Prolongation bornée : 30 s sans départage, et la manche s'arrête sur une égalité.
+	sim = _new_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	_sink(sim, b, 0)
+	_sink(sim, a, 1)
+	sim.time_left = sim.dt * 0.5
+	sim.step({})
+	_run(sim, cfg.overtime_max + 0.5, {})
+	_check(sim.over and sim.winner == -1, "prolongation de %.0f s au plus, puis égalité" % cfg.overtime_max)
+	# Naufrage sans auteur adverse : il compte pour le dernier adversaire qui a touché, dans les 5 s.
+	sim = _new_sim()
+	a = sim.add_ship(0)
+	b = sim.add_ship(1)
+	sim.step({})
+	b.invuln = 0.0
+	sim._pending_damage.append({"ship": b, "amount": 10.0, "author": 0, "cause": "boulet"})
+	sim._apply_damage()
+	_run(sim, 2.0, {})
+	sim._pending_damage.append({"ship": b, "amount": 999.0, "author": -1, "cause": "kraken"})
+	sim._apply_damage()
+	sim.step({})
+	_check(sim.scores[0] == 1, "coulé par le kraken 2 s après un tir : le point va au tireur")
+	_run(sim, cfg.ship_respawn_delay + 2.5, {})
+	b.invuln = 0.0
+	sim._pending_damage.append({"ship": b, "amount": 10.0, "author": 0, "cause": "boulet"})
+	sim._apply_damage()
+	_run(sim, cfg.kill_credit_window + 1.0, {})
+	sim._pending_damage.append({"ship": b, "amount": 999.0, "author": -1, "cause": "kraken"})
+	sim._apply_damage()
+	sim.step({})
+	_check(sim.scores[0] == 1, "plus de %.0f s après : le kraken seul, personne ne marque" % cfg.kill_credit_window)
 	# Équipes : pas de point pour un équipier coulé, dégâts amis réduits.
 	sim = _new_sim()
 	sim.set_mode("equipes")

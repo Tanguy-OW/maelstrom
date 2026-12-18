@@ -18,6 +18,10 @@ var _flows: Array = []
 var _rings: Array[MeshInstance3D] = []
 ## Points sensibles du kraken : [bulbe, anneau sur l'eau] par bras.
 var _lures: Array = []
+## Bittes : position → pastille « A » qui s'allume quand un joueur humain peut s'y amarrer.
+var _moor_badges: Dictionary = {}
+## Places tenues par l'ordinateur (pas de pastille pour elles). Renseigné par main.
+var bot_slots: Dictionary = {}
 var _time := 0.0
 
 
@@ -28,7 +32,9 @@ func setup(sim: Simulation) -> void:
 		_build_current(i)
 	for i in arena.rocks.size():
 		if arena.rock_kinds[i] == "bitte":
-			_build_bollard(Vector2(arena.rocks[i].x, arena.rocks[i].y))
+			var bp := Vector2(arena.rocks[i].x, arena.rocks[i].y)
+			_build_bollard(bp)
+			_moor_badges[bp] = _make_moor_badge(bp)
 	for d in arena.docks:
 		_build_dock(Vector2(d.x, d.y), d.z)
 	for p in arena.kraken_lures:
@@ -39,6 +45,21 @@ func _process(delta: float) -> void:
 	_time += delta
 	for f in _flows:
 		_move_streaks(f, delta)
+	# Bittes à portée d'un joueur sans arme d'avant : une pastille « A » à sa couleur.
+	for b in _moor_badges.values():
+		b.visible = false
+	if _sim != null:
+		for s in _sim.ships:
+			if bot_slots.has(s.slot):
+				continue
+			var at := _sim.moor_target(s)
+			if at != Vector2.INF and _moor_badges.has(at):
+				var badge: Label3D = _moor_badges[at]
+				badge.visible = true
+				badge.modulate = Palette.color(s.slot).lightened(0.25)
+				var rmat: StandardMaterial3D = badge.get_node("Ring").material_override
+				rmat.albedo_color = Color(Palette.color(s.slot).lightened(0.2), 0.8)
+				badge.position.y = badge.get_meta("y0") + sin(_time * 5.0) * 0.08
 	# Les points sensibles : un bulbe doré qui palpite, un anneau sur l'eau ; endormis, ils s'éteignent.
 	for i in _lures.size():
 		var awake := _sim == null or i >= _sim.lure_rest.size() or _sim.lure_rest[i] <= 0.0
@@ -268,3 +289,40 @@ func _build_lure(p: Vector2) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
 	_lures.append([bulb, ring])
+
+
+## La pastille d'amarrage : la lettre A cerclée, au-dessus de la bitte, toujours face à la caméra.
+func _make_moor_badge(p: Vector2) -> Label3D:
+	var l := Label3D.new()
+	l.text = "A"
+	l.font = UiTheme.heavy_font()
+	l.font_size = 110
+	l.pixel_size = 0.017
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.outline_size = 18
+	l.outline_modulate = Color(0.08, 0.06, 0.05, 0.9)
+	var y := (PortDressing.QUAY_H if _on_quay(p) else 0.35) + 1.9
+	l.position = Vector3(p.x, y, p.y)
+	l.set_meta("y0", y)
+	l.visible = false
+	add_child(l)
+	# Un anneau sur l'eau autour de la bitte, à la couleur du joueur, enfant de la pastille
+	# (il s'allume et s'éteint avec elle).
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.0
+	tm.outer_radius = 1.15
+	ring.mesh = tm
+	ring.scale = Vector3(1.0, 0.15, 1.0)
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(1, 1, 1, 0.75)
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.top_level = true
+	ring.position = Vector3(p.x, y - 1.9 + 0.08, p.y)
+	l.add_child(ring)
+	return l

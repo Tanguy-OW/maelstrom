@@ -280,3 +280,14 @@ Signalé par la session « Ressources graphiques » : sur deux parties filmées,
 ## Kraken : les deux (18 déc.)
 
 Tanguy a tranché : la frappe automatique reste, et des points sensibles s'y ajoutent. Au bout des six bras brille un bulbe doré, avec un anneau sur l'eau. Un tir dessus fait frapper le kraken (alerte de 1,5 s) sur l'ennemi du tireur le plus proche du bras, à 16 u au plus. Le naufrage est crédité au tireur. Le bras dort ensuite 20 s : le bulbe s'éteint et l'anneau disparaît. Sans ennemi à portée, « Personne à portée » s'affiche et le bulbe reste éveillé. Les bots tirent sur les bulbes. Mesure : 1 à 6 réveils par partie de 3 min dans la Baie. 113 tests. La bible n'a plus de point à trancher.
+
+## Deuxième audit de GPT : V3.1 (18 déc., soir)
+
+GPT donne 8,5/10 (7 au premier audit). Il conseille d'arrêter d'ajouter des fonctionnalités jusqu'au test humain. Ses points de règles ont été vérifiés dans le code, puis réglés :
+- **Crédit des naufrages** : un coup fatal sans auteur adverse (kraken automatique, son propre baril, un équipier) compte pour le dernier adversaire qui a touché la victime dans les 5 s. Avant, personne ne marquait.
+- **Prolongation** : 30 s au plus, puis « Égalité ! ». Avant, elle pouvait ne jamais finir.
+- **Deux grappins sur une même cible** : la traction est partagée.
+- **Chaînes de barils, ports, visée du kraken** : la règle était déjà nette dans le code. Elle est maintenant écrite dans la bible.
+- **Lisibilité** : pastille « A » et anneau à la couleur du joueur sur une bitte à portée (humains seulement), aide « A : arme d'avant (sans arme : amarre) », disque rouge qui s'étend jusqu'au cercle de danger pendant la mèche.
+- **Réglages d'essai F1 et F2** (retour en 1 s ou 3 s, kraken automatique oui ou non) pour les comparaisons du test. Le protocole de 60 minutes de GPT est repris dans la bible.
+- 116 tests.

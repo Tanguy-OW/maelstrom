@@ -1,14 +1,15 @@
 # MAELSTROM
-## Bible de conception V3 — Le chaos naval
+## Bible de conception V3.1 — Le chaos naval
 
 **Opening Worlds · 18 décembre 2026 · Nom de travail**
 
-**Statut : référence de conception, adoptée par Tanguy le 18 décembre 2026.** Rédigée par GPT à partir de la documentation du 18 décembre, puis adaptée par Claude au jeu réel le même jour. Elle remplace la bible V2, archivée dans docs/archives/BIBLE-V2.md. Le code, la fiche d'état réel (docs/FICHE.md) et les tests restent la référence de ce qui fonctionne effectivement.
+**Statut : référence de conception, adoptée par Tanguy le 18 décembre 2026. V3.1 du même soir : clarifications après le deuxième audit de GPT (8,5/10), sans nouvelle mécanique.** Rédigée par GPT à partir de la documentation du 18 décembre, puis adaptée par Claude au jeu réel le même jour. Elle remplace la bible V2, archivée dans docs/archives/BIBLE-V2.md. Le code, la fiche d'état réel (docs/FICHE.md) et les tests restent la référence de ce qui fonctionne effectivement.
 
 > **Ce que l'adaptation a changé par rapport au texte de GPT**
 > - **Protection après touche.** GPT partait d'une protection globale de 3 s après chaque tir. Elle n'existe pas : c'était une erreur de la fiche, corrigée depuis. Le jeu applique déjà la variante que GPT préférait (« P2 »). La comparaison P0 / P1 / P2 est donc retirée.
 > - **Ajouts du 18 décembre.** Barils explosifs, grappin physique, courant, bittes d'amarrage, kraken qui frappe de lui-même et ports de réparation sont faits. Tanguy a choisi de les faire avant le test humain. Ils passent de [V3] ou [PLUS TARD] à [ACQUIS], avec leurs valeurs réelles. Ils restent à valider en jouant.
 > - **Nouveautés.** Les ports de réparation (idée de Tanguy) sont ajoutés. Les objectifs de référence sont ceux du jeu : 7 naufrages en chacun pour soi, 8 en équipes.
+> - **V3.1 (deuxième audit de GPT)** : cas de règles qui touchent aux scores tranchés et faits (crédit des naufrages par le décor, chaînes de barils, deux grappins, prolongation bornée), pastille d'amarrage, disque de mèche, réglages d'essai F1 et F2, protocole de test de 60 minutes. GPT recommande d'arrêter d'ajouter des fonctionnalités jusqu'au test.
 > - **Tranchés par Tanguy le 18 décembre** : la mèche des barils (2 s) et le déclenchement du kraken (les deux : frappe automatique et points sensibles). Il ne reste rien [À TRANCHER].
 
 ### Comment utiliser cette bible
@@ -197,7 +198,7 @@ Un objet possède seulement les propriétés lisibles dans son apparence. Un ré
 ### Barils de poudre [ACQUIS le 18 décembre, à valider en jouant]
 
 - Barils cerclés de rouge, mèche sur le couvercle, distincts des caisses et des mines. Il y en a 4 à 8 par carte (6 dans le Bassin). On les pousse avec la coque et on peut les remorquer au grappin.
-- Un tir (boulet, javelot, flammes, mine, mortier, tentacule) ou le feu **allume la mèche : 2 s** (décision de Tanguy du 18 décembre). L'étincelle clignote de plus en plus vite, le baril tremble, et un cercle rouge sur l'eau montre la portée de l'explosion, de plus en plus net. On a le temps de fuir, ou de pousser ou remorquer le baril vers un autre.
+- Un tir (boulet, javelot, flammes, mine, mortier, tentacule) ou le feu **allume la mèche : 2 s** (décision de Tanguy du 18 décembre). L'étincelle clignote de plus en plus vite, le baril tremble, et un cercle rouge sur l'eau montre la portée de l'explosion, de plus en plus net. [V3.1] Un disque rouge s'étend du baril jusqu'au cercle : quand il le touche, ça saute. On a le temps de fuir, ou de pousser ou remorquer le baril vers un autre.
 - Explosion : rayon 3,6, 30 PV au centre et la moitié au bord, recul. Elle touche tout le monde, déclencheur compris.
 - Un baril pris dans une explosion saute 0,35 s plus tard, même si sa mèche brûlait déjà : la chaîne se voit, un baril après l'autre. Chaque baril ne saute qu'une fois.
 - Un baril lancé (au grappin, ou projeté par une explosion) saute s'il heurte une coque à plus de 8 u/s.
@@ -205,7 +206,7 @@ Un objet possède seulement les propriétés lisibles dans son apparence. Un ré
 - Un baril neuf revient à sa place 9 s après l'explosion, seulement si la place est libre.
 - Les bots tirent sur un baril quand un ennemi est à côté.
 
-**Tranché le 18 décembre (Tanguy) : mèche de 2 s.** Une mèche allumée garde son auteur, même si un autre joueur pousse ou remorque le baril ensuite. Un baril lancé qui heurte une coque à pleine vitesse saute aussitôt. Les bots s'éloignent d'un baril allumé.
+**Tranché le 18 décembre (Tanguy) : mèche de 2 s.** [TEST] Trois explosions au centre font 90 PV, presque une coque : mesurer la part des naufrages dus aux chaînes avant de toucher à la puissance. Une mèche allumée garde son auteur, même si un autre joueur pousse ou remorque le baril ensuite. Un baril lancé qui heurte une coque à pleine vitesse saute aussitôt. Les bots s'éloignent d'un baril allumé.
 
 [TEST] Un budget de maillons par chaîne n'est pas en place. Les chaînes sont limitées par le nombre de barils de la carte.
 
@@ -217,7 +218,7 @@ Il reste une arme bleue (A), et non un équipement permanent. Chaque lancer cons
 - **Sur un navire** : le câble se raccourcit (5 u/s, jusqu'à 3,2 u) et tire la cible vers soi. La traction se partage à 70 % sur la cible et 30 % sur le tireur. Les deux navires restent pilotables : c'est un bras de fer.
 - **Sur un baril** : on le remorque, et il garde son élan quand on lâche le câble. On peut le lancer contre une coque.
 - **Sur un point d'ancrage** (bitte, petit rocher, pied de tentacule) : on pivote autour.
-- **Limites** : deux câbles au plus sur une même cible. Rupture en cas d'obstacle, au-delà de 14 u, au bout de 3 s, à la disparition de la cible ou au deuxième appui sur A. Après la rupture, la cible est immunisée 3 s contre le grappin.
+- **Limites** : deux câbles au plus sur une même cible. [ACQUIS V3.1] Ils se partagent la traction : la cible n'est jamais tirée plus fort qu'avec un seul câble. Quand un câble se rompt, l'autre tient ; l'immunité de 3 s empêche seulement un nouvel accrochage. Rupture en cas d'obstacle, au-delà de 14 u, au bout de 3 s, à la disparition de la cible ou au deuxième appui sur A. Après la rupture, la cible est immunisée 3 s contre le grappin.
 - [TEST] Candidats de GPT : câble 2 s et recharge 2 s, contre 3 s et 1 s aujourd'hui. Un seul câble par objet.
 
 ### Courant marin [ACQUIS le 18 décembre]
@@ -233,16 +234,17 @@ Il reste une arme bleue (A), et non un équipement permanent. Chaque lancer cons
 - Des poteaux de fonte avec un tour d'amarre en attente, 6 par carte. Dans le port, ils sont plantés sur les angles des quais.
 - Sans arme d'avant, A lance une amarre sur la bitte la plus proche (7,5 u au plus) : le navire pivote autour pendant 2,5 s. Le grappin s'y accroche aussi.
 - Usage : virage en épingle, sortie du maelström, fuite ou bordée surprise. Aucun nouveau bouton : A sert déjà à l'arme d'avant.
+- [ACQUIS V3.1] **Pastille d'amarrage** : quand un joueur humain sans arme d'avant a une bitte à portée, un « A » à sa couleur flotte au-dessus de la bitte, avec un anneau sur l'eau. Pas de texte. L'aide du début de partie dit « A : arme d'avant (sans arme : amarre) ».
 - Les bots s'amarrent pour présenter le flanc à leur proie.
 
 ### Ports de réparation [ACQUIS le 18 décembre, idée de Tanguy]
 
 - Deux par carte, face à face. On les reconnaît à leur anneau sur l'eau, leurs pieux, leur passerelle et leur fanion vert à croix blanche.
-- Presque immobile dedans (moins de 3 u/s), on reprend 2,5 PV/s : 40 s pour une coque vide. On n'y a aucune protection : l'idée est de reprendre de la vie pendant que les autres se battent, à ses risques.
+- Presque immobile dedans (moins de 3 u/s, vitesse propre du navire, la dérive du courant ne compte pas), on reprend 2,5 PV/s : 40 s pour une coque vide. On n'y a aucune protection : l'idée est de reprendre de la vie pendant que les autres se battent, à ses risques.
 - Dans le port, ils sont dans le Grand Bassin, au milieu de la bataille. Dans la Baie, sur les côtes ouest et est. Dans le Bassin, au pied des jetées.
 - L'annonce « Réparation au port » apparaît quand la réparation commence, pas quand on passe devant.
 - Les bots abîmés y vont si le port est plus proche qu'une caisse de soin et que personne n'est tout près.
-- [TEST] Vérifier que ce n'est pas un refuge où l'on se cache trop longtemps. Leviers : la vitesse de réparation, ou un plafond (ne pas réparer au-delà de 60 %, par exemple).
+- [TEST] Vérifier que ce n'est pas un refuge où l'on se cache trop longtemps. GPT conseille de ne rien changer avant le test. Leviers, si les humains en abusent : un plafond de réparation à 60 % de coque (les caisses de soin gardent alors leur intérêt), puis la place des ports.
 
 ### Situations de référence — critères qualitatifs
 
@@ -327,11 +329,11 @@ S'il coule, le coffre tombe au point navigable le plus proche. Un joueur du camp
 
 Premier à 3 points ou meilleur camp à la limite du temps. Pas de point pour les naufrages.
 
-### Règle commune de fin [V3]
+### Règle commune de fin
 
 Résoudre tout un tick avant de comparer les scores. Éviter que l'ordre du tableau de joueurs décide d'une victoire.
 
-À égalité finale, les modes de combat/contrôle/coffre peuvent passer à **une seule prolongation de 30 s maximum**. Seuls les ex æquo restent éligibles à la victoire ; tous les joueurs continuent de participer. En FFA/équipes/CTF : premier point qui départage ; KOTH : premier changement valide qui rompt l'égalité ; sinon classer co-vainqueurs. Si une prolongation reste nulle, pas de nouvelle prolongation. En course, appliquer le classement décrit plus haut, sans prolongation. Pas de tempête de mort subite tant que sa valeur n'est pas démontrée.
+À égalité finale, les modes de combat/contrôle/coffre passent à **une seule prolongation de 30 s maximum** [ACQUIS V3.1 : le chrono affiche « Prolongation » et les secondes restantes ; sans départage, la manche finit sur « Égalité ! »]. Seuls les ex æquo restent éligibles à la victoire ; tous les joueurs continuent de participer. En FFA/équipes/CTF : premier point qui départage ; KOTH : premier changement valide qui rompt l'égalité ; sinon classer co-vainqueurs. Si une prolongation reste nulle, pas de nouvelle prolongation. En course, appliquer le classement décrit plus haut, sans prolongation. Pas de tempête de mort subite tant que sa valeur n'est pas démontrée.
 
 ### Mode Soirée [PLUS TARD]
 
@@ -339,14 +341,14 @@ Orchestration des cinq modes existants, pas une nouvelle mécanique. Trois épre
 
 ---
 
-## 8. Attribution et cohérence de la simulation [V3]
+## 8. Attribution et cohérence de la simulation
 
 Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou environnement), cible, cause, objet source et éventuelle racine de chaîne. Les statistiques distinguent tirs directs, collision, pièges, explosions, décor et auto-naufrages. Le fil des naufrages affiche le responsable et la cause.
 
 - Le tir direct qui termine un navire attribue le point à son auteur ennemi. Si plusieurs ennemis le coulent sur le même tick, crédit au plus grand dommage hostile accepté sur ce tick ; égalité par tirage déterministe à graine et sans préférence de place.
 - Un piège, une mine, ou un baril déclenché porte le crédit du joueur initiateur de sa chaîne causale, indépendamment de qui le déplace ensuite. Une nouvelle mèche ne remplace pas l'auteur de la première. Co-action enregistrée en assistance (statistique, pas de point).
-- Un naufrage environnemental sans initiateur explicite crédite le dernier agresseur hostile valide dans les 5 s précédentes (candidat) ; sinon aucun point. Un auto-naufrage délibéré ne rapporte jamais de point à soi-même.
-- Un tir ami/auto-dégât qui est le coup fatal ne crédite pas son auteur. Si un adversaire a récemment infligé un dégât valide dans la fenêtre d'attribution, créditer cet adversaire pour éviter les dénis de score ; sinon aucun point.
+- [ACQUIS V3.1] **Coup fatal sans auteur adverse** (frappe automatique du kraken, son propre baril, son propre feu, un équipier) : le point va au dernier adversaire qui a touché la victime dans les 5 s précédentes. Sinon, personne ne marque, et le fil affiche « Le kraken » pour une frappe automatique. Un auto-naufrage ne rapporte jamais de point à soi-même. Cette règle vaut aussi pour le §9 : une frappe automatique ne rapporte rien par elle-même, mais elle ne vole pas le point d'un adversaire qui venait de toucher.
+- [ACQUIS V3.1] **Chaînes de barils** : chaque baril garde l'auteur qui a allumé sa mèche, même si quelqu'un le pousse ensuite. Un baril pris dans l'explosion d'un autre saute plus tôt (0,35 s), mais garde son auteur s'il brûlait déjà ; sinon, il prend l'auteur du baril qui l'a fait sauter. Quand deux chaînes se rejoignent, chaque explosion compte pour l'auteur de son propre baril.
 - Ne pas attribuer un point deux fois. Les dégâts sont bornés par les PV restants ; ne jamais laisser de coque négative.
 - Assistance candidate : un autre adversaire ayant contribué par dégâts validés, traction sur la victime ou manipulation causale du danger dans les 5 s. Les titres humoristiques utilisent les événements observés, jamais une statistique inventée.
 
@@ -373,6 +375,10 @@ Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou
 **Baie du Kraken.** Tête centrale, six arches de tentacules, récifs, îles, quatre criques et le maelström autour de la tête. [ACQUIS] Le kraken frappe de lui-même. À partir de 12 s, puis toutes les 14 s, il vise l'endroit où les navires sont le plus serrés. Des bulles et un cercle l'annoncent 2 s avant ; la frappe fait 30 PV au centre. Le fil de la partie affiche « Le kraken », et le naufrage ne compte pour personne.
 
 **Points sensibles [ACQUIS, tranché par Tanguy le 18 décembre : les deux].** La frappe automatique reste. En plus, au bout de chacun des six bras brille un bulbe doré, avec un anneau sur l'eau. Un boulet ou un javelot qui touche un bulbe éveillé fait frapper le kraken, après une alerte de 1,5 s, sur l'ennemi du tireur le plus proche de ce bras (16 u au plus). Le naufrage compte pour le tireur, avec le titre « Ami du kraken ». Le bras se rendort ensuite 20 s : le bulbe s'éteint et l'anneau disparaît. Sans ennemi à portée, rien ne se passe, et le bulbe reste éveillé (« Personne à portée »). Les bots tirent sur un bulbe quand un ennemi rôde près du bras. Entre bots, il y a 1 à 6 réveils par partie.
+
+[ACQUIS V3.1] **Visée** : dans les deux cas, la cible est choisie au moment du déclenchement (sa position prévue un demi-instant plus tard), puis la zone de frappe reste fixe pendant l'alerte. On peut donc toujours s'écarter. Pour un point sensible, l'ennemi doit être à 16 u du bras au moment du tir.
+
+[TEST] **Kraken automatique** (vigilance de GPT) : il vise les regroupements, qui sont les meilleures situations du jeu. Il ne faut pas que l'Œil du kraken punisse ceux qui jouent l'objectif. Au test, comparer la version A (automatique et points sensibles) à la version B (points sensibles seulement) avec la touche F2. Si B donne plus de combats directs, réduire la fréquence des frappes automatiques ou les réserver à certains modes.
 
 **Port de contrebande.** Canaux, huit culs-de-sac, Grand Bassin, Douane, phare. [ACQUIS selon journal] Ponts ouest/est levés 24 s, alerte sonore/lumineuse 4 s avant descente, descente 2,5 s, baissés 16 s, remontée 2,5 s. Collision active à mi-course selon le comportement documenté ; vérifier dans le code. En course, ouverts en permanence. [ACQUIS] Un bateau sous le tablier au moment où il se baisse est repoussé aussitôt hors du pont, sans dégâts (vérifié le 18 décembre). Le courant du port fait le tour des canaux et passe sous les ponts-levis ; un baril emporté attend devant un pont baissé. Le Grand Bassin doit rester une route praticable. Priorité aux barils et au grappling dans les canaux, pas à une troisième carte.
 
@@ -452,7 +458,7 @@ Conserver Godot 4 et GDScript typé. La simulation à pas fixe 60 Hz séparée d
 
 ### Tests obligatoires à chaque lot
 
-Maintenir les tests actuels (106 au 18/12 au soir, dont barils, grappin, soufre, kraken, courant, amarres et ports) et ajouter les régressions du lot :
+Maintenir les tests actuels (116 au 18/12 au soir, dont barils, grappin, soufre, kraken et points sensibles, courant, amarres, ports, crédit des naufrages et prolongation bornée) et ajouter les régressions du lot :
 
 - tirs indépendants, recharge, dégâts, coque bornée, unique naufrage, retour sûr, protection ;
 - caisse disputée, remplacement, quantités, fin d'effet, attribution en chaîne même si initiateur coulé ;
@@ -464,7 +470,7 @@ Maintenir les tests actuels (106 au 18/12 au soir, dont barils, grappin, soufre,
 - port : fermeture sur bateau, objet flottant ou trajectoire de bot, navigation alternative ;
 - entrées : 4 manettes, déconnexion/reconnexion, pause, pas de commande croisée, menu entièrement pilotable.
 
-Automatiser les combinaisons 2 cartes × 5 modes et Bassin pour les essais, sur plusieurs graines ; vérifier les manches jusqu'à leur fin et le retour au menu/rejeu. Les durées, scores, événements et blocages doivent pouvoir être exportés dans un journal de test.
+Automatiser les combinaisons 3 cartes × 5 modes, sur plusieurs graines ; vérifier les manches jusqu'à leur fin et le retour au menu/rejeu. Les durées, scores, événements et blocages doivent pouvoir être exportés dans un journal de test.
 
 ---
 
@@ -472,15 +478,40 @@ Automatiser les combinaisons 2 cartes × 5 modes et Bassin pour les essais, sur 
 
 Ce prototype comporte suffisamment de fonctionnalités. Ne pas attendre un jeu « complet » pour le tester.
 
-### Session 1 — 40 minutes, 4 manettes
+### Session 1 — 60 minutes, 4 manettes (protocole de GPT, V3.1)
 
-1. 5 min : découverte sans explication orale (observer prise en main).
-2. 9 min : chacun pour soi sur les trois arènes, durée de référence si possible.
-3. 9 min : comparer le retour après naufrage à 3 s et à 1 s, et la mèche des barils (2 s, à confirmer ou raccourcir), même carte, réglages identiques, ordre alterné si deuxième groupe.
-4. 12 min : essayer équipes, Œil, course, coffres selon le temps (manches abrégées pour découverte, pas pour calibrer les durées).
-5. 5 min : revanche libre, relever ce que les joueurs choisissent et pourquoi.
+Deux joueurs habitués aux jeux vidéo et deux joueurs occasionnels. Ils découvrent le jeu sans explication orale des mécaniques avancées.
 
-Tester le délai de retour et les formats lors d'une seconde session, sans les confondre avec la modification de protection. Idéalement : deux groupes distincts, novices et habitués, puis jeu libre de 30 minutes pour observer les problèmes de répétition. Noter les observations par joueur ; pas d'animation du test qui aide involontairement celui qui serait perdu.
+| Minutes | Séance | Objectif |
+|---|---|---|
+| 0–5 | Installation et connexion des manettes | Valider le parcours à plusieurs |
+| 5–11 | Découverte dans le Bassin | Compréhension des commandes |
+| 11–20 | Chacun pour soi sur les trois cartes | Comparer les arènes |
+| 20–26 | Retour après naufrage en 3 s, puis en 1 s (touche F1) | Comparer le rythme |
+| 26–32 | Baie avec puis sans frappes automatiques du kraken (touche F2) | Comparer les comportements du décor |
+| 32–47 | Les quatre autres modes | Évaluer leur intérêt |
+| 47–54 | Revanche libre et discussion | Préférences spontanées |
+| 54–60 | Marge | Transitions et problèmes techniques |
+
+Pour les comparaisons, garder la même carte et les mêmes réglages, sauf la variable testée. Les touches F1 et F2 (clavier) changent le réglage en pleine partie, avec une annonce à l'écran.
+
+**Grille de validation** :
+- navigation comprise par chacun ;
+- tirs volontaires des deux côtés ;
+- chacun retrouve son navire après un zoom ;
+- les trois catégories de caisses comprises ;
+- mèche et danger des barils identifiés ;
+- au moins un usage créatif du grappin ;
+- dérive du courant comprise ;
+- frappe automatique et frappe déclenchée distinguées ;
+- les ports ne deviennent pas des refuges ;
+- au moins trois joueurs veulent rejouer spontanément.
+
+**À relever** : naufrages par arme et par élément du décor ; part des naufrages par le décor qui ne rapportent rien ; chaînes de plusieurs barils ; temps passé au port par joueur ; amarrages et grappins volontaires réussis ; temps passé loin des autres ; fois où un joueur perd son navire de vue ; naufrages jugés injustes.
+
+**Trois questions à chacun, après la séance** : quel est le moment le plus drôle ? Qu'est-ce qui t'a le plus frustré ? À quel mode et sur quelle carte veux-tu rejouer ?
+
+Les formats de manche se testeront lors d'une seconde séance. Idéalement, deux groupes distincts (novices et habitués), puis 30 minutes de jeu libre pour observer la répétition. Noter les observations par joueur, sans aider celui qui serait perdu.
 
 | Indicateur | Cible initiale (hypothèse) |
 |---|---|
@@ -511,7 +542,7 @@ Par manche, noter graine, version, carte, mode, réglages, nombre d'humains/bots
 | P1 | Clarifier les règles | Cas limites, attribution, fins bornées, réapparition sûre, caisses ; tests ajoutés ; formats A/B |
 | P1 | Chaos créatif I | [FAIT le 18/12, à valider en jouant] Barils poussables, inflammables et explosifs ; chaînes lisibles |
 | P1 | Chaos créatif II | [FAIT le 18/12, à valider en jouant] Grappin physique, courant, bittes, ports de réparation |
-| P2 | Carte vivante | [FAIT en partie : kraken automatique, ponts-levis sans blocage] Trancher le déclenchement du kraken ; équilibrer tailles et routes ; valider 3 cartes × 5 modes |
+| P2 | Carte vivante | [FAIT en partie : kraken automatique et points sensibles, ponts-levis sans blocage] Comparer avec et sans frappes automatiques ; équilibrer tailles et routes ; valider 3 cartes × 5 modes |
 | P2 | Soirée | Formats définitifs par mode, transitions, choix d'équipes, bots et mode Soirée si positif |
 | P2 | Finition | Audio, réglages, exports, accessibilité et tests prolongés |
 | Plus tard | Extension | Nouvelles cartes, nouveaux modes, réseau, directeur d'événements à règles seulement si le jeu local est validé |
@@ -541,6 +572,7 @@ Prises par Tanguy le 18 décembre :
 - Barils, grappin physique, courant, bittes et ports de réparation sont faits avant le test humain.
 - Les barils ont une mèche de 2 s.
 - Le kraken frappe de lui-même, et aussi quand on tire sur un de ses points sensibles.
+- Après le deuxième audit de GPT : plus de nouvelle fonctionnalité avant le test humain ; une V3.1 de clarification suffit, pas de V4.
 
 Encore à trancher :
 - Les formats définitifs, à partir des comparaisons. Le mode Soirée viendra seulement ensuite.
