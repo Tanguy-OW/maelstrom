@@ -796,7 +796,7 @@ func _test_weapons() -> void:
 		yellow.active = true
 		sim.step({})
 		seen[a.main] = true
-	_check(seen.size() == 5, "les cinq armes de flanc sortent des caisses (%d)" % seen.size())
+	_check(seen.size() == Simulation.MAIN_WEAPONS.size(), "les %d armes principales sortent des caisses (%d)" % [Simulation.MAIN_WEAPONS.size(), seen.size()])
 	_check(sim.ammo_for("feu") == cfg.weapon_seconds and sim.ammo_for("mines") == cfg.weapon_shots, "%d coups, ou %d s pour les armes qu'on tient" % [cfg.weapon_shots, int(cfg.weapon_seconds)])
 
 	# Munitions : vide, la place se libère et on retrouve la bordée de base.
@@ -993,6 +993,13 @@ func _test_weapons() -> void:
 	c2.rear_pressed = true
 	var got := sim._command_for({0: c2}, 0)
 	_check(got.front_pressed and got.rear_pressed, "A et B déclenchent la même arme secondaire")
+	var pool := {}
+	for i in 200:
+		violet.active = true
+		_place(a, violet.pos, 0.0)
+		sim.step({})
+		pool[a.front + a.rear] = true
+	_check(pool.size() == 4 and not pool.has("soufre") and not pool.has("fumee"), "la caisse violette ne donne que bélier, grappin, mines ou feu grégeois (%s)" % ", ".join(pool.keys()))
 
 
 ## Une mer libre, sans îlot ni caisse : pour essayer les armes sans obstacle.

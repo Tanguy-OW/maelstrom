@@ -332,3 +332,10 @@ Tanguy : « pas assez lisible, il y a des coffres et des couleurs partout ; se l
 - **Cartouche** : deux cases au lieu de trois, aux couleurs des deux caisses.
 - **Couleurs** : les siphons du Lagon passent au rose et au menthe, pour ne pas se confondre avec la caisse violette.
 - **Tests et parties** : 125 tests passent. Les bots jouent sur les quatre cartes, et les parties vont à leur terme.
+
+## Huit armes (18 déc.)
+
+Tanguy : « un peu chaotique en termes de nombre d'armes et de leur fonctionnement ; on n'est néanmoins pas loin du chaos génial ». Je lui ai proposé 7 armes ; il a voulu garder aussi les bordées.
+- **Ce qui reste dans les caisses** : javelots, lance-flammes, bordées et mortier (principale) ; bélier, grappin, mines et feu grégeois (secondaire).
+- **Ce qui sort des caisses** : boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée. Leur code reste en place.
+- **Tests et parties** : 126 tests passent. Avec les bots, les parties sont un peu plus meurtrières (10 à 22 naufrages) et vont toutes à leur terme.

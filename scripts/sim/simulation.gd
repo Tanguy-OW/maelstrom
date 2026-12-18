@@ -728,9 +728,12 @@ func _emit(type: String, data: Dictionary) -> void:
 
 # --- Caisses et armes --------------------------------------------------------
 
-const REAR_WEAPONS := ["mines", "feu", "mur", "huile", "fumee"]
-const MAIN_WEAPONS := ["javelots", "flammes", "bordees", "rames", "mortier"]
-const FRONT_WEAPONS := ["belier", "canon", "grappin", "soufre", "appat"]
+## Les armes que donnent les caisses : 8 en tout (Tanguy, 18 déc. : moins de chaos).
+## Chacune a une action franche. Les autres (mur, huile, fumée, boulets ramés, canon de proue,
+## soufre, appât) restent dans le code mais ne sortent plus des caisses.
+const REAR_WEAPONS := ["mines", "feu"]
+const MAIN_WEAPONS := ["javelots", "flammes", "bordees", "mortier"]
+const FRONT_WEAPONS := ["belier", "grappin"]
 ## Armes qu'on tient : leurs munitions sont des secondes.
 const HELD_WEAPONS := ["feu", "mur", "fumee", "flammes", "belier"]
 
