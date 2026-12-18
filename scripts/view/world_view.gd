@@ -78,7 +78,7 @@ const CAM_DIST := 60.0
 const HUD_SHARE := 0.105
 const TOP_SHARE := 0.09
 ## Caméra vivante : largeur de vue minimale (en unités) et marge autour des joueurs.
-const CAM_MIN_WIDTH := 34.0
+const CAM_MIN_WIDTH := 64.0
 const CAM_MARGIN := 7.0
 var _full_size: float = 0.0
 var _cam_size: float = 0.0

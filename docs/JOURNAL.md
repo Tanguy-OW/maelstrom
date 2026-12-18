@@ -306,3 +306,5 @@ Il s'agit de la liste graphique du deuxième audit de GPT : mieux hiérarchiser 
 ## Cartes agrandies (18 déc., après le premier essai de Tanguy)
 
 Tanguy : « les cartes sont vraiment trop petites ». Les trois cartes sont agrandies de 35 % (réglage `arena_scale` = 1,35) : la mer, les îles, les quais, les canaux, les courants et les bras du kraken. Les navires, les bittes et les ports de réparation gardent leur taille. La caméra suit déjà les navires : elle se rapproche quand ils se regroupent et ne montre la carte entière que s'ils s'éparpillent. Avec les bots (18 parties), toutes les parties vont à leur terme, avec 9 à 16 naufrages.
+
+Caméra (même jour) : elle zoomait trop quand tous les navires se regroupaient. Largeur minimale cadrée portée de 34 à 64 unités, soit environ 40 % de la largeur de la Baie.
