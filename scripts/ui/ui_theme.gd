@@ -197,7 +197,7 @@ const WEAPON_NAMES := {
 
 ## Cause d'un dégât (simulation) -> icône d'arme.
 const CAUSE_ICON := {
-	"boulet": "bordees", "javelot": "javelots", "rame": "rames", "canon": "canon", "ram": "belier",
+	"boulet": "bordees", "bordee": "bordees", "javelot": "javelots", "rame": "rames", "canon": "canon", "ram": "belier", "belier": "belier",
 	"flammes": "flammes", "feu": "feu", "mine": "mines", "mortier": "mortier", "kraken": "appat",
 	"baril": "baril",
 }
@@ -205,7 +205,7 @@ const CAUSE_ICON := {
 ## Cause -> titre de fin de partie pour celui qui a le plus coulé avec.
 const CAUSE_TITLE := {
 	"boulet": "Canonnier en chef", "javelot": "Lanceur de javelots", "rame": "Roi des boulets ramés",
-	"canon": "Tireur de proue", "ram": "Roi de l'éperon", "flammes": "Roi du lance-flammes",
+	"canon": "Tireur de proue", "ram": "Roi de l'abordage", "belier": "Roi de l'éperon", "bordee": "Maître des bordées", "flammes": "Roi du lance-flammes",
 	"feu": "Maître du feu grégeois", "mine": "Poseur de mines", "mortier": "Artilleur du mortier", "kraken": "Ami du kraken",
 	"baril": "Artificier",
 }

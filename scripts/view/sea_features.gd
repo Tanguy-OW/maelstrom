@@ -47,9 +47,10 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float alpha = 0.2;
 void fragment() {
+	// Haut-fond : du sable au centre, du turquoise au bord, comme de l'eau peu profonde.
 	float r = length(UV * 2.0 - 1.0);
-	ALBEDO = vec3(0.62, 0.86, 0.8);
-	ALPHA = alpha * (1.0 - smoothstep(0.6, 1.0, r));
+	ALBEDO = mix(vec3(0.86, 0.8, 0.6), vec3(0.3, 0.8, 0.78), smoothstep(0.15, 0.85, r));
+	ALPHA = alpha * (1.0 - smoothstep(0.65, 1.0, r)) * (0.75 + 0.25 * (1.0 - r));
 }
 """
 
@@ -89,7 +90,7 @@ func setup(sim: Simulation) -> void:
 	for sh in arena.shoals:
 		_build_shoal(sh)
 	for i in arena.siphons.size():
-		_build_siphon(arena.siphons[i], SIPHON_PAIRS[(i / 2) % SIPHON_PAIRS.size()])
+		_build_siphon(arena.siphons[i], SIPHON_PAIRS[(i / 2) % SIPHON_PAIRS.size()], (i / 2) % 2)
 
 
 func _process(delta: float) -> void:
@@ -134,7 +135,7 @@ func _process(delta: float) -> void:
 			var hint: MeshInstance3D = e[1]
 			dome.position.y = lerpf(-0.75, 0.0, low)
 			var hm: ShaderMaterial = hint.material_override
-			var a := 0.16
+			var a := 0.3
 			if warn:
 				a = 0.3 + 0.3 * (0.5 + 0.5 * sin(_time * 9.0))
 			hm.set_shader_parameter("alpha", a * (1.0 - low))
@@ -285,7 +286,7 @@ func _build_shoal(sh: Vector3) -> void:
 
 
 ## Un siphon : un tourbillon (disque en spirale) cerclé de la couleur de sa paire.
-func _build_siphon(sp: Vector3, col: Color) -> void:
+func _build_siphon(sp: Vector3, col: Color, pair: int) -> void:
 	var disc := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(sp.z * 3.8, sp.z * 3.8)
@@ -304,6 +305,22 @@ func _build_siphon(sp: Vector3, col: Color) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position = Vector3(sp.x, 0.08, sp.y)
 	add_child(ring)
+	# Un symbole par paire, pour qui ne distingue pas les couleurs : quatre carrés sur
+	# l'anneau pour la première paire, quatre ronds pour la seconde.
+	for k in 4:
+		var mark := MeshInstance3D.new()
+		if pair == 0:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.55, 0.12, 0.55)
+			mark.mesh = bm
+			mark.rotation.y = PI * 0.25
+		else:
+			mark.mesh = ToyModels.cyl(0.32, 0.32, 0.12, 14)
+		mark.material_override = Palette.flat(col.lightened(0.15))
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * PI * 0.5 + PI * 0.25
+		mark.position = Vector3(cos(ang), 0.05, sin(ang)) * sp.z * 1.93
+		ring.add_child(mark)
 	_siphons.append([disc, ring])
 
 

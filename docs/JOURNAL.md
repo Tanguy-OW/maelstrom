@@ -339,3 +339,17 @@ Tanguy : « un peu chaotique en termes de nombre d'armes et de leur fonctionneme
 - **Ce qui reste dans les caisses** : javelots, lance-flammes, bordées et mortier (principale) ; bélier, grappin, mines et feu grégeois (secondaire).
 - **Ce qui sort des caisses** : boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée. Leur code reste en place.
 - **Tests et parties** : 126 tests passent. Avec les bots, les parties sont un peu plus meurtrières (10 à 22 naufrages) et vont toutes à leur terme.
+
+## Troisième audit de GPT : 9/10 (18 déc.)
+
+GPT recommande de ne plus rien ajouter avant le premier test à quatre, et de consolider la documentation. Ce que j'en ai appliqué :
+- **Statistiques séparées.** La bordée de base se distingue de l'arme « bordées » (cause `bordee`), un simple choc d'une charge au bélier (cause `belier`). Sur 40 parties de bots : bordée de base 29 %, chocs 20 %, feu grégeois 13 %, lance-flammes 10 %, bélier 8 %, bordées 8 % des naufrages. Rapport complet dans docs/rapports/2026-12-18-bots-40-parties.md.
+- **Lagon.** Les hauts-fonds sont sable au centre et turquoise au bord, au lieu de nappes de brume. Chaque paire de siphons a son symbole (carrés pour la rose, ronds pour la menthe), pour qui ne distingue pas les couleurs.
+- **Bible V3.2.** Elle reprend :
+  - les deux caisses, le bouton unique et les 8 armes actives (7 archivées) ;
+  - la réparation dans les ports seulement ;
+  - les quatre cartes avec leurs dimensions réelles, et le Lagon documenté ;
+  - le HUD à deux cases et l'immunité limitée au grappin ;
+  - 126 tests, et le protocole de test sur quatre cartes ;
+  - de nouvelles choses à relever pendant le test : le mortier, les collisions, le score de l'Œil (35 s au mieux entre bots, contre 60 demandées) et les duels isolés sur les cartes agrandies.
+- **Pas fait, car GPT conseille de l'attendre après le test** : musique, décors moins répétitifs, kraken plus expressif, plages moins géométriques.

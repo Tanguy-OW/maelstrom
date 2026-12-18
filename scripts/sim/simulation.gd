@@ -352,7 +352,7 @@ func _fire_main(s: ShipState, side: int) -> void:
 			for i in 3:
 				var off := lerpf(-cfg.ship_half_length * 0.8, cfg.ship_half_length * 0.8, i / 2.0)
 				var fan := deg_to_rad(cfg.bordee_fan_deg) * (i - 1) * float(side)
-				_shoot(s, dir.rotated(fan), off, "boulet", cfg.bordee_damage, cfg.cannon_ball_speed, cfg.bordee_range, cfg.cannon_spread_deg * 0.5)
+				_shoot(s, dir.rotated(fan), off, "bordee", cfg.bordee_damage, cfg.cannon_ball_speed, cfg.bordee_range, cfg.cannon_spread_deg * 0.5)
 		"javelots":
 			_shoot(s, dir, 0.0, "javelot", cfg.javelin_damage, cfg.javelin_speed, cfg.javelin_range, 1.0)
 			cd = cfg.javelin_cooldown
@@ -561,8 +561,10 @@ func _collide_ships() -> void:
 				if b_charge:
 					dmg_a = maxf(dmg_a, cfg.charge_damage)
 					dmg_b = maxf(dmg_b, cfg.charge_damage * cfg.charge_self)
-				_pending_damage.append({"ship": a, "amount": dmg_a, "author": b.slot, "cause": "ram"})
-				_pending_damage.append({"ship": b, "amount": dmg_b, "author": a.slot, "cause": "ram"})
+				# Cause : « belier » quand l'autre chargeait au bélier, « ram » pour un simple choc
+				# (séparés pour les statistiques, troisième audit de GPT).
+				_pending_damage.append({"ship": a, "amount": dmg_a, "author": b.slot, "cause": "belier" if b_charge else "ram"})
+				_pending_damage.append({"ship": b, "amount": dmg_b, "author": a.slot, "cause": "belier" if a_charge else "ram"})
 				_contact_cooldowns[key] = cfg.ram_immunity
 				_emit("ram", {"author": a.slot, "target": b.slot, "pos": contact, "impact": impact, "amount": maxf(dmg_a, dmg_b), "charge": a_charge or b_charge})
 			elif impact > 1.5:

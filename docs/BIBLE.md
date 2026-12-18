@@ -1,5 +1,5 @@
 # MAELSTROM
-## Bible de conception V3.1 — Le chaos naval
+## Bible de conception V3.2 — Le chaos naval
 
 **Opening Worlds · 18 décembre 2026 · Nom de travail**
 
@@ -10,6 +10,7 @@
 > - **Ajouts du 18 décembre.** Barils explosifs, grappin physique, courant, bittes d'amarrage, kraken qui frappe de lui-même et ports de réparation sont faits. Tanguy a choisi de les faire avant le test humain. Ils passent de [V3] ou [PLUS TARD] à [ACQUIS], avec leurs valeurs réelles. Ils restent à valider en jouant.
 > - **Nouveautés.** Les ports de réparation (idée de Tanguy) sont ajoutés. Les objectifs de référence sont ceux du jeu : 7 naufrages en chacun pour soi, 8 en équipes.
 > - **V3.1 (deuxième audit de GPT)** : cas de règles qui touchent aux scores tranchés et faits (crédit des naufrages par le décor, chaînes de barils, deux grappins, prolongation bornée), pastille d'amarrage, disque de mèche, réglages d'essai F1 et F2, protocole de test de 60 minutes. GPT recommande d'arrêter d'ajouter des fonctionnalités jusqu'au test.
+> - **V3.2 (après le premier essai de Tanguy et le troisième audit de GPT, 9/10)**. Les cartes sont agrandies de 35 %, et une quatrième carte s'ajoute, le Lagon des Marées. Le jeu passe à deux sortes de caisses, une seule arme secondaire sur un seul bouton, plus de caisse de réparation, et 8 armes actives (7 archivées). Les statistiques séparent désormais bordée de base et arme « bordées », simple choc et charge au bélier. Cette bible est consolidée en conséquence. GPT recommande de ne plus rien ajouter avant le premier test à quatre.
 > - **Tranchés par Tanguy le 18 décembre** : la mèche des barils (2 s) et le déclenchement du kraken (les deux : frappe automatique et points sensibles). Il ne reste rien [À TRANCHER].
 
 ### Comment utiliser cette bible
@@ -56,7 +57,7 @@ La référence historique du genre aide à communiquer la sensation de navigatio
 ### Les cinq règles affichées au joueur
 
 1. Pousse le stick pour naviguer, les gâchettes pour tirer sur les côtés.
-2. Prends les caisses : bleu devant (A), rouge derrière (B), jaune sur les flancs, blanc pour réparer.
+2. Prends les caisses : ivoire pour l'arme des flancs (gâchettes), violette pour l'arme secondaire (A).
 3. Sers-toi des armes et du décor pour piéger les autres.
 4. Coulé ? Ton navire revient presque aussitôt. Abîmé ? Répare-toi au port, si tu oses.
 5. Le mode choisi te dit comment gagner.
@@ -86,8 +87,7 @@ Le jeu récompense le placement, la prise de risque et l'improvisation. Un navir
 | Naviguer | Stick gauche / croix | ZQSD / flèches |
 | Flanc gauche | LT ou LB | J |
 | Flanc droit | RT ou RB | L |
-| Arme avant | A / bouton bas | K |
-| Arme arrière | B / bouton droit | I |
+| Arme secondaire (avant ou arrière) ; sans arme : amarre | A (ou B, même effet) | K (ou I) |
 | Pause | Start | Échap |
 | Plein écran | — | Cmd+F / F11 |
 
@@ -104,7 +104,7 @@ Les glyphes visibles correspondent au type de manette reconnu. Pas de visée au 
 | Bordée normale | 1 boulet de 9 PV par flanc utilisé | Conserver comme référence |
 | Recharge indépendante bâbord/tribord | 2 s | Conserver au premier test |
 | Éperonnage | Jusqu'à 10 PV aux deux navires | Conserver comme référence |
-| Protection après touche | Aucune ; seule une immunité de 3 s au grappin et au soufre après en avoir subi un | Conserver [ACQUIS] |
+| Protection après touche | Aucune ; seule une immunité de 3 s au grappin après en avoir subi un | Conserver [ACQUIS] |
 | Réapparition | 3 s | Comparer 3 s et 1 s |
 | Protection de départ | 2 s | Conserver, tester interruption au tir |
 
@@ -122,47 +122,43 @@ Le jeu n'a pas de protection globale après une touche : chaque tir porte, et le
 
 ## 4. Armes et caisses
 
-### Organisation [ACQUIS]
+### Organisation [ACQUIS V3.2]
 
-Trois emplacements indépendants par navire : avant, flancs, arrière. La caisse annonce sa catégorie par forme, couleur et symbole. L'arme précise est tirée au hasard parmi les cinq armes de cette catégorie. Une caisse blanche répare.
+Deux emplacements par navire : **l'arme principale** (flancs) et **une seule arme secondaire**, qui est d'avant ou d'arrière. Deux sortes de caisses, posées sur un losange (les navires ont des anneaux ronds). L'arme précise est tirée au hasard dans la catégorie de la caisse et remplace la précédente. Il n'y a plus de caisse de réparation : seuls les ports réparent (§5).
 
-| Caisse | Emplacement | Commande |
-|---|---|---|
-| Bleue, en pointe | Avant | A |
-| Jaune, carrée | Flancs | LT/RT |
-| Rouge, tonneau | Arrière | B |
-| Blanche, croix verte | Réparation | Automatique |
+| Caisse | Emplacement | Armes possibles | Commande |
+|---|---|---|---|
+| Ivoire | Principale (flancs) | javelots, lance-flammes, bordées, mortier | LT/RT |
+| Violette | Secondaire | bélier, grappin (avant) ; mines, feu grégeois (arrière) | A (ou B) |
 
-Le flanc vide conserve toujours la bordée standard (pas de réserve commune de boulets dans la V3). A/B vides n'attaquent pas.
+Le flanc vide conserve toujours la bordée standard. Sans arme secondaire, A sert d'amarre près d'une bitte.
 
-[V3] Règles à uniformiser : une arme discrète possède des charges ; une arme continue ou défensive possède un temps d'utilisation. La prise d'une nouvelle caisse remplace immédiatement l'arme du même emplacement, sans interrompre les autres. Annoncer la prise et faire apparaître l'icône. Ne pas interrompre la navigation avec une sélection. Une caisse n'est consommée que par un joueur ; traiter les arrivées simultanées par distance au centre, puis règle d'égalité déterministe indépendante du numéro de joueur (tirage à graine).
+La caisse revient à son emplacement après 12 s, seulement lorsque la zone est libre. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée.
 
-La caisse revient à son emplacement après 12 s (réparation : 20 s), seulement lorsque la zone est libre. Les caisses ne doivent pas apparaître sous une coque ou dans une zone fermée. Les caisses voisines peuvent attirer plusieurs joueurs ; les points d'apparition ne doivent pas systématiquement favoriser un départ.
+Ne pas ajouter d'armes. **Huit armes sont actives** ; les sept autres (boulets ramés, canon de proue, soufre, appât à kraken, mur, huile, fumée) restent dans le code mais ne sortent plus des caisses. GPT suggère, si les tests montrent un manque de combinaisons, de faire revenir l'huile **à la place** d'une arme, pas en plus.
 
-Ne pas ajouter d'armes. Les quinze suivantes constituent la boîte à jouets initiale.
+### Catalogue V3 (les 15 armes ; seules les 8 actives sortent des caisses)
 
-### Catalogue V3
-
-Les valeurs ci-dessous sont **des candidats [TEST]**, pas les réglages actuels attestés. Quantité = charges pour les armes discrètes, durée cumulée d'activation pour les armes continues. Première session : utiliser les réglages constatés dans le code (avec instrumentations) ; expérimenter ces valeurs ensuite, par famille.
+Les armes archivées sont marquées *(archivée)*. Les valeurs ci-dessous sont **des candidats [TEST]**, pas les réglages actuels attestés. Quantité = charges pour les armes discrètes, durée cumulée d'activation pour les armes continues. Première session : utiliser les réglages constatés dans le code (avec instrumentations) ; expérimenter ces valeurs ensuite, par famille.
 
 | Arme | Fonction cible | Candidat de test | Contre-jeu et interaction |
 |---|---|---|---|
 | Mines (B) | Larguer une mine arrière | 3 charges ; armement 1 s ; 30 PV au centre | Gerbe visible ; tir ou baril déclenche la mine ; max. 2 actives par joueur |
 | Feu grégeois (B) | Laisser une traînée inflammable | 5 s d'activation ; flaques 4 s ; 4 PV/s, brûlure 2 s | Éviter la trace ; embrase l'huile et les barils |
-| Mur (B) | Déployer un écran arrière mobile | 6 s, vitesse 80 % | Arrête les projectiles qui frappent l'écran ; flanquer ou attendre ; aucune invulnérabilité générale |
-| Huile (B) | Créer une zone de dérive | 3 charges ; flaque 7 s | Freiner avant d'entrer, contourner ; devient feu si embrasée |
-| Fumée (B) | Créer un nuage de confusion | 3 charges ; nuage 5 s | Réduit la précision des tirs dans le nuage (dispersion plafonnée, pas de perte de pilotage). [ACQUIS] dispersion ajoutée de 12° |
+| Mur (B) *(archivée)* | Déployer un écran arrière mobile | 6 s, vitesse 80 % | Arrête les projectiles qui frappent l'écran ; flanquer ou attendre ; aucune invulnérabilité générale |
+| Huile (B) *(archivée)* | Créer une zone de dérive | 3 charges ; flaque 7 s | Freiner avant d'entrer, contourner ; devient feu si embrasée |
+| Fumée (B) *(archivée)* | Créer un nuage de confusion | 3 charges ; nuage 5 s | Réduit la précision des tirs dans le nuage (dispersion plafonnée, pas de perte de pilotage). [ACQUIS] dispersion ajoutée de 12° |
 | Javelots (LT/RT) | Projectile rapide et étroit | 6 charges partagées ; 14 PV | Anticiper / casser la ligne de vue ; toucher des objets explosifs |
 | Lance-flammes (LT/RT) | Jet court et continu | 6 s cumulées ; 10 PV/s à portée | Prendre de la distance ; enflamme huile et barils |
 | Bordées (LT/RT) | Éventail de trois projectiles | 5 tirs ; 5 PV par projectile | Forte couverture, moins de précision ; effet de zone par barils |
-| Boulets ramés (LT/RT) | Ralentir la manœuvre adverse | 5 tirs ; 7 PV, vitesse 65 % pendant 1,5 s | Contourner ou rompre la ligne de tir ; ralentissement non cumulable |
+| Boulets ramés (LT/RT) *(archivée)* | Ralentir la manœuvre adverse | 5 tirs ; 7 PV, vitesse 65 % pendant 1,5 s | Contourner ou rompre la ligne de tir ; ralentissement non cumulable |
 | Mortier (LT/RT) | Obus en cloche, zone de chute annoncée | 3 tirs ; délai visible 1,1 s ; 25 PV au centre | Sortir du cercle ; détonation possible des mines et barils |
 | Bélier (A) | Charge de proue et percussion | 3 charges ; 22 PV victime, 7 PV attaquant lors d'un choc valide | Esquiver ; ne pas doubler les dégâts de collision standard |
-| Canon de proue (A) | Tir frontal rectiligne | 5 tirs ; 12 PV | Quitter l'axe ; pratique pour poursuivre mais ne remplace pas les flancs |
+| Canon de proue (A) *(archivée)* | Tir frontal rectiligne | 5 tirs ; 12 PV | Quitter l'axe ; pratique pour poursuivre mais ne remplace pas les flancs |
 | Grappin physique (A) | Attirer, remorquer, pivoter | [ACQUIS] câble 3 s au plus, recharge 1 s ; candidat 2 s / 2 s | La cible conserve ses commandes ; traction bornée, rupture et ancrage (voir §5) |
-| Soufre (A) | Brouiller la précision du virage | [ACQUIS] barre affolée 4 s (le navire zigzague, garde à peu près son cap ; sans barre, il tourne) ; candidat 1,5 s | Éviter le nuage ; rotation modifiée, jamais imposée ; immunité spécifique de 3 s ensuite |
-| Appât à kraken (A) | Déclencher un tentacule local | 2 charges ; alerte 1,5 s ; 28 PV au centre | Quitter le cercle ; effet de zone sur tous, lanceur compris |
-| Réparation (blanc) | Restaurer la coque en passant dessus | +30 PV, plafond 100 PV, immédiat | Prévisible, disputable ; pas de stockage |
+| Soufre (A) *(archivée)* | Brouiller la précision du virage | [ACQUIS] barre affolée 4 s (le navire zigzague, garde à peu près son cap ; sans barre, il tourne) ; candidat 1,5 s | Éviter le nuage ; rotation modifiée, jamais imposée ; immunité spécifique de 3 s ensuite |
+| Appât à kraken (A) *(archivée)* | Déclencher un tentacule local | 2 charges ; alerte 1,5 s ; 28 PV au centre | Quitter le cercle ; effet de zone sur tous, lanceur compris |
+| Réparation (blanc) *(retirée)* | Remplacée par les ports de réparation | — | — |
 
 Les charges des deux flancs sont partagées, les recharges restent propres à chaque côté. Pour une arme continue, consommer le temps une fois par tick même si les deux gâchettes sont maintenues ; calibrer les dégâts par flanc et annoncer visuellement l'activité. Un emplacement épuisé revient à son fonctionnement standard sans input supplémentaire. Toute durée, recharge ou portée non spécifiée reste celle constatée dans le code jusqu'à décision explicite.
 
@@ -170,7 +166,7 @@ Les charges des deux flancs sont partagées, les recharges restent propres à ch
 
 - Aucun empilement multiplicatif de ralentissements : garder l'effet le plus fort. Consolider l'effet de rotation du soufre sans le cumuler avec lui-même.
 - Un effet continu possède une cadence stable (0,25 s candidat) et ne dépend pas du framerate. Les contacts d'un même jet ou d'une même flaque dans un tick ne multiplient pas les dégâts. Même type de feu : rafraîchie, pas de cumul ; huile embrasée et feu grégeois partagent l'état brûlure.
-- Le grappin et le soufre accordent chacun 3 s d'immunité spécifique après relâchement/fin ; pas de nouvelle immobilisation ou de rotation forcée. Faire un test spécifique lorsque plusieurs adversaires ciblent le même navire.
+- Le grappin (et le soufre, archivé) accordent chacun 3 s d'immunité spécifique après relâchement/fin ; pas de nouvelle immobilisation ou de rotation forcée. Faire un test spécifique lorsque plusieurs adversaires ciblent le même navire.
 - Les effets de contrôle ne peuvent jamais supprimer la possibilité de tourner ou de tirer, hormis pause, décompte de départ et naufrage.
 - Dégâts d'aire décroissants entre centre et bord, avec signal visible. Les impacts sont attribuables au joueur qui a déclenché l'action, voir §8.
 - Le tir ami (équipes et CTF) inflige 50 % des dégâts, effets hostiles attribués compris. Les contrôles nuisibles sur équipier suivent les mêmes limites. Un accident ne rapporte pas de point.
@@ -360,15 +356,16 @@ Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou
 
 ### Règles communes
 
-[ACQUIS] Vue d'ensemble inclinée ; une scène par carte et un seul espace de jeu partagé. Les trois cartes se choisissent dans le menu : Baie, Port et Bassin. Chacune a ses barils, son courant, ses bittes et ses deux ports de réparation.
+[ACQUIS] Vue d'ensemble inclinée ; une scène par carte et un seul espace de jeu partagé. Les quatre cartes se choisissent dans le menu : Baie, Port, Lagon et Bassin. Chacune a ses barils, ses bittes et ses ports de réparation. [ACQUIS 18 déc.] Toutes sont agrandies de 35 % (réglage `arena_scale` = 1,35), les navires gardant leur taille : la surface augmente d'environ 82 %. [TEST] Vérifier que les quatre joueurs se retrouvent, et ne jouent pas deux duels isolés (GPT).
 
 [V3] Une arène doit produire un style de combat distinct : zones de confrontation, routes secondaires, passages risqués, au moins une alternative à chaque fermeture dynamique. Les culs-de-sac existants peuvent être des lieux de butin à risque, mais pas des pièges sans contre-jeu. Une fermeture ne peut emprisonner définitivement un bateau. Les combinaisons carte/mode doivent toutes avoir un parcours valide et des emplacements de départ sûrs.
 
 | Carte | Dimensions | Identité | Modification V3 |
 |---|---:|---|---|
-| Bassin d'essai | 64 × 36 | Compact, affrontements immédiats | [ACQUIS] de retour dans le menu ; banc d'essai des systèmes |
-| Baie du Kraken | 110 × 62 | Grands espaces, récifs, criques et arches | Kraken et raccourcis interactifs |
-| Port de contrebande | 100 × 58 | Canaux étroits, ponts, Grand Bassin | Valoriser les ponts-levis et les pièges de chenaux |
+| Bassin d'essai | 86 × 49 | Compact, affrontements immédiats | [ACQUIS] de retour dans le menu ; banc d'essai des systèmes |
+| Baie du Kraken | 149 × 84 | Grands espaces, récifs, criques et arches | Kraken et raccourcis interactifs |
+| Port de contrebande | 135 × 78 | Canaux étroits, ponts, Grand Bassin | Valoriser les ponts-levis et les pièges de chenaux |
+| Lagon des Marées | 130 × 76 | La carte change avec la marée : grand large, puis quatre bassins et des siphons | [ACQUIS 18 déc.] |
 
 **Bassin d'essai.** Carte de référence pour valider la jouabilité sans nouvel habillage. Comparer la densité de rencontres et la lisibilité à celle des grandes cartes ; ne pas augmenter la surface pour simplement accueillir plus de décor.
 
@@ -379,6 +376,8 @@ Un dégât est un événement avec identifiants stables, tick, auteur (joueur ou
 [ACQUIS V3.1] **Visée** : dans les deux cas, la cible est choisie au moment du déclenchement (sa position prévue un demi-instant plus tard), puis la zone de frappe reste fixe pendant l'alerte. On peut donc toujours s'écarter. Pour un point sensible, l'ennemi doit être à 16 u du bras au moment du tir.
 
 [TEST] **Kraken automatique** (vigilance de GPT) : il vise les regroupements, qui sont les meilleures situations du jeu. Il ne faut pas que l'Œil du kraken punisse ceux qui jouent l'objectif. Au test, comparer la version A (automatique et points sensibles) à la version B (points sensibles seulement) avec la touche F2. Si B donne plus de combats directs, réduire la fréquence des frappes automatiques ou les réserver à certains modes.
+
+**Lagon des Marées [ACQUIS 18 déc., demande de Tanguy : « des concepts originaux »].** C'est un lagon tropical. La mer reste haute 26 s (dont 4 s d'alerte : les hauts-fonds clignotent et une note l'annonce), descend en 3 s, reste basse 16 s, puis remonte en 3 s. À marée basse, de grandes étendues de sable sortent : la barre centrale, les barres d'ouest et d'est, une plage autour de chaque île et deux langues de sable. Le lagon se coupe alors en quatre bassins reliés par six chenaux. Pendant la descente, ce qui flotte au-dessus du sable glisse vers l'eau profonde. À marée basse, deux paires de siphons s'ouvrent, l'une rose à carrés, l'autre menthe à ronds ; elles relient les bassins opposés en diagonale. Un navire ou un baril qui atteint le cœur d'un siphon ressort par son jumeau, avec son cap et sa vitesse ; le grappin lâche, et il faut 3 s avant de reprendre un siphon. Les bots ont deux cartes des chemins, une par marée. [TEST] Les siphons ne doivent pas permettre d'abuser des raccourcis en course ni rendre impossible l'interception d'un porteur de coffre (GPT). [PLUS TARD] Des plages moins géométriques et une aspiration plus marquée à l'ouverture des siphons.
 
 **Port de contrebande.** Canaux, huit culs-de-sac, Grand Bassin, Douane, phare. [ACQUIS selon journal] Ponts ouest/est levés 24 s, alerte sonore/lumineuse 4 s avant descente, descente 2,5 s, baissés 16 s, remontée 2,5 s. Collision active à mi-course selon le comportement documenté ; vérifier dans le code. En course, ouverts en permanence. [ACQUIS] Un bateau sous le tablier au moment où il se baisse est repoussé aussitôt hors du pont, sans dégâts (vérifié le 18 décembre). Le courant du port fait le tour des canaux et passe sous les ponts-levis ; un baril emporté attend devant un pont baissé. Le Grand Bassin doit rester une route praticable. Priorité aux barils et au grappling dans les canaux, pas à une troisième carte.
 
@@ -424,7 +423,7 @@ Canons, recharge, impact, coque, cloche, grappin, mèche et alerte kraken : sons
 
 - Pause par Start/Échap ; tous les menus utilisables à la manette.
 - Déconnexion manette : pause et message au joueur concerné ; conserver score et place, reconnexion sur confirmation ; option hôte de remplacer par bot si nécessaire.
-- Cartouche : coque, recharge indépendante des flancs, trois armes et charge/durée, score/progression. Afficher l'information près du navire si elle est indispensable dans la seconde.
+- Cartouche : coque, recharge indépendante des flancs, deux cases d'armes (principale ivoire, secondaire violette) avec leur charge ou leur durée, score ou progression. Afficher l'information près du navire si elle est indispensable dans la seconde.
 - Annonces : « +1 », arme obtenue, coque réparée, ponts et coffres. Éviter de couvrir le centre de l'arène ; ordre de priorité (danger immédiat, objectif, récompense).
 - Fin : podium et trois titres issus des événements — « Pilleur d'épaves », « Artificier involontaire », « Toujours à l'eau », « Largueur de mines », « Capitaine du chaos » (critères mesurables, pas de statistique inventée). Rejouer présélectionné ; changer carte, mode ou retour.
 - Entre manches : 3 à 5 s de tableau succinct, départ rapide, remise à zéro sauf résultats cumulés ; pas de long cinéma.
@@ -462,7 +461,7 @@ Conserver Godot 4 et GDScript typé. La simulation à pas fixe 60 Hz séparée d
 
 ### Tests obligatoires à chaque lot
 
-Maintenir les tests actuels (116 au 18/12 au soir, dont barils, grappin, soufre, kraken et points sensibles, courant, amarres, ports, crédit des naufrages et prolongation bornée) et ajouter les régressions du lot :
+Maintenir les tests actuels (126 au 18/12 au soir, dont deux caisses et secondaire unique, marée et siphons, barils, grappin, soufre, kraken et points sensibles, courant, amarres, ports, crédit des naufrages et prolongation bornée) et ajouter les régressions du lot :
 
 - tirs indépendants, recharge, dégâts, coque bornée, unique naufrage, retour sûr, protection ;
 - caisse disputée, remplacement, quantités, fin d'effet, attribution en chaîne même si initiateur coulé ;
@@ -490,12 +489,12 @@ Deux joueurs habitués aux jeux vidéo et deux joueurs occasionnels. Ils découv
 |---|---|---|
 | 0–5 | Installation et connexion des manettes | Valider le parcours à plusieurs |
 | 5–11 | Découverte dans le Bassin | Compréhension des commandes |
-| 11–20 | Chacun pour soi sur les trois cartes | Comparer les arènes |
-| 20–26 | Retour après naufrage en 3 s, puis en 1 s (touche F1) | Comparer le rythme |
-| 26–32 | Baie avec puis sans frappes automatiques du kraken (touche F2) | Comparer les comportements du décor |
-| 32–47 | Les quatre autres modes | Évaluer leur intérêt |
-| 47–54 | Revanche libre et discussion | Préférences spontanées |
-| 54–60 | Marge | Transitions et problèmes techniques |
+| 11–23 | Chacun pour soi sur les quatre cartes | Comparer les arènes |
+| 23–29 | Retour après naufrage en 3 s, puis en 1 s (touche F1) | Comparer le rythme |
+| 29–35 | Baie avec puis sans frappes automatiques du kraken (touche F2) | Comparer les comportements du décor |
+| 35–50 | Les quatre autres modes | Évaluer leur intérêt |
+| 50–55 | Revanche libre et retours | Préférences spontanées |
+| 55–60 | Marge | Transitions et problèmes techniques |
 
 Pour les comparaisons, garder la même carte et les mêmes réglages, sauf la variable testée. Les touches F1 et F2 (clavier) changent le réglage en pleine partie, avec une annonce à l'écran.
 
@@ -503,7 +502,8 @@ Pour les comparaisons, garder la même carte et les mêmes réglages, sauf la va
 - navigation comprise par chacun ;
 - tirs volontaires des deux côtés ;
 - chacun retrouve son navire après un zoom ;
-- les trois catégories de caisses comprises ;
+- les deux sortes de caisses comprises, et le bouton unique de l'arme secondaire ;
+- la marée anticipée au Lagon, et les siphons empruntés volontairement ;
 - mèche et danger des barils identifiés ;
 - au moins un usage créatif du grappin ;
 - dérive du courant comprise ;
@@ -511,7 +511,7 @@ Pour les comparaisons, garder la même carte et les mêmes réglages, sauf la va
 - les ports ne deviennent pas des refuges ;
 - au moins trois joueurs veulent rejouer spontanément.
 
-**À relever** : naufrages par arme et par élément du décor ; part des naufrages par le décor qui ne rapportent rien ; chaînes de plusieurs barils ; temps passé au port par joueur ; amarrages et grappins volontaires réussis ; temps passé loin des autres ; fois où un joueur perd son navire de vue ; naufrages jugés injustes.
+**À relever** : naufrages par arme et par élément du décor, en séparant bordée de base et arme « bordées », simple choc et charge au bélier, dégâts directs et contributions indirectes (une explosion qui pousse vers un choc) ; le mortier en particulier (GPT : à examiner ; si les humains le jugent faible, essayer une zone d'impact un peu plus grande **ou** un vol plus court, pas les deux) ; les collisions (servent-elles à désorienter avant une bordée, ou remplacent-elles le tir ?) ; dans l'Œil du kraken, le meilleur temps de contrôle (entre bots, 35 s au mieux sur 60 : essayer 30 à 40 s si les humains n'y arrivent pas non plus) ; part des naufrages par le décor qui ne rapportent rien ; chaînes de plusieurs barils ; temps passé au port par joueur ; amarrages et grappins volontaires réussis ; temps passé loin des autres ; fois où un joueur perd son navire de vue ; naufrages jugés injustes.
 
 **Trois questions à chacun, après la séance** : quel est le moment le plus drôle ? Qu'est-ce qui t'a le plus frustré ? À quel mode et sur quelle carte veux-tu rejouer ?
 
