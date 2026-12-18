@@ -40,6 +40,13 @@ var bridges: Array[PackedVector2Array] = []
 ## (rectangle drawbridge_rects). Toujours par paires symétriques.
 var drawbridges: Array[PackedVector2Array] = []
 var drawbridge_rects: Array[Rect2] = []
+## Courants marins : des boucles fermées (le courant suit l'ordre des points), leur largeur
+## et leur vitesse. Tout ce qui flotte dérive : navires, barils, mines.
+var currents: Array[PackedVector2Array] = []
+var current_width: Array[float] = []
+var current_speed: Array[float] = []
+## Ports de réparation : (x, y, rayon). On y reprend de la coque, lentement.
+var docks: Array[Vector3] = []
 
 
 ## L'arène demandée par son nom court : "kraken" (par défaut), "port" ou "bassin".
@@ -49,6 +56,37 @@ static func by_name(id: String, cfg: GameConfig) -> ArenaDef:
 	if id == "port":
 		return port_contrebande(cfg)
 	return baie_kraken(cfg)
+
+
+## Un courant en boucle elliptique, centré en c, tourné de rot (radians).
+## Parcouru dans le sens des aiguilles d'une montre vu d'en haut.
+func add_loop_current(c: Vector2, rx: float, ry: float, rot: float, width: float, speed: float, n := 36) -> void:
+	var pts := PackedVector2Array()
+	for i in n:
+		var t := TAU * i / n
+		pts.append(c + Vector2(cos(t) * rx, sin(t) * ry).rotated(rot))
+	currents.append(pts)
+	current_width.append(width)
+	current_speed.append(speed)
+
+
+## Un courant qui suit un circuit fermé de points (dans leur ordre).
+func add_path_current(pts: PackedVector2Array, width: float, speed: float) -> void:
+	currents.append(pts)
+	current_width.append(width)
+	current_speed.append(speed)
+
+
+## Une bitte d'amarrage (et son reflet).
+func add_bollard(x: float, y: float, mirrored := true) -> void:
+	add_rock(x, y, 0.45, "bitte", mirrored)
+
+
+## Un port de réparation (et son reflet).
+func add_dock(x: float, y: float, r: float, mirrored := true) -> void:
+	docks.append(Vector3(x, y, r))
+	if mirrored:
+		docks.append(Vector3(-x, -y, r))
 
 
 ## Ajoute un rectangle et, sauf demande contraire, son reflet par rapport au centre.
@@ -145,6 +183,12 @@ static func bassin_essai(cfg: GameConfig) -> ArenaDef:
 	a.flag_homes = [Vector2(-20, -13), Vector2(20, 13)]
 	a.race_grid = [Vector2(-5, -10.0), Vector2(-5, -6.5), Vector2(-8.5, -10.0), Vector2(-8.5, -6.5)]
 	a.race_heading = 0.0
+	# Courant en diagonale au milieu du bassin, en boucle allongée ; quatre bittes pour pivoter ;
+	# un port de réparation au pied de chaque jetée.
+	a.add_loop_current(Vector2.ZERO, 15.0, 3.4, -0.42, 4.5, 2.0)
+	a.add_bollard(-6.5, -13.0)
+	a.add_bollard(-21.0, -9.5)
+	a.add_dock(5.6, -14.0, 2.8)
 	return a
 
 
@@ -242,6 +286,14 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 	a.spawn_headings = [0.0, PI, PI * 0.5, -PI * 0.5]
 	a.target_spots = [Vector2(-27, 7.5), Vector2(27, -7.5), Vector2(-31, -3), Vector2(31, 3), Vector2(-12, -16),
 		Vector2(12, 16), Vector2(-40, 0.5), Vector2(40, -0.5)]
+	# Le maelström : un grand tourbillon autour du kraken. Il emporte navires et barils.
+	a.add_loop_current(Vector2.ZERO, 21.0, 12.5, 0.0, 6.0, 2.6)
+	# Bittes d'amarrage pour sortir du tourbillon en pivotant, ou surprendre un poursuivant.
+	a.add_bollard(8.5, 8.5)
+	a.add_bollard(27.0, 9.5)
+	a.add_bollard(-34.0, 21.0)
+	# Ports de réparation sur les côtes ouest et est.
+	a.add_dock(-49.0, -1.0, 3.2)
 	return a
 
 
@@ -306,4 +358,14 @@ static func port_contrebande(_cfg: GameConfig) -> ArenaDef:
 	# Départs : dans les canaux du nord et du sud, loin les uns des autres.
 	a.spawns = [Vector2(-37, -16.2), Vector2(37, 16.2), Vector2(37, -16.2), Vector2(-37, 16.2)]
 	a.spawn_headings = [0.0, PI, PI, 0.0]
+	# Le courant fait le tour des canaux, comme la course : il pousse les retardataires
+	# et emporte les barils de canal en canal.
+	a.add_path_current(PackedVector2Array([Vector2(-38.5, -16.2), Vector2(38.5, -16.2), Vector2(38.5, 16.2),
+		Vector2(-38.5, 16.2)]), 4.5, 1.8)
+	# Bittes sur les angles des quais, là où les canaux se croisent ; deux aux coins de la Douane.
+	a.add_bollard(-34.5, -12.5)
+	a.add_bollard(-34.5, 12.5)
+	a.add_bollard(4.1, -2.6)
+	# Ports de réparation contre les pontons du Grand Bassin : au milieu de la bataille.
+	a.add_dock(-19.5, -6.8, 2.6)
 	return a

@@ -52,6 +52,11 @@ var hook_anchor_on: bool = false
 var hook_floater: int = -1
 var hook_len: float = 0.0
 var hook_time: float = 0.0
+## Amarre lancée sans grappin (sur une bitte) : elle lâche seule au bout de moor_time.
+var moored: bool = false
+## Dans un port de réparation (index, -1 dehors), et horloge des « +1 » de coque.
+var dock: int = -1
+var repair_clock: float = 0.0
 ## Jets de feu en cours (flammes), pour l'affichage.
 var jet_left: bool = false
 var jet_right: bool = false

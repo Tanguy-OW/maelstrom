@@ -1,0 +1,217 @@
+class_name SeaFeatures
+extends Node3D
+## Ce que la mer ajoute au décor : les traînées d'écume qui suivent les courants,
+## les bittes d'amarrage et les ports de réparation. Tout est lu dans l'ArenaDef.
+
+const FOAM := Color(0.93, 0.97, 1.0)
+const ROPE := Color("c9a66b")
+const REPAIR_GREEN := Color("3e9a5e")
+const STREAK_GAP := 1.5
+
+var arena: ArenaDef
+var _sim: Simulation
+## Une entrée par courant : [MultiMesh, points, longueurs cumulées, longueur totale,
+## vitesse, largeur, positions des traînées le long du circuit, écarts latéraux].
+var _flows: Array = []
+var _rings: Array[MeshInstance3D] = []
+var _time := 0.0
+
+
+func setup(sim: Simulation) -> void:
+	_sim = sim
+	arena = sim.arena
+	for i in arena.currents.size():
+		_build_current(i)
+	for i in arena.rocks.size():
+		if arena.rock_kinds[i] == "bitte":
+			_build_bollard(Vector2(arena.rocks[i].x, arena.rocks[i].y))
+	for d in arena.docks:
+		_build_dock(Vector2(d.x, d.y), d.z)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for f in _flows:
+		_move_streaks(f, delta)
+	# Les ports : l'anneau respire doucement, plus fort quand quelqu'un s'y répare.
+	for i in _rings.size():
+		var busy := false
+		if _sim != null:
+			for s in _sim.ships:
+				if s.alive and s.dock == i:
+					busy = true
+		var ring := _rings[i]
+		var k := 1.0 + 0.04 * sin(_time * (5.0 if busy else 1.6))
+		ring.scale = Vector3(k, 0.15, k)
+		var m: StandardMaterial3D = ring.material_override
+		m.albedo_color.a = 0.85 if busy else 0.6
+
+
+# --- Courants ----------------------------------------------------------------
+
+func _build_current(i: int) -> void:
+	var pts := arena.currents[i]
+	var width := arena.current_width[i]
+	var cum: Array[float] = [0.0]
+	for k in pts.size():
+		cum.append(cum[k] + pts[k].distance_to(pts[(k + 1) % pts.size()]))
+	var total: float = cum[cum.size() - 1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + i
+	var along: Array[float] = []
+	var side: Array[float] = []
+	var lanes := 3
+	var count := int(total / STREAK_GAP)
+	for n in count:
+		for l in lanes:
+			along.append(n * STREAK_GAP + rng.randf_range(0.0, STREAK_GAP))
+			side.append((float(l) / (lanes - 1) - 0.5) * width * 0.62 + rng.randf_range(-0.3, 0.3))
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.0, 0.02, 0.1)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = FOAM
+	mesh.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = along.size()
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_flows.append([mm, pts, cum, total, arena.current_speed[i], width, along, side])
+
+
+func _move_streaks(f: Array, delta: float) -> void:
+	var mm: MultiMesh = f[0]
+	var pts: PackedVector2Array = f[1]
+	var cum: Array[float] = f[2]
+	var total: float = f[3]
+	var speed: float = f[4]
+	var along: Array[float] = f[6]
+	var side: Array[float] = f[7]
+	var seg := 0
+	for n in along.size():
+		along[n] = fmod(along[n] + speed * 1.1 * delta, total)
+	for n in along.size():
+		var s := along[n]
+		seg = _segment_at(cum, s)
+		var a := pts[seg]
+		var b := pts[(seg + 1) % pts.size()]
+		var dir := (b - a).normalized()
+		var t := (s - cum[seg]) / maxf(cum[seg + 1] - cum[seg], 0.001)
+		var p := a.lerp(b, t) + dir.orthogonal() * side[n]
+		# Chaque traînée naît, s'étire et s'efface : on lit le sens sans voir de flèches.
+		var life := fmod(s / 6.0 + n * 0.37, 1.0)
+		var fade := sin(life * PI)
+		var basis := Basis(Vector3.UP, -dir.angle()).scaled(Vector3(0.5 + 1.1 * fade, 1.0, 1.0))
+		mm.set_instance_transform(n, Transform3D(basis, Vector3(p.x, 0.06, p.y)))
+		mm.set_instance_color(n, Color(FOAM, 0.55 * fade))
+
+
+func _segment_at(cum: Array[float], s: float) -> int:
+	var lo := 0
+	var hi := cum.size() - 2
+	while lo < hi:
+		var mid := (lo + hi + 1) >> 1
+		if cum[mid] <= s:
+			lo = mid
+		else:
+			hi = mid - 1
+	return lo
+
+
+# --- Bittes d'amarrage -------------------------------------------------------
+
+func _on_quay(p: Vector2) -> bool:
+	for r in arena.islands:
+		if r.has_point(p):
+			return true
+	return false
+
+
+func _build_bollard(p: Vector2) -> void:
+	var root := Node3D.new()
+	var base_y := PortDressing.QUAY_H if _on_quay(p) else 0.35
+	root.position = Vector3(p.x, base_y, p.y)
+	add_child(root)
+	if base_y < 0.5:
+		# En pleine eau : un gros pieu de bois cerclé, la bitte posée dessus.
+		DioramaModels.add(root, ToyModels.cyl(0.42, 0.46, 1.4, 10), DioramaModels.mat(DioramaModels.DOCK_WOOD_DARK), Vector3(0, -0.6, 0))
+		DioramaModels.add(root, ToyModels.cyl(0.47, 0.47, 0.08, 10), DioramaModels.mat(DioramaModels.IRON), Vector3(0, -0.05, 0))
+	var iron := DioramaModels.mat(Color("34363c"))
+	DioramaModels.add(root, ToyModels.cyl(0.2, 0.24, 0.55, 10), iron, Vector3(0, 0.3, 0))
+	DioramaModels.add(root, ToyModels.cyl(0.32, 0.2, 0.14, 10), iron, Vector3(0, 0.62, 0))
+	DioramaModels.add(root, ToyModels.cyl(0.25, 0.32, 0.06, 10), iron, Vector3(0, 0.72, 0))
+	# Un tour d'amarre en attente, couleur chanvre : on voit que c'est fait pour s'y attacher.
+	var rope := TorusMesh.new()
+	rope.inner_radius = 0.2
+	rope.outer_radius = 0.3
+	DioramaModels.add(root, rope, DioramaModels.mat(ROPE), Vector3(0, 0.22, 0))
+
+
+# --- Ports de réparation -----------------------------------------------------
+
+func _build_dock(p: Vector2, r: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, 0.0, p.y)
+	add_child(root)
+	# L'ouverture du port regarde vers le large (le centre de la carte).
+	var open := (-p).normalized() if p.length() > 0.1 else Vector2.RIGHT
+	var wood := DioramaModels.mat(DioramaModels.DOCK_WOOD)
+	var dark := DioramaModels.mat(DioramaModels.DOCK_WOOD_DARK)
+	var posts := 7
+	var prev := Vector2.INF
+	var front := Vector2(0, -INF)
+	for k in posts:
+		var ang := open.angle() + deg_to_rad(65.0) + deg_to_rad(230.0) * k / (posts - 1)
+		var q := Vector2.from_angle(ang) * (r + 0.35)
+		DioramaModels.add(root, ToyModels.cyl(0.16, 0.18, 1.5, 8), dark, Vector3(q.x, 0.3, q.y))
+		if q.y > front.y:
+			front = q
+		if prev != Vector2.INF:
+			# Passerelle de planches entre deux pieux, à l'extérieur de l'anneau.
+			var mid := (prev + q) * 0.5 * 1.12
+			var plank := DioramaModels.add(root, ToyModels.box(Vector3(prev.distance_to(q) + 0.3, 0.1, 0.7)), wood,
+				Vector3(mid.x, 0.55, mid.y))
+			plank.rotation.y = -(q - prev).angle()
+		prev = q
+	# Le mât du chantier : un fanion vert à croix blanche, sur le pieu le plus proche de la
+	# caméra pour qu'aucun toit ne le cache.
+	var back := -open * (r + 0.9)
+	var mast := front * 1.08
+	DioramaModels.add(root, ToyModels.cyl(0.08, 0.09, 3.6, 6), dark, Vector3(mast.x, 1.8, mast.y))
+	var flag := Node3D.new()
+	flag.position = Vector3(mast.x, 3.2, mast.y)
+	root.add_child(flag)
+	DioramaModels.add(flag, ToyModels.box(Vector3(1.1, 0.7, 0.05)), Palette.flat(REPAIR_GREEN), Vector3(0.6, 0, 0))
+	DioramaModels.add(flag, ToyModels.box(Vector3(0.7, 0.16, 0.06)), Palette.flat(Color("f4ead2")), Vector3(0.6, 0, 0.05))
+	DioramaModels.add(flag, ToyModels.box(Vector3(0.16, 0.5, 0.06)), Palette.flat(Color("f4ead2")), Vector3(0.6, 0, 0.05))
+	# Planches et tonneau de goudron sur la passerelle du fond.
+	var side := back.orthogonal().normalized()
+	var stack := back + side * 1.2
+	for n in 3:
+		DioramaModels.add(root, ToyModels.box(Vector3(1.3, 0.1, 0.3)), wood, Vector3(stack.x, 0.66 + n * 0.11, stack.y + n * 0.05))
+	var keg := DioramaModels.barrel(1.0)
+	keg.position = Vector3(back.x - side.x * 1.1, 0.6, back.y - side.y * 1.1)
+	root.add_child(keg)
+	# L'anneau sur l'eau : la place où l'on se répare.
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = r - 0.12
+	tm.outer_radius = r + 0.08
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.15, 1)
+	ring.position = Vector3(0, 0.05, 0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(Color("bfe8b0"), 0.4)
+	ring.material_override = m
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	_rings.append(ring)

@@ -98,6 +98,15 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 - Un baril neuf revient à sa place 9 s plus tard.
 - Les bots tirent sur un baril quand un ennemi est à côté.
 
+## 6 ter. Courant, bittes d'amarrage, ports de réparation (18 décembre)
+
+- **Courant marin** : des veines d'eau qui emportent tout ce qui flotte (navires, barils, mines), à 1,8 à 2,6 unités par seconde. On les voit à leurs traînées d'écume qui filent dans le sens du courant. On garde la barre : on peut lutter contre le courant ou s'en servir pour aller plus vite.
+  - Baie : **le maelström**, un grand tourbillon autour du kraken, dans le sens des aiguilles d'une montre.
+  - Port : le courant fait le tour des canaux, comme la course.
+  - Bassin : une boucle en diagonale au milieu.
+- **Bittes d'amarrage** (6 par carte) : un poteau de fonte avec un tour d'amarre. Sans arme à la proue, A lance une amarre sur la bitte la plus proche (7,5 unités au plus) et le navire pivote autour pendant 2,5 s. Ça sert à faire un virage en épingle, à semer un poursuivant ou à placer une bordée surprise. Le grappin s'y accroche aussi. Les bots s'en servent pour présenter le flanc.
+- **Ports de réparation** (2 par carte, face à face) : un anneau sur l'eau, des pieux, une passerelle et un fanion vert à croix blanche. Presque immobile dedans (moins de 3 unités par seconde), on reprend 2,5 points de coque par seconde, soit 40 s pour une coque vide. On n'y est pas protégé. Les bots abîmés y vont quand le port est plus proche qu'une caisse de soin et que personne n'est tout près.
+
 ## 7. Les cartes
 
 - **Baie du Kraken** : la grande carte de référence, environ trois fois plus grande que l'arène d'essai.
@@ -152,9 +161,9 @@ Il n'y a pas de niveaux de difficulté.
 
 ## 11. Ce qui n'est pas fait, ou pas encore vérifié
 
-- **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs sont faits depuis le 18 décembre (section 6 bis). Le courant et les points d'amarrage ne le sont pas.
+- **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs, le courant et les points d'amarrage sont faits depuis le 18 décembre (sections 6 bis et 6 ter).
 - **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
-- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (99) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (106) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
 - **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
 - **Réglages jamais mesurés avec des humains** : nombre de tours de la course, durées des armes, puissance des barils, fréquence du kraken. Entre bots, sur 18 parties de 3 minutes (le 18 décembre), il y a 8 à 16 naufrages par partie ; le meilleur joueur en fait 2 à 7, un camp 2 à 8. D'où les objectifs ramenés à 7 (chacun pour soi) et 8 (équipes).

@@ -204,6 +204,8 @@ func step(commands: Dictionary) -> void:
 			if c.timer <= 0.0:
 				c.active = true
 				_emit("supply_back", {"author": -1, "target": c.id, "pos": c.pos})
+	_drift()
+	_tick_docks()
 	_update_hooks(commands)
 
 	# 2) Collisions (deux passes pour les empilements).
@@ -641,6 +643,9 @@ func _respawn(s: ShipState) -> void:
 	s.hook_target = -1
 	s.hook_anchor_on = false
 	s.hook_floater = -1
+	s.moored = false
+	s.dock = -1
+	s.repair_clock = 0.0
 	s.rear = ""
 	s.main = ""
 	s.front = ""
@@ -811,6 +816,9 @@ func _use_rear(s: ShipState, cmd: PlayerCommand) -> void:
 func _use_front(s: ShipState, cmd: PlayerCommand) -> void:
 	var w := s.front
 	if w == "":
+		# Rien à la proue : A lance une amarre sur la bitte la plus proche.
+		if cmd.front_pressed and s.front_cd <= 0.0 and s.hook_target < 0 and not s.hook_anchor_on and s.hook_floater < 0:
+			_moor(s)
 		return
 	var bow := s.bow_point(cfg.ship_half_length)
 	var fwd := s.forward()
@@ -1107,6 +1115,9 @@ func _update_hooks(commands: Dictionary) -> void:
 			_break_hook(s)
 			continue
 		s.hook_time += dt
+		if s.moored and s.hook_time > cfg.moor_time:
+			_break_hook(s)
+			continue
 		var end := s.hook_anchor
 		var t: ShipState = null
 		var fl: FloaterState = null
@@ -1235,10 +1246,14 @@ func _break_hook(s: ShipState) -> void:
 	s.hook_target = -1
 	s.hook_anchor_on = false
 	s.hook_floater = -1
+	s.moored = false
 	s.front_cd = maxf(s.front_cd, 0.4)
 	_emit("hook_break", {"author": s.slot, "target": -1, "pos": s.pos})
 
 func _cable_blocked(a: Vector2, b: Vector2, s: ShipState) -> bool:
+	# Une bitte est plantée sur le quai : le dernier bout de l'amarre passe au-dessus.
+	if s.hook_anchor_on and a.distance_to(b) > 1.2:
+		b -= (b - a).normalized() * 1.0
 	for rock in arena.rocks:
 		var c := Vector2(rock.x, rock.y)
 		if s.hook_anchor_on and c.distance_to(s.hook_anchor) <= rock.z + 0.5:
@@ -1380,6 +1395,95 @@ func _tick_kraken() -> void:
 	sh.flight = cfg.kraken_warn
 	shells.append(sh)
 	_emit("kraken_warn", {"author": -1, "target": sh.id, "pos": sh.target})
+
+
+# --- Courants, amarres, ports ------------------------------------------------
+
+## Le courant au point p (vecteur vitesse), nul hors des courants.
+## Plein au milieu de la veine, il faiblit vers les bords.
+func current_at(p: Vector2) -> Vector2:
+	for i in arena.currents.size():
+		var pts := arena.currents[i]
+		var half := arena.current_width[i] * 0.5
+		var best := INF
+		var dir := Vector2.ZERO
+		for k in pts.size():
+			var a := pts[k]
+			var b := pts[(k + 1) % pts.size()]
+			var d := Geom.closest_on_segment(p, a, b).distance_to(p)
+			if d < best:
+				best = d
+				dir = (b - a).normalized()
+		if best < half:
+			return dir * arena.current_speed[i] * (1.0 - smoothstep(0.5, 1.0, best / half))
+	return Vector2.ZERO
+
+
+## Tout ce qui flotte dérive avec le courant.
+func _drift() -> void:
+	if arena.currents.is_empty():
+		return
+	for s in ships:
+		if s.alive:
+			s.pos += current_at(s.pos) * dt
+	for f in floaters:
+		if f.active:
+			f.pos += current_at(f.pos) * dt
+	for m in mines:
+		m.pos += current_at(m.pos) * dt
+
+
+## Amarre sur une bitte : le navire pivote autour, comme au grappin, puis elle lâche.
+func _moor(s: ShipState) -> void:
+	var bow := s.bow_point(cfg.ship_half_length)
+	var best := cfg.moor_range
+	var at := Vector2.INF
+	for i in arena.rocks.size():
+		if arena.rock_kinds[i] != "bitte":
+			continue
+		var c := Vector2(arena.rocks[i].x, arena.rocks[i].y)
+		var d := c.distance_to(s.pos)
+		if d < best and not _cable_blocked(bow, c - (c - bow).normalized() * 1.0, s):
+			best = d
+			at = c
+	if at == Vector2.INF:
+		return
+	s.hook_anchor = at
+	s.hook_anchor_on = true
+	s.moored = true
+	s.hook_time = 0.0
+	s.hook_len = maxf(bow.distance_to(at), 2.0)
+	s.front_cd = 0.3
+	_emit("moor", {"author": s.slot, "target": -1, "pos": at})
+
+
+## Ports de réparation : presque immobile dedans, on reprend lentement de la coque.
+## Un « repair » par point de coque regagné (toutes les quelques dixièmes), pour la vue.
+func _tick_docks() -> void:
+	for s in ships:
+		if not s.alive:
+			s.dock = -1
+			continue
+		var inside := -1
+		for i in arena.docks.size():
+			var d := arena.docks[i]
+			if s.pos.distance_to(Vector2(d.x, d.y)) < d.z:
+				inside = i
+				break
+		if inside != s.dock:
+			s.dock = inside
+			s.repair_clock = -1.0
+		if inside < 0 or s.vel.length() > cfg.dock_max_speed or s.hull >= cfg.ship_hull:
+			continue
+		if s.repair_clock < 0.0:
+			# Annoncé une fois, quand la réparation commence vraiment (pas en passant).
+			s.repair_clock = 0.0
+			_emit("dock_enter", {"author": s.slot, "target": s.slot, "pos": s.pos})
+		s.hull = minf(cfg.ship_hull, s.hull + cfg.dock_repair * dt)
+		s.repair_clock += dt
+		if s.repair_clock >= 1.0:
+			s.repair_clock -= 1.0
+			_emit("repair", {"author": s.slot, "target": s.slot, "pos": s.pos})
 
 
 ## Explosion en zone : dégâts plus forts au centre, recul, mines et huile touchées.

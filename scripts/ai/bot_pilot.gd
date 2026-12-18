@@ -78,7 +78,17 @@ func command(sim: Simulation) -> PlayerCommand:
 		goal = supply.pos
 		want = (goal - s.pos).normalized()
 		target = null if dry and s.pos.distance_to(supply.pos) < 30.0 else target
-	if want != Vector2.ZERO:
+	# Port de réparation : abîmé, il y file et s'y tient tranquille, sauf si on l'y attaque.
+	var dock := _wanted_dock(sim, s, dry, supply)
+	var docked := false
+	if dock != Vector2.INF:
+		goal = dock
+		want = (dock - s.pos).normalized()
+		target = null
+		if s.pos.distance_to(dock) < 1.6:
+			want = Vector2.ZERO
+			docked = true
+	if want != Vector2.ZERO or docked:
 		pass
 	elif target == null:
 		# Personne à chasser : il croise dans la baie.
@@ -330,6 +340,31 @@ func _main_reach(cfg: GameConfig, w: String) -> float:
 	return cfg.cannon_range
 
 
+## Le port où aller se réparer, ou INF : abîmé, port plus proche que la caisse de soin,
+## personne tout près ; une fois dedans, il y reste jusqu'aux trois quarts de la coque.
+func _wanted_dock(sim: Simulation, s: ShipState, dry: bool, supply: SupplyState) -> Vector2:
+	if sim.arena.docks.is_empty() or sim.mode == "course" or carries_flag_of(sim, s):
+		return Vector2.INF
+	var staying := s.dock >= 0 and s.hull < sim.cfg.ship_hull * 0.75
+	if not dry and not staying:
+		return Vector2.INF
+	var best := Vector2.INF
+	for d in sim.arena.docks:
+		var c := Vector2(d.x, d.y)
+		if best == Vector2.INF or s.pos.distance_to(c) < s.pos.distance_to(best):
+			best = c
+	if supply != null and supply.kind == "soin" and s.pos.distance_to(supply.pos) < s.pos.distance_to(best) and not staying:
+		return Vector2.INF
+	for o in sim.ships:
+		if o.alive and sim.is_enemy(o.slot, s.slot) and o.pos.distance_to(s.pos) < 8.0:
+			return Vector2.INF
+	return best
+
+
+func carries_flag_of(sim: Simulation, s: ShipState) -> bool:
+	return sim.carries_flag(s.slot)
+
+
 ## Un baril sur un flanc, un ennemi tout près de lui, et nous assez loin : feu.
 func _shoot_barrel(sim: Simulation, s: ShipState, c: PlayerCommand, reach: float) -> void:
 	var cfg := sim.cfg
@@ -361,6 +396,16 @@ func _use_front(sim: Simulation, s: ShipState, c: PlayerCommand, target: ShipSta
 	var cfg := sim.cfg
 	var ahead := dir.dot(s.forward())
 	match s.front:
+		"":
+			# Une bitte tout près et la proie droit devant ou derrière : on pivote pour
+			# lui présenter le flanc.
+			if absf(side) < 0.5 and dist < 14.0 and s.front_cd <= 0.0 and _hook_wait <= 0.0 and not s.hook_anchor_on:
+				for i in sim.arena.rocks.size():
+					if sim.arena.rock_kinds[i] == "bitte" and Vector2(sim.arena.rocks[i].x, sim.arena.rocks[i].y).distance_to(s.pos) < cfg.moor_range * 0.7:
+						if rng.randf() < 0.1:
+							c.front_pressed = true
+							_hook_wait = 3.0
+						break
 		"belier":
 			if ahead > 0.9 and dist < 10.0:
 				c.front_held = true

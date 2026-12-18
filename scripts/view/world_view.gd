@@ -67,6 +67,7 @@ var sfx: Sfx
 var _ships: Dictionary = {}
 var _balls: Dictionary = {}
 var _floaters: Dictionary = {}
+var _sea: SeaFeatures
 var _ball_mesh: SphereMesh
 var _ball_mat: Material
 var _arena_root: Node3D
@@ -121,6 +122,7 @@ func reset(p_sim: Simulation) -> void:
 		_cam_ready = false
 		_fit_camera()
 	weapons.reset(sim)
+	_sea._sim = sim
 	for d in [_ships, _balls, _floaters]:
 		for k in d.keys():
 			d[k].queue_free()
@@ -313,6 +315,11 @@ func handle_events(events: Array[Dictionary]) -> void:
 				sfx.play("ram", -4.0)
 			"barrel_lit":
 				sfx.play("pop", -6.0)
+			"moor":
+				fx.splash(p, 0.5)
+				sfx.play("thud", -10.0)
+			"repair":
+				fx.pop(p, SeaFeatures.REPAIR_GREEN.lightened(0.3))
 			"kraken_warn":
 				fx.splash(p, 1.0)
 				sfx.play("splash", -4.0)
@@ -561,6 +568,9 @@ func _build_arena() -> void:
 	_water_mat = sm
 	_arena_name = sim.arena.name
 	ArenaDressing.build(_arena_root, sim.arena)
+	_sea = SeaFeatures.new()
+	_arena_root.add_child(_sea)
+	_sea.setup(sim)
 	_apply_theme()
 
 

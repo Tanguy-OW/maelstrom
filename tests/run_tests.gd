@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_targets_respawn()
 	_test_barrels()
 	_test_kraken_strikes()
+	_test_sea()
 	_test_match_rules()
 	_test_hill()
 	_test_race()
@@ -352,6 +353,48 @@ func _test_kraken_strikes() -> void:
 		calm.step({})
 		any += _events(calm, "kraken_warn")
 	_check(any == 0, "pas de kraken dans le port")
+
+
+func _test_sea() -> void:
+	print("Courant, amarres, ports")
+	# Courant : un navire sans barre et un baril dérivent dans le sens de la veine.
+	var sim := _open_sim()
+	sim.arena.add_path_current(PackedVector2Array([Vector2(-20, 0), Vector2(20, 0), Vector2(20, 8), Vector2(-20, 8)]), 4.0, 2.0)
+	var a := sim.add_ship(0)
+	_place(a, Vector2(-10, 0), PI * 0.5)
+	var k := _keg(sim, Vector2(0, 0))
+	_run(sim, 2.0)
+	_check(a.pos.x > -7.0 and k.pos.x > 3.0, "le courant emporte navire et baril (%.1f, %.1f)" % [a.pos.x + 10.0, k.pos.x])
+	_check(sim.current_at(Vector2(0, 5)) == Vector2.ZERO, "hors de la veine, pas de courant")
+	# Amarre : sans arme à la proue, A près d'une bitte fait pivoter le navire.
+	sim = _open_sim()
+	sim.arena.add_bollard(0.0, -6.0, false)
+	a = sim.add_ship(0)
+	_place(a, Vector2(-3, -1), 0.0)
+	a.vel = Vector2(8, 0)
+	sim.step({0: _press(true)})
+	_check(a.hook_anchor_on and a.moored, "A près d'une bitte : l'amarre est lancée")
+	var h0 := a.heading
+	_run(sim, 1.2, {0: _cmd(Vector2.RIGHT)})
+	var d := a.bow_point(cfg.ship_half_length).distance_to(Vector2(0, -6))
+	_check(d < a.hook_len + 0.3 and a.pos.y < -2.0, "le navire tourne autour de la bitte au lieu de filer tout droit (y %.1f)" % a.pos.y)
+	_run(sim, cfg.moor_time)
+	_check(not a.hook_anchor_on, "l'amarre lâche d'elle-même")
+	# Port : immobile, on reprend de la coque ; en passant vite, rien.
+	sim = _open_sim()
+	sim.arena.add_dock(0.0, 0.0, 3.0, false)
+	a = sim.add_ship(0)
+	_place(a, Vector2.ZERO, 0.0)
+	a.hull = 40.0
+	_run(sim, 4.0)
+	_check(absf(a.hull - (40.0 + cfg.dock_repair * 4.0)) < 1.0, "au port, la coque remonte lentement (%.1f)" % a.hull)
+	a.hull = 40.0
+	_place(a, Vector2(-2.5, 0), 0.0)
+	a.vel = Vector2(9, 0)
+	a.hull = 40.0
+	sim.step({0: _cmd(Vector2.RIGHT)})
+	sim.step({0: _cmd(Vector2.RIGHT)})
+	_check(a.hull <= 40.0, "en passant à toute vitesse, on ne répare pas")
 
 
 func _test_targets_respawn() -> void:

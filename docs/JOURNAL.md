@@ -243,3 +243,14 @@ GPT a audité toute la documentation. Son reproche principal : le jeu a perdu le
 - **Bassin d'essai** de retour au menu, à côté des deux autres cartes.
 - **Objectifs** : 7 naufrages en chacun pour soi, 8 en équipes. Mesure sur 18 parties de 3 minutes entre bots : 8 à 16 naufrages par partie, 2 à 7 pour le meilleur joueur, 2 à 8 pour un camp.
 - **Tests** : 99 réussis. Ceux du grappin et du soufre ont été réécrits pour les nouvelles règles, et des tests ont été ajoutés pour les barils (chaîne, attribution, retour, mèche dans le feu) et pour le kraken.
+
+## Courant, bittes d'amarrage, ports de réparation (18 déc.)
+
+Demande de Tanguy : ajouter le courant et les points d'amarrage de la bible, et des ports où l'on se répare lentement en restant vulnérable.
+
+- **Courant** : boucles fermées dans l'ArenaDef. Le maelström autour du kraken (2,6 u/s), le tour des canaux du port (1,8 u/s) et une boucle en diagonale dans le Bassin (2,0 u/s). La dérive est ajoutée à la position de tout ce qui flotte, sans toucher à la barre. À l'écran, des traînées d'écume (MultiMesh) filent dans le sens du courant.
+- **Bittes d'amarrage** : des rochers de type « bitte » (rayon 0,45), donc aussi des points d'ancrage pour le grappin. Sans arme d'avant, A lance une amarre à 7,5 u au plus, et le navire pivote 2,5 s. Dans le port, elles sont plantées sur les angles des quais, et l'amarre passe au-dessus du dernier mètre de quai.
+- **Ports de réparation** : 2,5 PV/s à moins de 3 u/s, sans protection. L'annonce « Réparation au port » n'apparaît que quand la réparation commence. Les bots abîmés y vont quand personne n'est tout près.
+- **Mesure entre bots** (18 parties de 3 min) : 8 à 16 naufrages, 2 à 24 amarres et 0 à 57 points de coque réparés au port par partie. Toutes les parties vont à leur terme.
+- **Tests** : 106 réussis (courant, amarre, port).
+- GPT a envoyé une bible V3, rangée dans docs/BIBLE-V3-proposition-GPT.md. Elle n'est pas encore adoptée : elle a été écrite avant les ajouts du jour et reprend l'erreur sur la protection de 3 s.

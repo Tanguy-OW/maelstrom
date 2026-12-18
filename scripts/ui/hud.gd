@@ -359,6 +359,8 @@ func handle_events(events: Array) -> void:
 					_pop_plus(author, e["pos"])
 				_feed_row(author, target, cause)
 				_last_cause.erase(target)
+			"dock_enter":
+				_pop_text(e["author"], e["pos"], "Réparation au port")
 			"pickup":
 				var who: int = e["author"]
 				_pickups[who] = _pickups.get(who, 0) + 1

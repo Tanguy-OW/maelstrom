@@ -176,6 +176,13 @@ extends Resource
 @export var kraken_first: float = 12.0
 @export var kraken_period: float = 14.0
 @export var kraken_warn: float = 2.0
+## Bittes d'amarrage : sans arme d'avant, A lance une amarre sur la bitte la plus proche
+## (à moins de moor_range) et le navire pivote autour, le temps de moor_time.
+@export var moor_range: float = 7.5
+@export var moor_time: float = 2.5
+## Ports de réparation : on y reprend lentement de la coque, à condition d'y rester presque immobile.
+@export var dock_repair: float = 2.5
+@export var dock_max_speed: float = 3.0
 
 @export_group("Manches")
 @export var match_time: float = 180.0
