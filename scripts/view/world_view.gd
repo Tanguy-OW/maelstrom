@@ -442,7 +442,7 @@ func _build_environment() -> void:
 	sun.shadow_opacity = 0.8
 	sun.shadow_blur = 0.8
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
 	camera = Camera3D.new()
 	# Perspective à objectif serré : effet maquette, sans déformation.

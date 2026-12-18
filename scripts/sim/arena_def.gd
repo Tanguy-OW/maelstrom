@@ -53,11 +53,67 @@ var docks: Array[Vector3] = []
 
 ## L'arène demandée par son nom court : "kraken" (par défaut), "port" ou "bassin".
 static func by_name(id: String, cfg: GameConfig) -> ArenaDef:
+	var a: ArenaDef
 	if id == "bassin":
-		return bassin_essai(cfg)
-	if id == "port":
-		return port_contrebande(cfg)
-	return baie_kraken(cfg)
+		a = bassin_essai(cfg)
+	elif id == "port":
+		a = port_contrebande(cfg)
+	else:
+		a = baie_kraken(cfg)
+	a.scale_by(cfg.arena_scale)
+	return a
+
+
+## Agrandit toute la carte autour de son centre. Les navires ne changent pas : la mer, les
+## îles, les quais et les canaux grandissent ; les bittes et les ports gardent leur taille
+## (ils sont à l'échelle des navires).
+func scale_by(k: float) -> void:
+	if is_equal_approx(k, 1.0):
+		return
+	size *= k
+	for i in islands.size():
+		islands[i] = Rect2(islands[i].position * k, islands[i].size * k)
+	for i in rocks.size():
+		var r := rocks[i]
+		rocks[i] = Vector3(r.x * k, r.y * k, r.z if rock_kinds[i] == "bitte" else r.z * k)
+	spawns = _scaled(spawns, k)
+	target_spots = _scaled(target_spots, k)
+	ammo_spots = _scaled(ammo_spots, k)
+	pickup_spots = _scaled(pickup_spots, k)
+	weapon_spots = _scaled(weapon_spots, k)
+	hill_spots = _scaled(hill_spots, k)
+	race_grid = _scaled(race_grid, k)
+	flag_homes = _scaled(flag_homes, k)
+	kraken_lures = _scaled(kraken_lures, k)
+	for i in race_gates.size():
+		race_gates[i] = _scaled_p(race_gates[i], k)
+	for i in arms.size():
+		arms[i] = _scaled_p(arms[i], k)
+	for i in bridges.size():
+		bridges[i] = _scaled_p(bridges[i], k)
+	for i in drawbridges.size():
+		drawbridges[i] = _scaled_p(drawbridges[i], k)
+	for i in drawbridge_rects.size():
+		drawbridge_rects[i] = Rect2(drawbridge_rects[i].position * k, drawbridge_rects[i].size * k)
+	for i in currents.size():
+		currents[i] = _scaled_p(currents[i], k)
+		current_width[i] *= k
+	for i in docks.size():
+		docks[i] = Vector3(docks[i].x * k, docks[i].y * k, docks[i].z)
+
+
+static func _scaled(pts: Array[Vector2], k: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for p in pts:
+		out.append(p * k)
+	return out
+
+
+static func _scaled_p(pts: PackedVector2Array, k: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(p * k)
+	return out
 
 
 ## Un courant en boucle elliptique, centré en c, tourné de rot (radians).

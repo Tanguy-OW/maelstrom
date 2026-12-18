@@ -302,3 +302,7 @@ Il s'agit de la liste graphique du deuxième audit de GPT : mieux hiérarchiser 
 - **HUD** : pièce du score plus grosse (chiffre 32 au lieu de 24), barre de coque plus haute, boulets et tuiles d'armes plus grands.
 - **Câble** : corde torsadée (torons clairs et sombres en spirale), qui luit un instant quand le croc mord.
 - **Pas fait** : visage du kraken, falaises et végétation (passe artistique future, après le test).
+
+## Cartes agrandies (18 déc., après le premier essai de Tanguy)
+
+Tanguy : « les cartes sont vraiment trop petites ». Les trois cartes sont agrandies de 35 % (réglage `arena_scale` = 1,35) : la mer, les îles, les quais, les canaux, les courants et les bras du kraken. Les navires, les bittes et les ports de réparation gardent leur taille. La caméra suit déjà les navires : elle se rapproche quand ils se regroupent et ne montre la carte entière que s'ils s'éparpillent. Avec les bots (18 parties), toutes les parties vont à leur terme, avec 9 à 16 naufrages.

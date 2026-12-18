@@ -139,7 +139,8 @@ static func _props(root: Node3D, arena: ArenaDef, r: Rect2, rng: RandomNumberGen
 			root.add_child(cr)
 	# Grue sur le quai qui donne sur le Bassin (côté le plus proche du centre).
 	var c := r.get_center()
-	if absf(c.x) < 30.0 and absf(c.y) < 12.0:
+	var kk := arena.size.x / 100.0
+	if absf(c.x) < 30.0 * kk and absf(c.y) < 12.0 * kk:
 		var g := PortModels.crane()
 		var side := -signf(c.x)
 		g.position = Vector3(r.end.x - 0.45 if side > 0 else r.position.x + 0.45, y, c.y + 1.5)

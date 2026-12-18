@@ -59,6 +59,9 @@ extends Resource
 @export var target_damping: float = 1.5
 
 @export_group("Arène")
+## Agrandissement de toutes les cartes (Tanguy, 18 déc. : « les cartes sont vraiment trop
+## petites »). Les navires gardent leur taille ; tout le décor s'écarte et grandit.
+@export var arena_scale: float = 1.35
 @export var arena_width: float = 64.0
 @export var arena_height: float = 36.0
 
