@@ -90,16 +90,13 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 		f.prev_pos = spot
 		f.hp = cfg.target_hp
 		floaters.append(f)
-	# Caisses : blanches (réparation) au fond des criques, jaunes (flancs) au creux des
-	# bras du kraken, rouges (arrière) et bleues (avant) dans les chenaux, par paires symétriques.
-	for spot in arena.ammo_spots:
-		_add_crate(spot, "soin")
+	# Deux sortes de caisses seulement (Tanguy, 18 déc.) : l'arme principale (flancs) et
+	# l'arme secondaire (d'avant ou d'arrière, au hasard). Plus de caisse de réparation :
+	# on se répare dans les ports.
 	for spot in arena.pickup_spots:
 		_add_crate(spot, "flancs")
-	var n := arena.weapon_spots.size()
-	for i in n:
-		var rear := ((i >> 1) & 1) == 0 if n >= 4 else (i & 1) == 0
-		_add_crate(arena.weapon_spots[i], "arriere" if rear else "avant")
+	for spot in arena.weapon_spots:
+		_add_crate(spot, "secondaire")
 
 
 func _add_crate(spot: Vector2, kind: String) -> void:
@@ -705,7 +702,15 @@ func _spot_is_free(p: Vector2, radius: float) -> bool:
 
 func _command_for(commands: Dictionary, slot: int) -> PlayerCommand:
 	var c: PlayerCommand = commands.get(slot, null)
-	return c if c != null else PlayerCommand.new()
+	if c == null:
+		return PlayerCommand.new()
+	# Une seule arme secondaire, un seul bouton : A et B font la même chose, qu'elle
+	# soit d'avant ou d'arrière.
+	c.front_pressed = c.front_pressed or c.rear_pressed
+	c.front_held = c.front_held or c.rear_held
+	c.rear_pressed = c.front_pressed
+	c.rear_held = c.front_held
+	return c
 
 
 func _new_id() -> int:
@@ -736,6 +741,8 @@ func _random_in(kind: String) -> String:
 		pool = MAIN_WEAPONS
 	elif kind == "avant":
 		pool = FRONT_WEAPONS
+	elif kind == "secondaire":
+		pool = FRONT_WEAPONS + REAR_WEAPONS
 	return pool[rng.randi() % pool.size()]
 
 
@@ -759,7 +766,17 @@ func _collect_supplies(s: ShipState) -> void:
 			# L'arme est tirée au hasard dans la catégorie ; elle remplace l'ancienne.
 			c.item = _random_in(c.kind)
 			c.timer = cfg.weapon_respawn
-			match c.kind:
+			var place := c.kind
+			if place == "secondaire":
+				# Elle remplace la secondaire d'avant comme celle d'arrière : une seule à la fois.
+				place = "avant" if FRONT_WEAPONS.has(c.item) else "arriere"
+				if s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
+					_break_hook(s)
+				s.front = ""
+				s.front_ammo = 0.0
+				s.rear = ""
+				s.rear_ammo = 0.0
+			match place:
 				"arriere":
 					s.rear = c.item
 					s.rear_ammo = ammo_for(c.item)
@@ -1625,7 +1642,7 @@ func _drift() -> void:
 ## La bitte où s s'amarrerait en appuyant sur A maintenant (Vector2.INF si aucune).
 ## Sert aussi à la vue, pour signaler la bitte à portée.
 func moor_target(s: ShipState) -> Vector2:
-	if not s.alive or s.front != "" or s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
+	if not s.alive or s.front != "" or s.rear != "" or s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
 		return Vector2.INF
 	var bow := s.bow_point(cfg.ship_half_length)
 	var best := cfg.moor_range

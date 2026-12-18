@@ -183,8 +183,8 @@ func _build_game(root: Control) -> void:
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 4)
 	help.add_child(hv)
-	hv.add_child(UiTheme.hints([["LT RT", "tirer des flancs"], ["A", "arme d'avant (sans arme : amarre)"], ["B", "arme d'arrière"]]))
-	var kb := UiTheme.label("Au clavier : Z Q S D pour naviguer, J et L pour les flancs, K à l'avant, I à l'arrière", 15, Color(UiTheme.CREAM, 0.7), UiTheme.body_font())
+	hv.add_child(UiTheme.hints([["LT RT", "arme principale (flancs)"], ["A", "arme secondaire (sans arme : amarre)"]]))
+	var kb := UiTheme.label("Au clavier : Z Q S D pour naviguer, J et L pour les flancs, K pour l'arme secondaire", 15, Color(UiTheme.CREAM, 0.7), UiTheme.body_font())
 	kb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hv.add_child(kb)
 	_help = help
@@ -1001,7 +1001,7 @@ func _build_pause(root: Control) -> void:
 	_button("Changer de carte ou de mode", v).pressed.connect(func() -> void: menu_pressed.emit())
 	_button("Quitter le jeu", v).pressed.connect(func() -> void: quit_pressed.emit())
 	_gap(v, 8)
-	v.add_child(UiTheme.hints([["LT RT", "flancs"], ["A", "avant"], ["B", "arrière"]]))
+	v.add_child(UiTheme.hints([["LT RT", "principale"], ["A", "secondaire"]]))
 	var kb := UiTheme.label("Clavier : Z Q S D, J et L flancs, K avant, I arrière", 16, Color(UiTheme.CREAM, 0.7), UiTheme.body_font())
 	kb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kb)

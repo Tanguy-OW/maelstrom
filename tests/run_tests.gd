@@ -36,6 +36,13 @@ func _init() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## Contrôle silencieux dans une boucle : ne compte qu'un échec.
+func _check_quiet(cond: bool) -> void:
+	if not cond:
+		_failures += 1
+		print("  ÉCHEC contrôle en boucle")
+
+
 func _check(cond: bool, label: String) -> void:
 	if cond:
 		_passed += 1
@@ -775,7 +782,7 @@ func _test_weapons() -> void:
 	var kinds := {}
 	for c in sim.supplies:
 		kinds[c.kind] = kinds.get(c.kind, 0) + 1
-	_check(kinds.get("soin", 0) > 0 and kinds.get("flancs", 0) > 0 and kinds.get("arriere", 0) > 0 and kinds.get("avant", 0) > 0, "quatre sortes de caisses dans l'arène")
+	_check(kinds.size() == 2 and kinds.get("flancs", 0) > 0 and kinds.get("secondaire", 0) > 0, "deux sortes de caisses seulement : principale et secondaire")
 	var yellow: SupplyState = null
 	for c in sim.supplies:
 		if c.kind == "flancs":
@@ -962,17 +969,30 @@ func _test_weapons() -> void:
 	_check(cfg.ship_hull - b.hull >= cfg.charge_damage - 0.1, "bélier en charge : gros dégâts (%.0f)" % (cfg.ship_hull - b.hull))
 	_check(a.hull < cfg.ship_hull and cfg.ship_hull - a.hull < cfg.ship_hull - b.hull, "le chargeur s'abîme un peu (%.0f)" % (cfg.ship_hull - a.hull))
 
-	# Caisse blanche : elle répare.
+	# Caisse secondaire : une arme d'avant ou d'arrière, qui remplace l'autre.
 	sim = _new_sim()
 	a = sim.add_ship(0)
-	var white: SupplyState = null
+	var violet: SupplyState = null
 	for c in sim.supplies:
-		if c.kind == "soin":
-			white = c
-	a.hull = 40.0
-	_place(a, white.pos, 0.0)
-	sim.step({})
-	_check(a.hull == 40.0 + cfg.repair_amount, "caisse blanche : la coque est réparée")
+		if c.kind == "secondaire":
+			violet = c
+	var fronts := 0
+	var rears := 0
+	for i in 40:
+		violet.active = true
+		_place(a, violet.pos, 0.0)
+		sim.step({})
+		_check_quiet(not (a.front != "" and a.rear != ""))
+		if a.front != "":
+			fronts += 1
+		if a.rear != "":
+			rears += 1
+	_check(fronts > 0 and rears > 0 and fronts + rears == 40, "caisse secondaire : tantôt d'avant (%d), tantôt d'arrière (%d), jamais les deux" % [fronts, rears])
+	# Un seul bouton : B déclenche aussi une arme d'avant, A une arme d'arrière.
+	var c2 := PlayerCommand.new()
+	c2.rear_pressed = true
+	var got := sim._command_for({0: c2}, 0)
+	_check(got.front_pressed and got.rear_pressed, "A et B déclenchent la même arme secondaire")
 
 
 ## Une mer libre, sans îlot ni caisse : pour essayer les armes sans obstacle.

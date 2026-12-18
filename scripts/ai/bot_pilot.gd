@@ -325,6 +325,7 @@ func _wanted_supply(sim: Simulation, s: ShipState, hurt: bool) -> SupplyState:
 			"arriere": useful = s.rear == ""
 			"flancs": useful = s.main == ""
 			"avant": useful = s.front == ""
+			"secondaire": useful = s.front == "" and s.rear == ""
 		if not useful:
 			continue
 		var d := s.pos.distance_to(c.pos)

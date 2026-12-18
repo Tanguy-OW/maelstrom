@@ -323,3 +323,12 @@ Lagon des Marées, deuxième version (même jour). Tanguy : « les bancs de sabl
 - **Pendant que la mer descend**, ce qui flotte au-dessus du sable glisse vers l'eau profonde (`tide_slide`), au lieu d'être éjecté d'un coup.
 - **Les bots** ont deux cartes des chemins, une pour la mer haute et une pour la mer basse ; ils passent à la seconde dès l'alerte.
 - **La course** a des portes dans les chenaux.
+
+## Deux caisses, une arme secondaire (18 déc.)
+
+Tanguy : « pas assez lisible, il y a des coffres et des couleurs partout ; se limiter à 2 types d'armes (et donc de coffres) : l'une principale et les autres secondaires (avant ou arrière) ». Ses réponses : retirer la caisse de réparation ; une seule secondaire, déclenchée par le même bouton qu'elle soit d'avant ou d'arrière.
+- **Caisses** : il n'en reste que deux sortes. L'**ivoire** donne l'arme principale (flancs) ; la **violette** donne l'arme secondaire, tirée parmi les 10 armes d'avant et d'arrière, qui remplace la précédente. La caisse de réparation est retirée : on se répare dans les ports.
+- **Un bouton** : A et B (K et I au clavier) font la même chose, quelle que soit la secondaire. Sans secondaire, A sert d'amarre près d'une bitte.
+- **Cartouche** : deux cases au lieu de trois, aux couleurs des deux caisses.
+- **Couleurs** : les siphons du Lagon passent au rose et au menthe, pour ne pas se confondre avec la caisse violette.
+- **Tests et parties** : 125 tests passent. Les bots jouent sur les quatre cartes, et les parties vont à leur terme.

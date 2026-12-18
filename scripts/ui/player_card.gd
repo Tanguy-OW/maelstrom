@@ -123,10 +123,13 @@ func _draw() -> void:
 
 
 func _slots() -> void:
-	var xs := W - 124.0
-	_slot(Vector2(xs, 55), "arriere", rear, rear_left, rear_on)
-	_slot(Vector2(xs + 41, 55), "flancs", main, main_left, false)
-	_slot(Vector2(xs + 82, 55), "avant", front, front_left, front_on or hooked)
+	# Deux cases : l'arme principale, puis la secondaire (d'avant ou d'arrière).
+	var xs := W - 83.0
+	_slot(Vector2(xs, 55), "flancs", main, main_left, false)
+	if front != "":
+		_slot(Vector2(xs + 41, 55), "secondaire", front, front_left, front_on or hooked)
+	else:
+		_slot(Vector2(xs + 41, 55), "secondaire", rear, rear_left, rear_on)
 
 
 func _ball(c: Vector2, ready: float, flame: bool) -> void:
@@ -141,7 +144,7 @@ func _ball(c: Vector2, ready: float, flame: bool) -> void:
 		draw_arc(c, 5.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(ready, 0.0, 1.0), 16, Color(CREAM, 0.6), 2.0)
 
 
-const SLOT_COLORS := {"arriere": Color("d6382c"), "flancs": Color("f2b705"), "avant": Color("2a7fd4")}
+const SLOT_COLORS := {"flancs": Color("f3e7c9"), "secondaire": Color("9a6ae0")}
 
 
 ## Une place d'arme : tuile de parchemin, bandeau à la couleur de la caisse, symbole, munitions.

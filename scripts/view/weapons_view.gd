@@ -8,7 +8,8 @@ const ROPE := Color("d8c39a")
 ## Couleur de chaque caisse : rouge l'arrière, jaune les flancs, bleu l'avant, blanc le soin.
 const CRATE_COLORS := {
 	"arriere": Color("d6382c"),
-	"flancs": Color("f2b705"),
+	"flancs": Color("f3e7c9"),
+	"secondaire": Color("9a6ae0"),
 	"avant": Color("2a7fd4"),
 	"soin": Color("f4f1ea"),
 }
@@ -146,7 +147,7 @@ func _sync_supplies() -> void:
 		var icon: Node3D = node.get_node_or_null("Icon")
 		if icon != null:
 			icon.rotation.y = _time * 1.6
-			icon.position.y = (3.2 if c.kind == "avant" else 2.6) + sin(_time * 2.2 + c.id) * 0.12
+			icon.position.y = (3.2 if c.kind in ["avant", "secondaire"] else 2.6) + sin(_time * 2.2 + c.id) * 0.12
 
 
 ## Une caisse par catégorie, reconnaissable à sa forme autant qu'à sa couleur :
@@ -157,6 +158,7 @@ const CRATE_PLACE := {
 	"arriere": {"file": "arriere", "y": -0.2, "rot": 0.0},
 	"flancs": {"file": "flancs", "y": -0.15, "rot": 0.3},
 	"avant": {"file": "avant", "y": 0.0, "rot": 0.0},
+	"secondaire": {"file": "avant", "y": 0.0, "rot": 0.0},
 	"soin": {"file": "soin", "y": -0.1, "rot": 0.4},
 }
 

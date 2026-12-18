@@ -23,7 +23,7 @@ const STREAK_TINT := Color(0.78, 0.92, 0.96)
 const LURE_GOLD := Color("ffb43a")
 const LURE_SLEEP := Color("5b2f57")
 ## Siphons : chaque paire a sa couleur (ni rouge, ni bleu, ni jaune, ni vert : pas de joueur).
-const SIPHON_PAIRS := [Color("b07cff"), Color("7af0d8")]
+const SIPHON_PAIRS := [Color("ff9ec4"), Color("7af0d8")]
 const SIPHON_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;

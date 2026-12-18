@@ -4,7 +4,8 @@ extends RefCounted
 ## contient est tirée au hasard au moment où on la ramasse.
 
 var id: int = 0
-## "arriere" (tonneau rouge), "flancs" (caisse jaune), "avant" (caisse bleue) ou "soin".
+## "flancs" (arme principale) ou "secondaire" (arme d'avant ou d'arrière). Les anciennes
+## sortes ("arriere", "avant", "soin") restent comprises, pour les essais.
 var kind: String = "soin"
 ## L'arme sortie de la caisse au dernier ramassage.
 var item: String = ""

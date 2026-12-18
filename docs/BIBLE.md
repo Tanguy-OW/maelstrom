@@ -396,6 +396,8 @@ Chaque joueur possède couleur, symbole de mât/anneau et profil de capitaine. Q
 
 [TEST] Retour discret de recharge/latéralité : un bref flash sur le canon ou un petit repère uniquement lors du maintien de la gâchette, pas de grands arcs persistants. Comparer avec l'interface actuelle.
 
+[ACQUIS 18 déc.] **Deux armes, deux caisses** (Tanguy) : chaque navire porte une arme principale (flancs, caisse ivoire) et une seule arme secondaire, d'avant ou d'arrière (caisse violette), déclenchée par un seul bouton (A, ou B). Plus de caisse de réparation : seuls les ports réparent. Quand une règle ancienne de ce document parle de trois places d'armes ou de quatre caisses, c'est cette règle qui prévaut.
+
 ### DA : diorama arcade maritime
 
 [ACQUIS V3.1] **Hiérarchie visuelle** (deuxième audit de GPT) : 1. mon navire (couleur, silhouette, cap) ; 2. le danger immédiat (mèche, frappe du kraken, projectile) ; 3. les autres joueurs ; 4. les opportunités (caisses, barils éteints, bittes) ; 5. le décor d'ambiance (écume, végétation, eau, rochers). Passe du 18 décembre : eau atténuée, courant en rubans doux, navires 15 % plus grands à l'écran, caisses sur losange (les navires ont des anneaux), HUD agrandi, câble en corde torsadée. Plus tard : visage du kraken, falaises et végétation moins répétitives.
