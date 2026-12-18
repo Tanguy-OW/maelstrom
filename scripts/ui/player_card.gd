@@ -79,14 +79,15 @@ func _draw() -> void:
 	var x0 := 96.0
 	if joined and score >= 0:
 		# Pièce d'or : le score de la manche (ou le rang en course).
-		var sc := Vector2(78, 18)
-		draw_circle(sc + Vector2(0, 2), 16, Color(0, 0, 0, 0.45))
-		draw_circle(sc, 16, Color("8a5d16"))
-		draw_circle(sc, 14, Color("d9a23a"))
-		draw_circle(sc + Vector2(-3, -3), 9, Color("f3c766"))
+		# Plus grosse qu'avant (deuxième audit de GPT) : le score se lit depuis le canapé.
+		var sc := Vector2(80, 16)
+		draw_circle(sc + Vector2(0, 2), 21, Color(0, 0, 0, 0.45))
+		draw_circle(sc, 21, Color("8a5d16"))
+		draw_circle(sc, 18.5, Color("d9a23a"))
+		draw_circle(sc + Vector2(-4, -4), 11, Color("f3c766"))
 		var st := str(score)
-		var sw := _title.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		draw_string(_title, sc + Vector2(-sw * 0.5, 8), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("3a2006"))
+		var sw := _title.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+		draw_string(_title, sc + Vector2(-sw * 0.5, 11), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("3a2006"))
 	if not joined:
 		_text_t("Place libre", Vector2(x0, 50), 24, Color(UiTheme.CREAM, 0.7))
 		_text("A ou Entrée pour jouer", Vector2(x0, 74), 15, Color(CREAM, 0.7))
@@ -103,41 +104,41 @@ func _draw() -> void:
 		return
 	# Coque : cinq planches, qui virent au rouge quand elle va céder.
 	var segs := 5
-	var seg_w := 19.0
+	var seg_w := 17.0
 	var hull_col := col
 	if hull < 0.3:
 		hull_col = Color("ff5a3c").lerp(Color.WHITE, 0.3 * (0.5 + 0.5 * sin(_time * 10.0)))
 	for i in segs:
 		var fill := clampf(hull * segs - i, 0.0, 1.0)
-		var r := Rect2(x0 + i * (seg_w + 3), 60, seg_w, 11)
+		var r := Rect2(x0 + i * (seg_w + 3), 58, seg_w, 14)
 		draw_rect(r, Color(0, 0, 0, 0.45))
 		if fill > 0.0:
-			draw_rect(Rect2(r.position, Vector2(seg_w * fill, 11)), hull_col)
-			draw_rect(Rect2(r.position + Vector2(0, 8), Vector2(seg_w * fill, 3)), Color(0, 0, 0, 0.22))
+			draw_rect(Rect2(r.position, Vector2(seg_w * fill, 14)), hull_col)
+			draw_rect(Rect2(r.position + Vector2(0, 10), Vector2(seg_w * fill, 4)), Color(0, 0, 0, 0.22))
 	# Deux boulets (flanc gauche, flanc droit) : pleins quand le canon est prêt.
 	var flame := main == "flammes"
-	_ball(Vector2(x0 + 6, 82), 1.0 if flame else left_ready, flame)
-	_ball(Vector2(x0 + 24, 82), 1.0 if flame else right_ready, flame)
+	_ball(Vector2(x0 + 8, 83), 1.0 if flame else left_ready, flame)
+	_ball(Vector2(x0 + 28, 83), 1.0 if flame else right_ready, flame)
 	_slots()
 
 
 func _slots() -> void:
-	var xs := W - 118.0
-	_slot(Vector2(xs, 56), "arriere", rear, rear_left, rear_on)
-	_slot(Vector2(xs + 38, 56), "flancs", main, main_left, false)
-	_slot(Vector2(xs + 76, 56), "avant", front, front_left, front_on or hooked)
+	var xs := W - 124.0
+	_slot(Vector2(xs, 55), "arriere", rear, rear_left, rear_on)
+	_slot(Vector2(xs + 41, 55), "flancs", main, main_left, false)
+	_slot(Vector2(xs + 82, 55), "avant", front, front_left, front_on or hooked)
 
 
 func _ball(c: Vector2, ready: float, flame: bool) -> void:
-	draw_circle(c, 6.5, Color(0, 0, 0, 0.45))
+	draw_circle(c, 8.0, Color(0, 0, 0, 0.45))
 	if ready >= 1.0:
 		var lit := Color("2b2b2e").lerp(Color("ffd27a"), 0.25 + 0.2 * sin(_time * 6.0))
 		if flame:
 			lit = Color("f08a3a").lerp(Color("ffd27a"), 0.5 + 0.5 * sin(_time * 14.0))
-		draw_circle(c, 5.5, lit)
-		draw_circle(c + Vector2(-1.5, -1.5), 1.8, Color(1, 1, 1, 0.5))
+		draw_circle(c, 7.0, lit)
+		draw_circle(c + Vector2(-2.0, -2.0), 2.2, Color(1, 1, 1, 0.5))
 	else:
-		draw_arc(c, 4.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(ready, 0.0, 1.0), 16, Color(CREAM, 0.6), 2.0)
+		draw_arc(c, 5.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(ready, 0.0, 1.0), 16, Color(CREAM, 0.6), 2.0)
 
 
 const SLOT_COLORS := {"arriere": Color("d6382c"), "flancs": Color("f2b705"), "avant": Color("2a7fd4")}
@@ -146,7 +147,7 @@ const SLOT_COLORS := {"arriere": Color("d6382c"), "flancs": Color("f2b705"), "av
 ## Une place d'arme : tuile de parchemin, bandeau à la couleur de la caisse, symbole, munitions.
 func _slot(c: Vector2, place: String, weapon: String, left: float, on: bool) -> void:
 	var col: Color = SLOT_COLORS[place]
-	var r := Rect2(c - Vector2(17, 17), Vector2(34, 34))
+	var r := Rect2(c - Vector2(19, 19), Vector2(38, 38))
 	if weapon == "":
 		draw_style_box(_box(Color(0, 0, 0, 0.3), Color(col, 0.45), 2, 6), r)
 		return
@@ -154,11 +155,11 @@ func _slot(c: Vector2, place: String, weapon: String, left: float, on: bool) -> 
 	if on:
 		bg = UiTheme.PARCH.lerp(Color("fff6c8"), 0.5 + 0.5 * sin(_time * 12.0))
 	draw_style_box(_box(bg, col, 2, 6), r)
-	WeaponIcons.draw(self, weapon, c + Vector2(0, -2), 10.5, UiTheme.INK)
+	WeaponIcons.draw(self, weapon, c + Vector2(0, -2), 12.5, UiTheme.INK)
 	# Munitions : une barre au pied de la tuile, qui se vide.
-	var mb := Rect2(r.position.x + 4, r.end.y - 6, 26, 3)
+	var mb := Rect2(r.position.x + 4, r.end.y - 6, 30, 3)
 	draw_rect(mb, Color(0, 0, 0, 0.18))
-	draw_rect(Rect2(mb.position, Vector2(26 * clampf(left, 0.0, 1.0), 3)), col.darkened(0.15))
+	draw_rect(Rect2(mb.position, Vector2(30 * clampf(left, 0.0, 1.0), 3)), col.darkened(0.15))
 
 func _symbol(c: Vector2, r: float, col: Color) -> void:
 	_symbol_at(c, r, col)

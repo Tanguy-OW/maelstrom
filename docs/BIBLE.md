@@ -398,6 +398,8 @@ Chaque joueur possède couleur, symbole de mât/anneau et profil de capitaine. Q
 
 ### DA : diorama arcade maritime
 
+[ACQUIS V3.1] **Hiérarchie visuelle** (deuxième audit de GPT) : 1. mon navire (couleur, silhouette, cap) ; 2. le danger immédiat (mèche, frappe du kraken, projectile) ; 3. les autres joueurs ; 4. les opportunités (caisses, barils éteints, bittes) ; 5. le décor d'ambiance (écume, végétation, eau, rochers). Passe du 18 décembre : eau atténuée, courant en rubans doux, navires 15 % plus grands à l'écran, caisses sur losange (les navires ont des anneaux), HUD agrandi, câble en corde torsadée. Plus tard : visage du kraken, falaises et végétation moins répétitives.
+
 - Navires-jouets trapus, canons et accessoires surdimensionnés, voile et fanion colorés ; bois peint, laiton, fer et pierre chaude.
 - Formes facettées, arêtes chanfreinées, pas de contour noir systématique.
 - Eau bleu profond / turquoise assourdi, écume claire, lumière chaude, ombres bleutées. Préserver le contraste des joueurs, pas de néon gratuit.

@@ -28,6 +28,7 @@ var _time: float = 0.0
 var _ghost: Array[MeshInstance3D] = []
 const GHOST_SHADER := preload("res://scripts/view/ghost.gdshader")
 const MARK_SHADER := preload("res://scripts/view/ship_mark.gdshader")
+const VISUAL_SCALE := 1.15
 var _marks: Array[MeshInstance3D] = []
 var _ghost_flat: StandardMaterial3D
 var _ghost_mat: ShaderMaterial
@@ -42,6 +43,8 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	_cfg = cfg
 	var col := Palette.color(slot)
 	_body = Node3D.new()
+	# Un peu plus grand que sa coque de collision : on le lit mieux en vue d'ensemble.
+	_body.scale = Vector3.ONE * VISUAL_SCALE
 	add_child(_body)
 	# Navire-jouet du joueur (voir la planche de style), avec son capitaine à la barre.
 	var model := ToyModels.ship(slot)
@@ -65,7 +68,7 @@ func build(p_slot: int, cfg: GameConfig) -> void:
 	torus.outer_radius = 2.4
 	torus.rings = 32
 	_ring.mesh = torus
-	_ring.scale = Vector3(1.0, 0.05, 0.62)
+	_ring.scale = Vector3(1.08, 0.05, 0.68)
 	_ring.position.y = 0.05
 	_ring.material_override = Palette.flat(Color(col, 0.85))
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -39,16 +39,16 @@ void fragment() {
 	vec2 q = p * vec2(0.55, 0.9) + vec2(TIME * 0.35, TIME * 0.12);
 	float w = fbm(q + fbm(p * 0.2 + TIME * 0.05) * 1.2);
 	float crest = smoothstep(0.7, 0.74, w) * (1.0 - smoothstep(0.74, 0.8, w));
-	col = mix(col, vec3(0.62, 0.74, 0.76), crest * 0.15 * (1.0 - lag * 0.8));
+	col = mix(col, vec3(0.62, 0.74, 0.76), crest * 0.06 * (1.0 - lag * 0.8));
 	// Écume irrégulière autour des côtes, qui respire.
 	float foam_n = fbm(p * 0.9 + vec2(TIME * 0.2, TIME * 0.13));
 	float foam_line = 1.0 - smoothstep(0.0, 0.12 + foam_n * 0.3 + 0.06 * sin(TIME * 1.6 + foam_n * 6.0), d);
 	float foam_bits = smoothstep(0.7, 0.76, foam_n) * (1.0 - smoothstep(0.2, 0.8 + foam_n * 0.5, d));
-	float foam = clamp(foam_line + foam_bits * 0.45, 0.0, 1.0);
+	float foam = clamp(foam_line + foam_bits * 0.2, 0.0, 1.0);
 	col = mix(col, vec3(0.957, 0.98, 0.988), foam * 0.9);
 	// Reflets du soleil, scintillants.
 	float sp = noise(p * 3.0 + vec2(TIME * 0.9, TIME * 0.4)) * noise(p * 2.3 - vec2(TIME * 0.6, 0.0));
-	col += vec3(1.0, 0.96, 0.85) * smoothstep(0.55, 0.75, sp) * 0.18 * (1.0 - lag);
+	col += vec3(1.0, 0.96, 0.85) * smoothstep(0.6, 0.8, sp) * 0.07 * (1.0 - lag);
 	ALBEDO = col;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.3;
@@ -56,7 +56,7 @@ void fragment() {
 	float e = 0.15;
 	float hx = fbm(q + vec2(e, 0.0)) - w;
 	float hz = fbm(q + vec2(0.0, e)) - w;
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-hx * 1.8, 1.0, -hz * 1.8)), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-hx * 0.9, 1.0, -hz * 0.9)), 0.0)).xyz);
 }
 """
 

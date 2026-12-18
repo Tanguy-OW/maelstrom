@@ -6,7 +6,20 @@ extends Node3D
 const FOAM := Color(0.93, 0.97, 1.0)
 const ROPE := Color("c9a66b")
 const REPAIR_GREEN := Color("3e9a5e")
-const STREAK_GAP := 1.5
+const STREAK_GAP := 2.3
+## Une traînée de courant : un ruban fin aux bouts fondus, d'un bleu d'écume pâle
+## (plus doux que du blanc pur, pour ne pas se confondre avec les sillages).
+const STREAK_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() {
+	float ends = sin(UV.x * 3.14159);
+	float edge = 1.0 - abs(UV.y * 2.0 - 1.0);
+	ALBEDO = COLOR.rgb;
+	ALPHA = COLOR.a * ends * ends * smoothstep(0.0, 0.6, edge);
+}
+"""
+const STREAK_TINT := Color(0.78, 0.92, 0.96)
 const LURE_GOLD := Color("ffb43a")
 const LURE_SLEEP := Color("5b2f57")
 
@@ -101,19 +114,18 @@ func _build_current(i: int) -> void:
 	rng.seed = 77 + i
 	var along: Array[float] = []
 	var side: Array[float] = []
-	var lanes := 3
+	var lanes := 2
 	var count := int(total / STREAK_GAP)
 	for n in count:
 		for l in lanes:
 			along.append(n * STREAK_GAP + rng.randf_range(0.0, STREAK_GAP))
-			side.append((float(l) / (lanes - 1) - 0.5) * width * 0.62 + rng.randf_range(-0.3, 0.3))
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.0, 0.02, 0.1)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = FOAM
+			side.append((float(l) / (lanes - 1) - 0.5) * width * 0.5 + rng.randf_range(-0.4, 0.4))
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(1.0, 0.16)
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = STREAK_SHADER
+	mat.shader = sh
 	mesh.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -149,9 +161,9 @@ func _move_streaks(f: Array, delta: float) -> void:
 		# Chaque traînée naît, s'étire et s'efface : on lit le sens sans voir de flèches.
 		var life := fmod(s / 6.0 + n * 0.37, 1.0)
 		var fade := sin(life * PI)
-		var basis := Basis(Vector3.UP, -dir.angle()).scaled(Vector3(0.5 + 1.1 * fade, 1.0, 1.0))
-		mm.set_instance_transform(n, Transform3D(basis, Vector3(p.x, 0.06, p.y)))
-		mm.set_instance_color(n, Color(FOAM, 0.55 * fade))
+		var basis := Basis(Vector3.UP, -dir.angle()).scaled(Vector3(1.2 + 1.6 * fade, 1.0, 1.0))
+		mm.set_instance_transform(n, Transform3D(basis, Vector3(p.x, 0.05, p.y)))
+		mm.set_instance_color(n, Color(STREAK_TINT, 0.7 * fade))
 
 
 func _segment_at(cum: Array[float], s: float) -> int:

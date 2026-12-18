@@ -13,6 +13,21 @@ const CRATE_COLORS := {
 	"soin": Color("f4f1ea"),
 }
 const KRAKEN := Color("7d4a86")
+const ROPE_SHADER := """
+shader_type spatial;
+uniform vec3 base : source_color;
+uniform vec3 strand : source_color;
+uniform float len = 1.0;
+uniform float glow = 0.0;
+void fragment() {
+	// Torons en spirale : bandes en biais, trois tours par unité de longueur.
+	float t = fract(UV.y * len * 3.0 + UV.x * 2.0);
+	float band = smoothstep(0.35, 0.5, t) * (1.0 - smoothstep(0.85, 1.0, t));
+	ALBEDO = mix(base, strand, band * 0.8);
+	ROUGHNESS = 0.85;
+	EMISSION = strand * glow * 1.4;
+}
+"""
 
 var sim: Simulation
 var _mines: Dictionary = {}
@@ -164,13 +179,36 @@ func _make_crate(kind: String) -> Node3D:
 		"vert": DioramaModels.mat(Color("3f9a52")),
 	})
 	root.add_child(model)
-	# Anneau sur l'eau, à la couleur de la caisse : on la repère de loin.
-	var ring := MeshInstance3D.new()
-	ring.mesh = ToyModels.torus(1.25, 1.42)
-	ring.material_override = Palette.flat(Color(col, 0.75))
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Un losange sur l'eau, à la couleur de la caisse : les navires ont des anneaux ronds,
+	# les caisses des losanges. On ne confond plus la caisse jaune avec le navire jaune.
+	var ring := Node3D.new()
+	ring.name = "Diamond"
 	ring.position.y = 0.04
+	ring.rotation.y = PI * 0.25
 	root.add_child(ring)
+	var edge_mat := Palette.flat(Color(col, 0.85))
+	var dark_edge := Palette.flat(Color(0.08, 0.06, 0.05, 0.55))
+	for k in 4:
+		var bar := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.1, 0.03, 0.16)
+		bar.mesh = bm
+		bar.material_override = edge_mat
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * PI * 0.5
+		bar.rotation.y = ang
+		bar.position = Vector3(cos(ang + PI * 0.5), 0.0, -sin(ang + PI * 0.5)) * 0.97
+		ring.add_child(bar)
+		# Un liseré sombre à l'extérieur, pour qu'il se détache sur l'écume.
+		var rim := MeshInstance3D.new()
+		var rmesh := BoxMesh.new()
+		rmesh.size = Vector3(2.3, 0.02, 0.08)
+		rim.mesh = rmesh
+		rim.material_override = dark_edge
+		rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rim.rotation.y = ang
+		rim.position = Vector3(cos(ang + PI * 0.5), -0.01, -sin(ang + PI * 0.5)) * 1.1
+		ring.add_child(rim)
 	var icon := Node3D.new()
 	icon.name = "Icon"
 	root.add_child(icon)
@@ -825,6 +863,10 @@ func _sync_cable(s: ShipState, p: Vector2, h: float, frac: float) -> void:
 	# Le cylindre (axe Y, longueur 1) est orienté de a vers b, puis étiré : on pose la base
 	# à la main, look_at ne garde pas l'étirement.
 	rope.position = (a + b) * 0.5
+	var rmat: ShaderMaterial = rope.material_override
+	rmat.set_shader_parameter("len", len3)
+	# Au moment où le croc mord, la corde se tend et luit un instant.
+	rmat.set_shader_parameter("glow", clampf(1.0 - (s.hook_time - 0.18) / 0.4, 0.0, 1.0) if s.hook_time >= 0.18 else 0.0)
 	if len3 > 0.01:
 		var y := (b - a) / len3
 		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
@@ -841,9 +883,16 @@ func _make_cable(slot: int) -> Node3D:
 	var root := Node3D.new()
 	var rope := MeshInstance3D.new()
 	rope.name = "Rope"
-	# Un câble goudronné, sombre, teinté de la couleur du joueur : il tranche sur l'eau claire.
-	rope.mesh = ToyModels.cyl(0.13, 0.13, 1.0, 6)
-	rope.material_override = DioramaModels.mat(ROPE.darkened(0.55).lerp(Palette.color(slot), 0.45))
+	# Une corde torsadée : des torons clairs et sombres en spirale, teintés de la couleur
+	# du joueur. Elle tranche sur l'eau et ne ressemble plus à une tige.
+	rope.mesh = ToyModels.cyl(0.13, 0.13, 1.0, 8)
+	var rm := ShaderMaterial.new()
+	var rs := Shader.new()
+	rs.code = ROPE_SHADER
+	rm.shader = rs
+	rm.set_shader_parameter("base", ROPE.darkened(0.5).lerp(Palette.color(slot), 0.45))
+	rm.set_shader_parameter("strand", ROPE.lerp(Palette.color(slot), 0.3).lightened(0.15))
+	rope.material_override = rm
 	root.add_child(rope)
 	var hook := Node3D.new()
 	hook.name = "Hook"

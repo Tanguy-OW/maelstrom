@@ -291,3 +291,14 @@ GPT donne 8,5/10 (7 au premier audit). Il conseille d'arrêter d'ajouter des fon
 - **Lisibilité** : pastille « A » et anneau à la couleur du joueur sur une bitte à portée (humains seulement), aide « A : arme d'avant (sans arme : amarre) », disque rouge qui s'étend jusqu'au cercle de danger pendant la mèche.
 - **Réglages d'essai F1 et F2** (retour en 1 s ou 3 s, kraken automatique oui ou non) pour les comparaisons du test. Le protocole de 60 minutes de GPT est repris dans la bible.
 - 116 tests.
+
+## Passe de lisibilité (18 déc., soir, demandée par Tanguy avant le test)
+
+Il s'agit de la liste graphique du deuxième audit de GPT : mieux hiérarchiser ce qui est déjà visible, sans rien ajouter au décor.
+- **Eau** : crêtes, écume et reflets atténués. Le relief des vagues est deux fois moins marqué.
+- **Courant** : rubans fins aux bouts fondus, d'un bleu d'écume pâle, plus longs et moins nombreux (2 rangs au lieu de 3). On ne les confond plus avec les sillages.
+- **Navires** : 15 % plus grands à l'écran, et leur anneau aussi. La coque de collision ne change pas.
+- **Caisses** : un losange sur l'eau au lieu d'un anneau rond, avec un liseré sombre. Les navires ont des anneaux, les caisses des losanges : la caisse jaune ne se confond plus avec le navire jaune.
+- **HUD** : pièce du score plus grosse (chiffre 32 au lieu de 24), barre de coque plus haute, boulets et tuiles d'armes plus grands.
+- **Câble** : corde torsadée (torons clairs et sombres en spirale), qui luit un instant quand le croc mord.
+- **Pas fait** : visage du kraken, falaises et végétation (passe artistique future, après le test).
