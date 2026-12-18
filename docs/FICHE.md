@@ -21,7 +21,7 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
 1. Il pousse le stick : le navire accélère et tourne avec de l'inertie. Il dérive un peu dans les virages et tourne mal à l'arrêt.
 2. Il se place de côté par rapport à un adversaire, puis appuie sur la gâchette gauche ou droite pour tirer de ce flanc.
 3. Il fonce sur une caisse pour prendre une arme spéciale, puis l'utilise avec A (arme d'avant) ou B (arme d'arrière), ou avec les gâchettes si c'est une arme de flanc.
-4. Touché, il est protégé 3 secondes. Il ne peut pas subir d'acharnement.
+4. Pris au grappin ou dans le soufre, il ne peut plus l'être pendant 3 secondes : on ne peut pas l'immobiliser en boucle. Les tirs, eux, le touchent toujours (il n'y a pas de protection après un tir).
 5. Quand sa coque cède, son navire coule. Il revient 3 secondes plus tard, à son point de départ, avec 2 secondes de protection.
 
 ## 3. Commandes

@@ -17,7 +17,7 @@
 C'est l'écran de chargement du jeu. Si une règle ne peut pas s'y ajouter en une phrase, elle n'entre pas dans le jeu.
 1. Pousse le stick pour naviguer ; les gâchettes tirent à gauche et à droite.
 2. Ouvre les caisses : rouge pour l'arrière (B), jaune pour les flancs (gâchettes), bleue pour l'avant (A), blanche pour réparer.
-3. Touché ? Tu es protégé trois secondes.
+3. Pris au grappin ou dans le soufre ? Tu ne peux plus l'être pendant trois secondes.
 4. Coulé ? Tu reviens trois secondes plus tard.
 5. Le mode choisi dit comment gagner : naufrages, l'Œil, la course ou les coffres.
 

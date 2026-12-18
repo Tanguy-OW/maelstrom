@@ -1,3 +1,5 @@
+> **ARCHIVÉ (18 décembre 2026) : ce prompt n'est plus une consigne de production.** Il date du début du projet. La chaloupe, les barils et les rounds « Dernier capitaine » qu'il décrit ne sont plus d'actualité (la chaloupe est abandonnée). La référence est docs/FICHE.md pour l'état du jeu, puis la bible pour l'intention.
+
 # PROJECT MAELSTROM — PROMPT ÉTAPE 1 : LA PREUVE DU FUN
 
 **Destinataire : Claude Code.** À lire avec `BIBLE.md`, qui décrit le jeu visé. Ce prompt fixe le périmètre de l'étape : ce qui n'y figure pas est hors périmètre, même si la bible en parle.

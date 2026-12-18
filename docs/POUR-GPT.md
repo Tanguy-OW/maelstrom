@@ -12,6 +12,8 @@ Ce fichier rassemble toute la documentation écrite du jeu, pour la partager ave
 - **Ce qui n'a jamais eu lieu** : aucun test avec de vrais joueurs. Tout a été vérifié avec des bots, 88 tests automatiques et des captures d'écran.
 - **Audit précédent** : Gemini a déjà audité la fiche (17 décembre). Ses deux erreurs, corrigées depuis dans la fiche, étaient de croire que le fil « qui a coulé qui » n'existait pas, et qu'une partie en équipes n'avait pas de limite de temps.
 
+- **Correction du 18 décembre** : la version précédente de ce fichier affirmait à tort qu'un navire touché était protégé 3 secondes. Ce n'est pas vrai : les 3 secondes ne protègent que contre un nouveau grappin ou un nouveau nuage de soufre. Seul le retour après un naufrage donne 2 secondes de protection totale.
+
 ## Sommaire
 1. La fiche du jeu : l'état réel aujourd'hui
 2. La fiche des objets du décor (direction artistique)
@@ -47,7 +49,7 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
 1. Il pousse le stick : le navire accélère et tourne avec de l'inertie. Il dérive un peu dans les virages et tourne mal à l'arrêt.
 2. Il se place de côté par rapport à un adversaire, puis appuie sur la gâchette gauche ou droite pour tirer de ce flanc.
 3. Il fonce sur une caisse pour prendre une arme spéciale, puis l'utilise avec A (arme d'avant) ou B (arme d'arrière), ou avec les gâchettes si c'est une arme de flanc.
-4. Touché, il est protégé 3 secondes. Il ne peut pas subir d'acharnement.
+4. Pris au grappin ou dans le soufre, il ne peut plus l'être pendant 3 secondes : on ne peut pas l'immobiliser en boucle. Les tirs, eux, le touchent toujours (il n'y a pas de protection après un tir).
 5. Quand sa coque cède, son navire coule. Il revient 3 secondes plus tard, à son point de départ, avec 2 secondes de protection.
 
 ## 3. Commandes
@@ -467,7 +469,7 @@ Modèles d'export officiels Godot 4.7.2 téléchargés avec l'accord de Tanguy (
 C'est l'écran de chargement du jeu. Si une règle ne peut pas s'y ajouter en une phrase, elle n'entre pas dans le jeu.
 1. Pousse le stick pour naviguer ; les gâchettes tirent à gauche et à droite.
 2. Ouvre les caisses : rouge pour l'arrière (B), jaune pour les flancs (gâchettes), bleue pour l'avant (A), blanche pour réparer.
-3. Touché ? Tu es protégé trois secondes.
+3. Pris au grappin ou dans le soufre ? Tu ne peux plus l'être pendant trois secondes.
 4. Coulé ? Tu reviens trois secondes plus tard.
 5. Le mode choisi dit comment gagner : naufrages, l'Œil, la course ou les coffres.
 
@@ -783,6 +785,8 @@ Référence : `docs/BIBLE.md` (le jeu) et `docs/PROMPT-ETAPE-1.md` (le périmèt
 ---
 
 # PARTIE 5 — Le prompt de l'étape 1 (fichier docs/PROMPT-ETAPE-1.md)
+
+> **ARCHIVÉ (18 décembre 2026) : ce prompt n'est plus une consigne de production.** Il date du début du projet. La chaloupe, les barils et les rounds « Dernier capitaine » qu'il décrit ne sont plus d'actualité (la chaloupe est abandonnée). La référence est docs/FICHE.md pour l'état du jeu, puis la bible pour l'intention.
 
 # PROJECT MAELSTROM — PROMPT ÉTAPE 1 : LA PREUVE DU FUN
 
