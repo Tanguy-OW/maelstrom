@@ -123,7 +123,7 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 ## 8. Parcours d'une soirée (interface)
 
 1. **Monter à bord** : chacun appuie sur A (ou Entrée au clavier), et son capitaine apparaît avec « Prêt ! ». B fait redescendre. Start (ou A une deuxième fois) passe à la suite. Les places libres seront prises par l'ordinateur.
-2. **Où se bat-on ?** : on choisit l'une des deux cartes, présentées en grandes images, puis l'un des cinq modes, présentés en tuiles avec une icône. La règle du mode sélectionné s'affiche sur un parchemin. B ramène à l'écran précédent.
+2. **Où se bat-on ?** : on choisit l'une des trois cartes, présentées en grandes images, puis l'un des cinq modes, présentés en tuiles avec une icône. La règle du mode sélectionné s'affiche sur un parchemin. B ramène à l'écran précédent.
 3. **En partie** :
    - le chrono est dans un médaillon en haut (avec les scores des camps en équipes) ;
    - les annonces (ponts-levis, coffres) s'affichent sur un parchemin ;
