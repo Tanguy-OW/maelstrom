@@ -1,4 +1,4 @@
-# Maelstrom — fiche du jeu (état au 17 décembre 2026)
+# Maelstrom — fiche du jeu (état au 18 décembre 2026)
 
 Commanditaire : Opening Worlds. « Maelstrom » est un nom de travail.
 Cette fiche décrit **le jeu tel qu'il existe aujourd'hui**, pas le jeu rêvé. La bible de conception (docs/BIBLE.md) décrit l'intention. Quand les deux divergent, la fiche le signale.
@@ -141,7 +141,7 @@ Il n'y a pas de niveaux de difficulté.
 
 ## 11. Ce qui n'est pas fait, ou pas encore vérifié
 
-- **La chaloupe, prévue comme signature dans la bible, n'existe pas.** Dans la bible, le joueur coulé continue en chaloupe : il pousse des barils et peut voler un navire à l'abordage. Dans le jeu actuel, il réapparaît au bout de 3 s. La bible prévoit aussi des barils explosifs, du courant et des points d'amarrage : ils ne sont pas faits.
+- **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). La bible prévoit aussi des barils explosifs, du courant et des points d'amarrage : ils ne sont pas faits.
 - **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
 - **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (88) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
@@ -152,7 +152,7 @@ Il n'y a pas de niveaux de difficulté.
 
 ## 12. Questions ouvertes pour l'équipe
 
-1. Faut-il revenir à la chaloupe comme signature, ou assumer un party game « arène et armes » avec réapparition ?
+1. ~~Faut-il revenir à la chaloupe ?~~ Tranché le 18 décembre 2026 : non, on garde la réapparition rapide.
 2. Une manche de 3 minutes, ou des rounds courts enchaînés au meilleur de cinq ?
 3. Avec quinze armes, la promesse « on comprend en une minute » tient-elle ?
 4. Comment se distinguer des autres party games de bateaux en local ?

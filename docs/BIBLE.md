@@ -3,21 +3,23 @@
 **Commanditaire : Opening Worlds** · Nom de travail provisoire, pas un nom commercial.
 **Statut : document permanent.** Il décrit le jeu visé et les règles qui ne changent pas d'une étape à l'autre. Chaque étape de production a son propre prompt court, qui renvoie à cette bible. En cas de conflit, le prompt d'étape décide du périmètre et la bible de l'intention.
 
+> **Décision du 18 décembre 2026 (Tanguy) : la chaloupe est abandonnée.** Un joueur coulé revient en navire, vite, au lieu de continuer en chaloupe. L'audit de Gemini l'a recommandé : en soirée, le joueur coulé veut repartir tout de suite, pas ramer pendant que les autres se battent. La section 5 et les règles qui supposaient une chaloupe (abordage, sabotage, « la chaloupe qui coule le dernier navire ») sont retirées ou marquées comme abandonnées. Le format des manches (une manche de 3 minutes ou des rounds courts au meilleur de cinq) reste à trancher.
+
 ---
 
 ## 1. Le jeu en une phrase
 
-> Jusqu'à quatre amis, une manette chacun, un seul écran : de petits navires corsaires se canonnent par le flanc, s'accrochent au grappin et font sauter les barils du port. Celui qui coule n'est pas éliminé : il continue en chaloupe, sabote, et peut voler le navire d'un autre à l'abordage.
+> Jusqu'à quatre amis, une manette chacun, un seul écran : de petits navires corsaires se canonnent par le flanc, s'accrochent au grappin et font sauter les barils du port. Celui qui coule n'est pas éliminé : il revient quelques secondes plus tard et repart à la chasse.
 
-**La signature du jeu, c'est la chaloupe.** Couler n'est pas une fin, c'est un changement de rôle. C'est ce qui crée les vengeances, les retournements et les rires, et ce qui supprime l'ennui de l'éliminé : **personne n'est jamais éliminé d'un round.**
+**Personne n'est jamais éliminé.** Couler coûte quelques secondes, pas la partie : on revient vite pour se venger. (Jusqu'au 18 décembre 2026, la signature prévue était la chaloupe ; elle est abandonnée. La signature à confirmer au test : les sensations du diorama-jouet et les armes qui se combinent.)
 
 ### Toutes les règles en cinq phrases
 C'est l'écran de chargement du jeu. Si une règle ne peut pas s'y ajouter en une phrase, elle n'entre pas dans le jeu.
-1. Pousse le stick pour naviguer, les gâchettes tirent à gauche et à droite, A lance le grappin.
-2. Coulé ? Tu continues en chaloupe : pousse les barils et allume leur mèche.
-3. Un navire qui fume peut être abordé : colle-toi à lui pour le voler.
-4. Ta chaloupe est touchée ? Elle revient trois secondes plus tard.
-5. Le dernier capitaine gagne le round… ou la chaloupe qui coule le dernier navire.
+1. Pousse le stick pour naviguer ; les gâchettes tirent à gauche et à droite.
+2. Ouvre les caisses : rouge pour l'arrière (B), jaune pour les flancs (gâchettes), bleue pour l'avant (A), blanche pour réparer.
+3. Touché ? Tu es protégé trois secondes.
+4. Coulé ? Tu reviens trois secondes plus tard.
+5. Le mode choisi dit comment gagner : naufrages, l'Œil, la course ou les coffres.
 
 **La référence de genre** est le combat naval arcade vu de dessus des années 1990 (navigation à inertie, tirs latéraux, arènes pleines de pièges). Elle sert à transmettre une sensation, jamais un contenu : aucun nom, personnage, niveau, image, son ou interface d'un jeu existant n'est repris.
 
@@ -42,7 +44,7 @@ C'est l'écran de chargement du jeu. Si une règle ne peut pas s'y ajouter en un
 4. **Les interactions s'enchaînent.** Un tir peut allumer un baril, qui en allume un autre, qui projette un navire vers une chaloupe en embuscade.
 5. **Tout le monde voit tout.** L'arène entière tient à l'écran. Chacun voit venir le malheur du voisin, et c'est là qu'on rit.
 6. **Le chaos se comprend.** Après chaque perte, le joueur sait ce qui lui est arrivé et qui l'a provoqué.
-7. **Personne n'attend.** Couler fait passer en chaloupe, pas sur la touche. Le temps mort est minimal du menu jusqu'à la revanche.
+7. **Personne n'attend.** Couler fait revenir vite, pas sur la touche. Le temps mort est minimal du menu jusqu'à la revanche.
 8. **On comprend en jouant.** Aucune règle n'oblige le joueur à compter ou à se souvenir de quelque chose : tout état important se voit à l'écran (navire abordable, mèche allumée, recharge, protection). Les règles fines (ordre de résolution, limites du grappin, cas simultanés) existent pour que le jeu soit juste, mais le joueur n'a jamais besoin de les connaître.
 
 ### Règle de décision pour toute nouvelle fonction
@@ -136,42 +138,33 @@ Le grappin fait partie de l'équipement de base de chaque navire (pas d'objet à
 - Elle coûte **5 boulets** de la réserve. **Deux mines** au plus sur l'eau par joueur ; une troisième fait disparaître la plus ancienne (valeurs à mesurer).
 
 ### Couler
-Quand la coque atteint 0, le navire coule et le joueur passe **en chaloupe** (section 5). L'épave sombre en quelques secondes et ne bloque rien.
+Quand la coque atteint 0, le navire coule et le joueur revient en navire (section 5). L'épave sombre en quelques secondes et ne bloque rien.
 
 ---
 
-## 5. La chaloupe — mécanique signature
+## 5. Après un naufrage : retour rapide (la chaloupe est abandonnée)
 
-### Intention
-Le joueur qui coule reste dans la partie avec un rôle différent : plus faible, plus agile, saboteur. Il peut changer l'issue du round, sans jamais être plus avantagé qu'un capitaine. Couler exprès ne doit jamais être un bon calcul.
+**Décision du 18 décembre 2026 (Tanguy).** La chaloupe, l'abordage et le sabotage sont abandonnés.
 
 ### Règles vues par le joueur
-- **Coulé ?** Tu apparais en chaloupe à l'endroit du naufrage.
-- **La chaloupe** est lente, agile et fragile : pas de canon, pas de grappin. Elle **pousse les barils** au contact et peut **allumer leur mèche** (bouton A). C'est l'arme du saboteur.
-- **Touchée** par un boulet ou une explosion, elle sombre et **revient 3 s plus tard** à un endroit sûr, à l'intérieur de la zone de tempête. Les collisions avec un navire ne la détruisent pas : elles la repoussent.
-- **Un navire qui fume est abordable** (coque à **40 % ou moins** : fumée, pavillon en berne, son distinct). Une chaloupe qui reste **tout près de lui** remplit une jauge visible au-dessus des deux bateaux ; quand elle est pleine, le joueur de la chaloupe prend le navire et l'ancien capitaine passe en chaloupe.
-- **Le capitaine se défend** : fuir (il va plus vite), tirer, arracher la chaloupe au grappin, ou la faire sauter avec un baril.
+- **Coulé ?** Tu reviens en navire **3 secondes** plus tard, à ton point de départ, coque pleine, armes vides.
+- À ton retour, tu es protégé **2 secondes** (le navire clignote).
 
-### Règles fines (le joueur n'a pas besoin de les connaître)
-- **Proximité, pas contact exact** : l'abordage se joue dans une petite zone autour de la coque (environ **1,2 unité**), pour que les collisions ne repoussent pas la chaloupe à chaque tentative. Jauge pleine en **1,5 s**. Si la chaloupe sort brièvement de la zone, la jauge redescend doucement au lieu de repartir à zéro.
-- **Une seule tentative d'abordage à la fois par navire.** Si deux chaloupes arrivent ensemble, la première arrivée aborde ; l'autre attend.
-- **Changement de capitaine** : le navire reste le même objet, seul son pilote change. Il garde sa coque (sans soin), sa vitesse, son cap et ses recharges. Son grappin sortant casse ; les grappins adverses déjà accrochés restent. L'ancien capitaine apparaît en chaloupe juste à côté.
-- **Navire fraîchement pris : 2 s sans abordage possible** (signal visible), pour empêcher la reprise immédiate. Il reste vulnérable aux tirs.
-- **Invulnérabilité** : 2 s à l'apparition d'une chaloupe, visibles. Pendant ce temps, elle ne peut ni allumer de mèche ni aborder.
-- Aucun nombre maximal d'abordages : la durée du round suffit à éviter les boucles. Un plafond (un abordage réussi par joueur et par round) existe en réglage, **désactivé par défaut**, à activer seulement si le test montre des prises en chaîne pénibles.
+### À mesurer au test
+- Le délai de retour : 3 s aujourd'hui ; Gemini propose 1 s. On essaie les deux en soirée.
+- Revenir au point de départ, ou plutôt loin du danger.
 
-### Garde-fous d'équilibre
-- Un navire volé reste faible (40 % ou moins) : l'abordage est une seconde chance, pas un jackpot.
-- La chaloupe ne gagne un round que dans un cas rare et spectaculaire (section 6).
-- À mesurer au test : vitesse de la chaloupe, taille de la zone d'abordage, seuil de 40 %. Observer combien d'abordages viennent d'une **aide involontaire d'un troisième joueur** (un grappin qui ramène le navire vers la chaloupe) : c'est exactement la situation recherchée.
-- Si les chaloupes deviennent pénibles plutôt que drôles, on resserre d'abord le seuil d'abordage.
+### Pourquoi
+En soirée, le joueur coulé veut rejouer tout de suite. Ramer en chaloupe pendant que les autres se battent l'aurait mis sur la touche, à l'inverse du pilier « Personne n'attend ».
 
 ---
 
 ## 6. Gagner un round
 
 ### Pour le joueur
-**Le dernier capitaine gagne le round… ou la chaloupe qui coule le dernier navire.**
+> Section écrite pour la chaloupe (abandonnée le 18 décembre 2026) : les règles « Dernier capitaine », « Dernière chance » et « Sabotage » ne s'appliquent plus. Aujourd'hui, chaque mode a sa propre condition de victoire (docs/FICHE.md, section 6). Le format des manches reste à trancher.
+
+**Le dernier capitaine gagne le round… ou la chaloupe qui coule le dernier navire.** *(abandonné)*
 
 ### Déroulement exact
 - **Dernière chance** : dès qu'il ne reste qu'un seul navire, une annonce « Dernière chance ! » lance un compte à rebours de **8 s**.
