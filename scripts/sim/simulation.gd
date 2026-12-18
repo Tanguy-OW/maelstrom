@@ -481,7 +481,7 @@ func _apply_damage() -> void:
 			var f: FloaterState = d["floater"]
 			if f.active:
 				f.hp = maxf(0.0, f.hp - amount)
-				if d["author"] >= 0:
+				if d["author"] >= 0 and f.fuse < 0.0:
 					f.last_author = d["author"]
 
 
@@ -574,8 +574,12 @@ func _collide_ships_floaters() -> void:
 			var rel := (f.vel - s.vel).dot(n)
 			if rel < -cfg.barrel_impact_speed and f.vel.length() > s.vel.length() and f.fuse < 0.0:
 				# Un baril lancé (au grappin, par une explosion) saute contre la coque.
-				_light_barrel(f, f.last_author if f.last_author >= 0 else s.slot, cfg.barrel_fuse * 0.3)
-			elif rel < 0.0:
+				# (une mèche déjà allumée garde son auteur : _light_barrel ne la rallume pas)
+				if f.fuse < 0.0:
+					_light_barrel(f, f.last_author if f.last_author >= 0 else s.slot, 0.08)
+				else:
+					f.fuse = minf(f.fuse, 0.08)
+			elif rel < 0.0 and f.fuse < 0.0:
 				f.last_author = s.slot
 			if rel < 0.0:
 				var j := -(1.0 + cfg.restitution) * rel / (1.0 / m_f + 1.0)
@@ -1158,7 +1162,8 @@ func _update_hooks(commands: Dictionary) -> void:
 					if rel_f > 0.0:
 						fl.vel -= dir_t * rel_f
 					fl.vel -= dir_t * cfg.hook_reel_speed * 0.8 * dt * 10.0
-					fl.last_author = s.slot
+					if fl.fuse < 0.0:
+						fl.last_author = s.slot
 		elif s.hook_anchor_on:
 			# Point fixe : on pivote autour, le câble ne s'allonge pas.
 			var dir := (end - bow) / maxf(dist, 0.001)
@@ -1229,7 +1234,8 @@ func _throw_hook(s: ShipState) -> void:
 		# Un baril au bout du câble : on le remorque, on le fait tournoyer, on le lâche.
 		s.hook_floater = barrel.id
 		s.hook_len = a.distance_to(barrel.pos)
-		barrel.last_author = s.slot
+		if barrel.fuse < 0.0:
+			barrel.last_author = s.slot
 		_emit("hook", {"author": s.slot, "target": -1, "pos": barrel.pos})
 	else:
 		s.hook_anchor = anchor
@@ -1500,7 +1506,15 @@ func _blast(author: int, at: Vector2, radius: float, damage: float, knock: float
 	for f in floaters:
 		var df := f.pos.distance_to(at)
 		if f.active and df <= radius:
-			_pending_damage.append({"floater": f, "amount": damage, "author": author, "cause": cause})
+			if cause == "baril":
+				# Réaction en chaîne : mèche courte, même si le baril brûlait déjà.
+				if f.fuse < 0.0 or f.fuse > cfg.barrel_chain_fuse:
+					if f.fuse < 0.0:
+						f.last_author = author
+					f.fuse = -1.0
+					_light_barrel(f, -1, cfg.barrel_chain_fuse)
+			else:
+				_pending_damage.append({"floater": f, "amount": damage, "author": author, "cause": cause})
 			var away_f := (f.pos - at).normalized() if df > 0.01 else Vector2.RIGHT
 			f.vel += away_f * knock * 1.4
 	for m in mines:

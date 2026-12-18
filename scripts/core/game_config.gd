@@ -41,12 +41,14 @@ extends Resource
 
 @export_group("Cibles d'entraînement")
 @export var target_radius: float = 0.9
-## Barils de poudre : un boulet suffit, la mèche brûle un instant, puis tout saute.
+## Barils de poudre : un tir ou le feu allume la mèche (2 s, décision de Tanguy du 18 déc.) ;
+## on a le temps de fuir, ou de pousser le baril vers un autre. Pris dans une explosion,
+## un baril saute après barrel_chain_fuse : la chaîne se voit, un baril après l'autre.
 @export var target_hp: float = 8.0
 @export var target_respawn: float = 9.0
-@export var barrel_fuse: float = 0.22
-## Dans le feu, la mèche est plus longue : on a le temps de le voir venir.
-@export var barrel_fire_fuse: float = 1.1
+@export var barrel_fuse: float = 2.0
+@export var barrel_chain_fuse: float = 0.35
+@export var barrel_fire_fuse: float = 2.0
 @export var barrel_blast: float = 3.6
 @export var barrel_damage: float = 30.0
 @export var barrel_knockback: float = 11.0

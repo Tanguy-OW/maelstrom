@@ -9,7 +9,7 @@
 > - **Protection après touche.** GPT partait d'une protection globale de 3 s après chaque tir. Elle n'existe pas : c'était une erreur de la fiche, corrigée depuis. Le jeu applique déjà la variante que GPT préférait (« P2 »). La comparaison P0 / P1 / P2 est donc retirée.
 > - **Ajouts du 18 décembre.** Barils explosifs, grappin physique, courant, bittes d'amarrage, kraken qui frappe de lui-même et ports de réparation sont faits. Tanguy a choisi de les faire avant le test humain. Ils passent de [V3] ou [PLUS TARD] à [ACQUIS], avec leurs valeurs réelles. Ils restent à valider en jouant.
 > - **Nouveautés.** Les ports de réparation (idée de Tanguy) sont ajoutés. Les objectifs de référence sont ceux du jeu : 7 naufrages en chacun pour soi, 8 en équipes.
-> - **À trancher par Tanguy**, marqué [À TRANCHER] : la mèche des barils et le déclenchement du kraken. GPT et le jeu actuel y font deux choix différents.
+> - **À trancher par Tanguy**, marqué [À TRANCHER] : le déclenchement du kraken. (La mèche des barils a été tranchée le 18 décembre : 2 s.)
 
 ### Comment utiliser cette bible
 
@@ -197,18 +197,15 @@ Un objet possède seulement les propriétés lisibles dans son apparence. Un ré
 ### Barils de poudre [ACQUIS le 18 décembre, à valider en jouant]
 
 - Barils cerclés de rouge, mèche sur le couvercle, distincts des caisses et des mines. Il y en a 4 à 8 par carte (6 dans le Bassin). On les pousse avec la coque et on peut les remorquer au grappin.
-- Tout tir les fait sauter : boulet, javelot, flammes, mine, mortier, tentacule. Dans le feu, la mèche s'allume pour 1,1 s : on a le temps de fuir.
+- Un tir (boulet, javelot, flammes, mine, mortier, tentacule) ou le feu **allume la mèche : 2 s** (décision de Tanguy du 18 décembre). L'étincelle clignote de plus en plus vite, le baril tremble, et un cercle rouge sur l'eau montre la portée de l'explosion, de plus en plus net. On a le temps de fuir, ou de pousser ou remorquer le baril vers un autre.
 - Explosion : rayon 3,6, 30 PV au centre et la moitié au bord, recul. Elle touche tout le monde, déclencheur compris.
-- Un baril pris dans une explosion s'allume et saute 0,22 s plus tard : la chaîne se voit, un baril après l'autre. Chaque baril ne saute qu'une fois.
+- Un baril pris dans une explosion saute 0,35 s plus tard, même si sa mèche brûlait déjà : la chaîne se voit, un baril après l'autre. Chaque baril ne saute qu'une fois.
 - Un baril lancé (au grappin, ou projeté par une explosion) saute s'il heurte une coque à plus de 8 u/s.
 - La chaîne est attribuée au joueur qui a touché le premier baril, même s'il a coulé depuis. Titre de fin : « Artificier ».
 - Un baril neuf revient à sa place 9 s après l'explosion, seulement si la place est libre.
 - Les bots tirent sur un baril quand un ennemi est à côté.
 
-[À TRANCHER] **La mèche après un tir.**
-- **Jeu actuel** : le baril saute presque aussitôt (0,22 s). C'est nerveux et chaotique.
-- **Proposition de GPT** : la mèche brûle 2 s, avec une alerte visuelle et sonore. C'est plus lisible, et on peut pousser ou remorquer le baril allumé pour renvoyer le danger.
-- **Solution intermédiaire possible** : immédiat au boulet, mèche longue au feu (comme aujourd'hui pour le feu).
+**Tranché le 18 décembre (Tanguy) : mèche de 2 s.** Une mèche allumée garde son auteur, même si un autre joueur pousse ou remorque le baril ensuite. Un baril lancé qui heurte une coque à pleine vitesse saute aussitôt. Les bots s'éloignent d'un baril allumé.
 
 [TEST] Un budget de maillons par chaîne n'est pas en place. Les chaînes sont limitées par le nombre de barils de la carte.
 
@@ -479,7 +476,7 @@ Ce prototype comporte suffisamment de fonctionnalités. Ne pas attendre un jeu �
 
 1. 5 min : découverte sans explication orale (observer prise en main).
 2. 9 min : chacun pour soi sur les trois arènes, durée de référence si possible.
-3. 9 min : comparer le retour après naufrage à 3 s et à 1 s, et la mèche des barils (immédiate ou 2 s), même carte, réglages identiques, ordre alterné si deuxième groupe.
+3. 9 min : comparer le retour après naufrage à 3 s et à 1 s, et la mèche des barils (2 s, à confirmer ou raccourcir), même carte, réglages identiques, ordre alterné si deuxième groupe.
 4. 12 min : essayer équipes, Œil, course, coffres selon le temps (manches abrégées pour découverte, pas pour calibrer les durées).
 5. 5 min : revanche libre, relever ce que les joueurs choisissent et pourquoi.
 
@@ -542,9 +539,9 @@ Prises par Tanguy le 18 décembre :
 - La chaloupe est supprimée ; le retour se fait en 3 s (1 s à tester).
 - Le Bassin revient dans le menu.
 - Barils, grappin physique, courant, bittes et ports de réparation sont faits avant le test humain.
+- Les barils ont une mèche de 2 s.
 
 Encore à trancher :
-- La mèche des barils : immédiate ou 2 s (§5).
 - Le déclenchement du kraken : automatique, par un tir, ou les deux (§9).
 - Les formats définitifs, à partir des comparaisons. Le mode Soirée viendra seulement ensuite.
 

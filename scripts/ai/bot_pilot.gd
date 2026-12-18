@@ -166,6 +166,11 @@ func command(sim: Simulation) -> PlayerCommand:
 			c.front_held = true
 	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.of(sim.arena, cfg).clear(s.pos, goal, sim.closed_drawbridges()):
 		want = (_route(sim, s, goal) - s.pos).normalized()
+	# Un baril allumé tout près : on s'éloigne d'abord (il saute à la fin de sa mèche).
+	for f in sim.floaters:
+		if f.active and f.fuse >= 0.0 and f.pos.distance_to(s.pos) < cfg.barrel_blast + 1.5:
+			var away := (s.pos - f.pos).normalized()
+			want = away if want == Vector2.ZERO else (want.normalized() * 0.3 + away).normalized()
 	want = _avoid(sim, s, want)
 	# Coincé : il recule en braquant pendant un instant.
 	if want != Vector2.ZERO and s.vel.length() < 1.2:

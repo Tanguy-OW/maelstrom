@@ -91,8 +91,8 @@ Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasa
 ## 6 bis. Les barils de poudre (sur toutes les cartes)
 
 - Des barils de poudre flottent sur chaque carte (4 à 8). On les pousse avec la coque.
-- **Un tir les fait sauter** (boulet, javelot, flammes, mine, mortier, tentacule). Ils sautent aussi dans le feu, mais avec une mèche plus longue (1 s) : on a le temps de fuir.
-- **L'explosion** fait 30 points de dégâts au centre (moins au bord), repousse les navires et **fait sauter les barils voisins** : les réactions en chaîne se voient, un baril après l'autre.
+- **Un tir ou le feu allume leur mèche : 2 s** (boulet, javelot, flammes, mine, mortier, tentacule). L'étincelle clignote, le baril tremble et un cercle rouge montre jusqu'où l'explosion portera. On a le temps de fuir, ou de pousser le baril vers un autre. Une mèche allumée garde son auteur, même si quelqu'un d'autre déplace le baril.
+- **L'explosion** fait 30 points de dégâts au centre (moins au bord), repousse les navires et **fait sauter les barils voisins 0,35 s plus tard** : les réactions en chaîne se voient, un baril après l'autre.
 - **Un baril lancé** (au grappin, ou projeté par une explosion) saute s'il heurte une coque à pleine vitesse.
 - Le naufrage est compté à celui qui a touché le premier baril de la chaîne. Titre de fin : « Artificier ».
 - Un baril neuf revient à sa place 9 s plus tard.
@@ -163,7 +163,7 @@ Il n'y a pas de niveaux de difficulté.
 
 - **La chaloupe est abandonnée (décision de Tanguy, 18 décembre 2026).** La bible en faisait la signature : le joueur coulé continuait en chaloupe, poussait des barils et pouvait voler un navire à l'abordage. On garde le retour rapide en navire (3 s, peut-être 1 s après le test). Les barils explosifs, le courant et les points d'amarrage sont faits depuis le 18 décembre (sections 6 bis et 6 ter).
 - **Format de partie** : la bible prévoit des rounds de 60 à 90 s, joués au meilleur de cinq. Le jeu fait une seule manche de 3 minutes, sans enchaînement ni score cumulé.
-- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (106) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
+- **Aucun test avec de vrais joueurs** : tout a été vérifié avec des bots, des tests automatiques (109) et des captures d'écran. Il n'y a jamais eu de soirée de test à quatre manettes.
 - **Windows** : la version n'a jamais été lancée sur un vrai PC.
 - **Mac** : la version n'est pas signée par Apple. Il faut passer par « Ouvrir quand même » au premier lancement.
 - **Réglages jamais mesurés avec des humains** : nombre de tours de la course, durées des armes, puissance des barils, fréquence du kraken. Entre bots, sur 18 parties de 3 minutes (le 18 décembre), il y a 8 à 16 naufrages par partie ; le meilleur joueur en fait 2 à 7, un camp 2 à 8. D'où les objectifs ramenés à 7 (chacun pour soi) et 8 (équipes).

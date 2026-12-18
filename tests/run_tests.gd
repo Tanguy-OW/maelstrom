@@ -307,7 +307,10 @@ func _test_barrels() -> void:
 	sim._apply_damage()
 	var blasts := 0
 	var sunk_by := -2
-	for i in 90:
+	_check(k1.fuse < 0.0, "touché, le baril ne saute pas tout de suite")
+	sim.step({})
+	_check(absf(k1.fuse - cfg.barrel_fuse) < 0.05, "sa mèche brûle %.0f s" % cfg.barrel_fuse)
+	for i in int((cfg.barrel_fuse + cfg.barrel_chain_fuse + 0.4) * cfg.tick_rate):
 		sim.step({})
 		blasts += _events(sim, "barrel_blast")
 		for e in sim.events:
@@ -330,7 +333,18 @@ func _test_barrels() -> void:
 	z.author = 2
 	sim.zones.append(z)
 	sim.step({})
-	_check(k.fuse > cfg.barrel_fuse and k.last_author == 2, "dans le feu, la mèche s'allume et laisse le temps de fuir")
+	_check(k.fuse >= 1.5 and k.last_author == 2, "dans le feu, la mèche s'allume et laisse le temps de fuir")
+	# Une mèche allumée garde son auteur, même si un autre pousse le baril.
+	sim = _open_sim()
+	var b2 := sim.add_ship(1)
+	var k3 := _keg(sim, Vector2(0, 0))
+	sim._pending_damage.append({"floater": k3, "amount": 99.0, "author": 0, "cause": "boulet"})
+	sim._apply_damage()
+	sim.step({})
+	_place(b2, Vector2(-1.6, 0), 0.0)
+	b2.vel = Vector2(3, 0)
+	_run(sim, 0.3, {1: _cmd(Vector2.RIGHT)})
+	_check(k3.last_author == 0, "pousser un baril allumé ne change pas qui l'a allumé")
 
 
 func _test_kraken_strikes() -> void:

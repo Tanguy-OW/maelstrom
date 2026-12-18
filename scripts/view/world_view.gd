@@ -223,11 +223,21 @@ func sync(frac: float, delta: float) -> void:
 		node.rotation.z = sin(Time.get_ticks_msec() * 0.002 + f.id * 1.7) * 0.06
 		# Mèche allumée : l'étincelle grossit et clignote, le baril tremble.
 		var spark: Node3D = node.get_node("Spark")
+		var danger: MeshInstance3D = node.get_node("Danger")
 		spark.visible = f.fuse >= 0.0
+		danger.visible = spark.visible
 		if spark.visible:
-			var flick := 0.8 + 0.5 * absf(sin(Time.get_ticks_msec() * 0.04 + f.id))
+			# Mèche : l'étincelle clignote de plus en plus vite, le baril tremble, et un cercle
+			# rouge montre jusqu'où l'explosion portera, de plus en plus net.
+			var left := clampf(f.fuse / sim.cfg.barrel_fuse, 0.0, 1.0)
+			var rate := lerpf(0.06, 0.02, left)
+			var flick := 0.8 + 0.6 * absf(sin(Time.get_ticks_msec() * rate + f.id))
 			spark.scale = Vector3.ONE * flick
-			node.rotation.x = sin(Time.get_ticks_msec() * 0.07) * 0.08
+			node.rotation.x = sin(Time.get_ticks_msec() * 0.07) * lerpf(0.16, 0.05, left)
+			var r := sim.cfg.barrel_blast
+			danger.scale = Vector3(r, 1.0, r)
+			var dm: StandardMaterial3D = danger.material_override
+			dm.albedo_color = Color(0.85, 0.18, 0.1, lerpf(0.75, 0.25, left) * (0.75 + 0.25 * flick))
 	weapons.sync(frac, delta)
 
 
@@ -642,4 +652,19 @@ func _make_buoy() -> Node3D:
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	spark.visible = false
 	root.add_child(spark)
+	# Le cercle de danger, posé sur l'eau (rayon 1, mis à l'échelle de l'explosion).
+	var danger := MeshInstance3D.new()
+	danger.name = "Danger"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.94
+	tm.outer_radius = 1.0
+	danger.mesh = tm
+	danger.position.y = 0.08
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	danger.material_override = dm
+	danger.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	danger.visible = false
+	root.add_child(danger)
 	return root

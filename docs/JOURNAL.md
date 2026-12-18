@@ -263,3 +263,7 @@ Tanguy a demandé d'adapter la bible V3 de GPT pour en faire la référence. Ell
 - **Passent en [ACQUIS], avec les valeurs du code** : barils, grappin physique, courant, bittes, ports de réparation (nouvelle section), kraken automatique, pont-levis qui repousse, objectifs 7 et 8, Bassin dans le menu.
 - **Deux points [À TRANCHER] pour Tanguy** : la mèche des barils (immédiate ou 2 s), et le déclenchement du kraken (automatique, par un tir, ou les deux).
 - **Ajouts** : deux situations de référence (le port de réparation guetté, la sortie du maelström à l'amarre). Le premier test compare le retour à 3 s ou 1 s et la mèche des barils.
+
+## Mèche de 2 s pour les barils (18 déc.)
+
+Tanguy a tranché : un tir ou le feu allume la mèche d'un baril pour 2 s. Pris dans une explosion, un baril saute 0,35 s plus tard. Pendant la mèche, l'étincelle clignote de plus en plus vite, le baril tremble, et un cercle rouge de la portée de l'explosion apparaît sur l'eau, de plus en plus net. Une mèche allumée garde son auteur, même si un autre pousse ou remorque le baril. Les bots s'éloignent d'un baril allumé. 109 tests. Bible et fiche à jour.
