@@ -1516,6 +1516,8 @@ func _tick_tide() -> void:
 	else:
 		tide = (t - h - m - cfg.tide_low) / m
 		tide_phase = "monte"
+	if tide_phase == "descend":
+		_slide_off_shoals()
 	if tide_phase != before_phase:
 		_emit("tide", {"author": -1, "target": -1, "pos": Vector2.ZERO, "phase": tide_phase})
 	var low := tide < 0.5
@@ -1523,6 +1525,30 @@ func _tick_tide() -> void:
 		solid_rocks = arena.rocks.duplicate()
 		if low:
 			solid_rocks.append_array(arena.shoals)
+
+
+## Pendant que la mer descend, ce qui flotte au-dessus d'un banc glisse vers l'eau
+## profonde : on n'est pas éjecté d'un coup quand le sable sort.
+func _slide_off_shoals() -> void:
+	var push := cfg.tide_slide * dt
+	for s in ships:
+		if s.alive:
+			s.vel += _off_shoal(s.pos, cfg.ship_radius) * push
+	for f in floaters:
+		if f.active:
+			f.vel += _off_shoal(f.pos, cfg.target_radius) * push
+	for m in mines:
+		m.vel += _off_shoal(m.pos, 0.6) * push
+
+
+func _off_shoal(p: Vector2, r: float) -> Vector2:
+	var out := Vector2.ZERO
+	for sh in arena.shoals:
+		var c := Vector2(sh.x, sh.y)
+		var d := p.distance_to(c)
+		if d < sh.z + r:
+			out += (p - c).normalized() * (1.0 - d / (sh.z + r) + 0.3) if d > 0.01 else Vector2.RIGHT
+	return out.normalized() if out != Vector2.ZERO else out
 
 
 ## Les siphons sont ouverts quand la mer est basse.

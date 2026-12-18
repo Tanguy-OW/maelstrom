@@ -93,7 +93,7 @@ func command(sim: Simulation) -> PlayerCommand:
 	elif target == null:
 		# Personne à chasser : il croise dans la baie.
 		if _wander == Vector2.ZERO or s.pos.distance_to(_wander) < 4.0:
-			var pts := BotNav.of(sim.arena, cfg).points
+			var pts := BotNav.for_sim(sim).points
 			_wander = pts[rng.randi() % pts.size()]
 		want = (_wander - s.pos).normalized()
 		goal = _wander
@@ -164,7 +164,7 @@ func command(sim: Simulation) -> PlayerCommand:
 			goal = _race_goal
 		if s.front == "belier" and want.dot(s.forward()) > 0.95:
 			c.front_held = true
-	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.of(sim.arena, cfg).clear(s.pos, goal, sim.closed_drawbridges()):
+	if goal != Vector2.INF and want != Vector2.ZERO and not BotNav.for_sim(sim).clear(s.pos, goal, sim.closed_drawbridges()):
 		want = (_route(sim, s, goal) - s.pos).normalized()
 	# Un baril allumé tout près : on s'éloigne d'abord (il saute à la fin de sa mèche).
 	for f in sim.floaters:
@@ -260,7 +260,7 @@ func _route(sim: Simulation, s: ShipState, goal: Vector2) -> Vector2:
 	_route_wait -= sim.dt
 	if _route_wait <= 0.0 or goal.distance_to(_route_goal) > 4.0 or s.pos.distance_to(_route_point) < 1.5:
 		_route_goal = goal
-		_route_point = BotNav.of(sim.arena, sim.cfg).next_point(s.pos, goal, sim.closed_drawbridges())
+		_route_point = BotNav.for_sim(sim).next_point(s.pos, goal, sim.closed_drawbridges())
 		_route_wait = 0.5
 	return _route_point
 

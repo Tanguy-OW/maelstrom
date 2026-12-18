@@ -134,7 +134,7 @@ func _process(delta: float) -> void:
 			var hint: MeshInstance3D = e[1]
 			dome.position.y = lerpf(-0.75, 0.0, low)
 			var hm: ShaderMaterial = hint.material_override
-			var a := 0.22
+			var a := 0.16
 			if warn:
 				a = 0.3 + 0.3 * (0.5 + 0.5 * sin(_time * 9.0))
 			hm.set_shader_parameter("alpha", a * (1.0 - low))

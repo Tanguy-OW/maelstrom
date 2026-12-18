@@ -317,3 +317,9 @@ Tanguy : « Ajoute une nouvelle carte avec des concepts originaux ». C'est un l
 - **Le jeu que ça crée.** Mer haute, c'est le grand large : tout est ouvert. Mer basse, c'est un labyrinthe à deux passes, avec des raccourcis risqués.
 - **Les bots** évitent toujours les bancs dans leurs trajets. Ils prennent les siphons quand ils passent à côté (11 fois en 3 parties de 2 min) et ne restent jamais coincés. Sur 6 parties de 3 min, toutes vont à leur terme, avec 8 à 14 naufrages.
 - **Tests** : 8 nouveaux, 124 au total. Le décor reprend la terre tropicale de la Baie, sans les tentacules.
+
+Lagon des Marées, deuxième version (même jour). Tanguy : « les bancs de sable sont trop petits : il faut que la carte change drastiquement avec la marée ».
+- **À marée basse**, de grandes étendues de sable sortent : la barre centrale large, les barres d'ouest et d'est, une grande plage autour de chaque île à tour et deux langues de sable. Le lagon se coupe en quatre bassins, reliés par six chenaux étroits. Les siphons relient les bassins opposés en diagonale.
+- **Pendant que la mer descend**, ce qui flotte au-dessus du sable glisse vers l'eau profonde (`tide_slide`), au lieu d'être éjecté d'un coup.
+- **Les bots** ont deux cartes des chemins, une pour la mer haute et une pour la mer basse ; ils passent à la seconde dès l'alerte.
+- **La course** a des portes dans les chenaux.

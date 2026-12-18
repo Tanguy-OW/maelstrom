@@ -16,19 +16,26 @@ var _all_rocks: Array[Vector3] = []
 var _pad: float = 1.4
 
 
-static func of(arena: ArenaDef, cfg: GameConfig) -> BotNav:
-	var key := arena.name
+static func of(arena: ArenaDef, cfg: GameConfig, low_tide: bool = false) -> BotNav:
+	var key := arena.name + ("|basse" if low_tide and not arena.shoals.is_empty() else "")
 	if not _cache.has(key):
 		var n := BotNav.new()
-		n._build(arena, cfg)
+		n._build(arena, cfg, low_tide)
 		_cache[key] = n
 	return _cache[key]
 
 
-func _build(arena: ArenaDef, cfg: GameConfig) -> void:
+## La carte des chemins qui vaut maintenant : au Lagon des Marées, celle de la mer basse
+## dès l'alerte (les bancs vont sortir), celle de la mer haute sinon.
+static func for_sim(sim: Simulation) -> BotNav:
+	return of(sim.arena, sim.cfg, sim.tide_phase in ["alerte", "descend", "basse"])
+
+
+func _build(arena: ArenaDef, cfg: GameConfig, low_tide: bool = false) -> void:
 	_arena = arena
 	_all_rocks = arena.rocks.duplicate()
-	_all_rocks.append_array(arena.shoals)
+	if low_tide:
+		_all_rocks.append_array(arena.shoals)
 	_pad = cfg.ship_radius + 0.7
 	var half := arena.size * 0.5 - Vector2(2.0, 2.0)
 	var index := {}

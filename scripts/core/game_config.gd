@@ -207,6 +207,8 @@ extends Resource
 @export var tide_low: float = 16.0
 ## Aspiration vers un siphon ouvert (unités/s² au bord de la zone d'appel).
 @export var siphon_pull: float = 5.0
+## Pendant que la mer descend, poussée (unités/s²) qui fait glisser hors des bancs.
+@export var tide_slide: float = 16.0
 ## Temps avant de pouvoir reprendre un siphon.
 @export var siphon_cooldown: float = 3.0
 @export var moor_time: float = 2.5
