@@ -340,6 +340,10 @@ func handle_events(events: Array[Dictionary]) -> void:
 			"kraken_warn":
 				fx.splash(p, 1.0)
 				sfx.play("splash", -4.0)
+			"siphon":
+				fx.splash(p, 1.2)
+				fx.splash(e["to"], 1.2)
+				sfx.play("splash", -3.0)
 			"kraken_lure":
 				fx.pop(p + Vector2(0, 0), SeaFeatures.LURE_GOLD)
 				sfx.play("thud", -4.0)

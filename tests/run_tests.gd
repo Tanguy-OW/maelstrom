@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_barrels()
 	_test_kraken_strikes()
 	_test_kraken_lures()
+	_test_tide()
 	_test_sea()
 	_test_match_rules()
 	_test_hill()
@@ -371,6 +372,33 @@ func _test_kraken_lures() -> void:
 	var hull := b.hull
 	_run(sim, cfg.kraken_lure_warn + 0.1, {})
 	_check(b.hull < hull or not b.alive, "la frappe touche la proie (%.0f → %.0f)" % [hull, b.hull])
+
+
+func _test_tide() -> void:
+	print("— Lagon des Marées : marée, bancs de sable, siphons")
+	var sim := Simulation.new(cfg, ArenaDef.by_name("maree", cfg), 5)
+	var a := sim.add_ship(0)
+	var sh: Vector3 = sim.arena.shoals[3]
+	var on_shoal := Vector2(sh.x, sh.y)
+	_place(a, on_shoal, 0.0)
+	_run(sim, 1.0, {})
+	_check(a.pos.distance_to(on_shoal) < 1.0, "mer haute : on passe sur le banc de sable")
+	_check(not sim.siphons_open(), "mer haute : les siphons sont fermés")
+	_run(sim, cfg.tide_high + cfg.tide_move + 1.0, {})
+	_check(sim.tide_phase == "basse", "puis la mer descend (%s)" % sim.tide_phase)
+	_check(a.pos.distance_to(on_shoal) > sh.z, "le banc sort de l'eau et repousse le navire")
+	_check(sim.siphons_open(), "mer basse : les siphons s'ouvrent")
+	var sp: Vector3 = sim.arena.siphons[0]
+	var twin: Vector3 = sim.arena.siphons[1]
+	_place(a, Vector2(sp.x, sp.y), 0.0)
+	sim.step({})
+	_check(a.pos.distance_to(Vector2(twin.x, twin.y)) < twin.z * 1.5, "un navire qui plonge dans un siphon ressort par son jumeau")
+	var back := a.pos
+	_place(a, Vector2(twin.x, twin.y), 0.0)
+	sim.step({})
+	_check(a.pos.distance_to(Vector2(twin.x, twin.y)) < 2.0, "pas d'aller-retour immédiat : il faut attendre un peu")
+	_run(sim, cfg.tide_low, {})
+	_check(sim.tide > 0.5 and not sim.siphons_open(), "la mer remonte et referme les siphons")
 
 
 func _test_kraken_strikes() -> void:

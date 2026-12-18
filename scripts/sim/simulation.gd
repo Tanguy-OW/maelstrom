@@ -34,6 +34,13 @@ var drawbridge_phase: String = "up"
 var _drawbridge_clock: float = 0.0
 ## Obstacles rectangulaires du moment : les îles, plus les ponts-levis baissés.
 var solid_rects: Array[Rect2] = []
+## Obstacles ronds du moment : les rochers, plus les bancs de sable à marée basse.
+var solid_rocks: Array[Vector3] = []
+## Marée (Lagon des Marées) : 1 = haute, 0 = basse.
+var tide: float = 1.0
+## "haute", "alerte", "descend", "basse" ou "monte" : pour l'affichage.
+var tide_phase: String = "haute"
+var _tide_clock: float = 0.0
 var overtime: bool = false
 var overtime_left: float = 0.0
 var over: bool = false
@@ -74,6 +81,7 @@ func _init(config: GameConfig, arena_def: ArenaDef, seed_value: int = 1) -> void
 	_bounds = Rect2(-arena.size * 0.5, arena.size)
 	time_left = cfg.match_time
 	solid_rects = arena.islands.duplicate()
+	solid_rocks = arena.rocks.duplicate()
 	for spot in arena.target_spots:
 		var f := FloaterState.new()
 		f.id = _new_id()
@@ -140,6 +148,7 @@ func step(commands: Dictionary) -> void:
 	_pending_damage.clear()
 	tick += 1
 	_tick_drawbridges()
+	_tick_tide()
 	_tick_kraken()
 	if mode == "course" and race_countdown > 0.0:
 		# Compte à rebours du départ : personne ne bouge ni ne tire.
@@ -208,6 +217,7 @@ func step(commands: Dictionary) -> void:
 				c.active = true
 				_emit("supply_back", {"author": -1, "target": c.id, "pos": c.pos})
 	_drift()
+	_siphons()
 	_tick_docks()
 	_update_hooks(commands)
 
@@ -434,7 +444,7 @@ func _move_balls() -> void:
 			if t3 >= 0.0 and t3 < best_t:
 				best_t = t3
 				hit_kind = "rock"
-		for rock in arena.rocks:
+		for rock in solid_rocks:
 			var t4 := Geom.segment_circle_t(a, e, Vector2(rock.x, rock.y), rock.z + cfg.ball_radius)
 			if t4 >= 0.0 and t4 < best_t:
 				best_t = t4
@@ -608,7 +618,7 @@ func _collide_ship_world(s: ShipState) -> void:
 		for rect in solid_rects:
 			push += Geom.circle_out_of_rect(q + push, cfg.ship_radius, rect)
 		total += push
-	for rock in arena.rocks:
+	for rock in solid_rocks:
 		var center := Vector2(rock.x, rock.y)
 		var on_axis := Geom.closest_on_segment(center, s.pos + total - fwd * hl, s.pos + total + fwd * hl)
 		total += Geom.circle_out_of_circle(on_axis, cfg.ship_radius, center, rock.z)
@@ -629,7 +639,7 @@ func _collide_floater_world(f: FloaterState) -> void:
 	var push := Geom.circle_into_bounds(f.pos, cfg.target_radius, _bounds)
 	for rect in solid_rects:
 		push += Geom.circle_out_of_rect(f.pos + push, cfg.target_radius, rect)
-	for rock in arena.rocks:
+	for rock in solid_rocks:
 		push += Geom.circle_out_of_circle(f.pos + push, cfg.target_radius, Vector2(rock.x, rock.y), rock.z)
 	if push == Vector2.ZERO:
 		return
@@ -1279,7 +1289,7 @@ func _cable_blocked(a: Vector2, b: Vector2, s: ShipState) -> bool:
 	# Une bitte est plantée sur le quai : le dernier bout de l'amarre passe au-dessus.
 	if s.hook_anchor_on and a.distance_to(b) > 1.2:
 		b -= (b - a).normalized() * 1.0
-	for rock in arena.rocks:
+	for rock in solid_rocks:
 		var c := Vector2(rock.x, rock.y)
 		if s.hook_anchor_on and c.distance_to(s.hook_anchor) <= rock.z + 0.5:
 			continue
@@ -1483,6 +1493,95 @@ func current_at(p: Vector2) -> Vector2:
 
 
 ## Tout ce qui flotte dérive avec le courant.
+## La marée : haute (avec une alerte à la fin), elle descend, reste basse, remonte.
+func _tick_tide() -> void:
+	if arena.shoals.is_empty():
+		return
+	var before_low := tide < 0.5
+	var before_phase := tide_phase
+	_tide_clock += dt
+	var h := cfg.tide_high
+	var m := cfg.tide_move
+	var cycle := h + m + cfg.tide_low + m
+	var t := fmod(_tide_clock, cycle)
+	if t < h:
+		tide = 1.0
+		tide_phase = "alerte" if t >= h - cfg.tide_warn else "haute"
+	elif t < h + m:
+		tide = 1.0 - (t - h) / m
+		tide_phase = "descend"
+	elif t < h + m + cfg.tide_low:
+		tide = 0.0
+		tide_phase = "basse"
+	else:
+		tide = (t - h - m - cfg.tide_low) / m
+		tide_phase = "monte"
+	if tide_phase != before_phase:
+		_emit("tide", {"author": -1, "target": -1, "pos": Vector2.ZERO, "phase": tide_phase})
+	var low := tide < 0.5
+	if low != before_low:
+		solid_rocks = arena.rocks.duplicate()
+		if low:
+			solid_rocks.append_array(arena.shoals)
+
+
+## Les siphons sont ouverts quand la mer est basse.
+func siphons_open() -> bool:
+	return not arena.siphons.is_empty() and tide < 0.5
+
+
+## Siphons ouverts : ils aspirent ce qui passe près d'eux ; qui atteint le cœur
+## ressort par le siphon jumeau, avec son cap et sa vitesse.
+func _siphons() -> void:
+	if arena.siphons.is_empty():
+		return
+	for s in ships:
+		s.siphon_cd = maxf(0.0, s.siphon_cd - dt)
+	for f in floaters:
+		f.siphon_cd = maxf(0.0, f.siphon_cd - dt)
+	if not siphons_open():
+		return
+	for i in arena.siphons.size():
+		var sp := arena.siphons[i]
+		var c := Vector2(sp.x, sp.y)
+		var twin := arena.siphons[i ^ 1]
+		var out := Vector2(twin.x, twin.y)
+		for s in ships:
+			if not s.alive or s.siphon_cd > 0.0:
+				continue
+			var d := s.pos.distance_to(c)
+			if d < sp.z * 0.55:
+				var fwd := Vector2.RIGHT.rotated(s.heading)
+				var from := s.pos
+				s.pos = out + fwd * (sp.z * 0.8)
+				s.prev_pos = s.pos
+				s.siphon_cd = cfg.siphon_cooldown
+				if s.hook_target >= 0 or s.hook_anchor_on or s.hook_floater >= 0:
+					_break_hook(s)
+				for o in ships:
+					if o.hook_target == s.slot:
+						_break_hook(o)
+				_emit("siphon", {"author": s.slot, "target": i ^ 1, "pos": from, "to": s.pos})
+			elif d < sp.z * 1.9:
+				s.vel += (c - s.pos).normalized() * cfg.siphon_pull * (1.0 - d / (sp.z * 1.9)) * dt
+		for f in floaters:
+			if not f.active or f.siphon_cd > 0.0:
+				continue
+			var d := f.pos.distance_to(c)
+			if d < sp.z * 0.55:
+				var from := f.pos
+				var dir := f.vel.normalized() if f.vel.length() > 0.1 else (out - c).normalized()
+				f.pos = out + dir * (sp.z * 0.8)
+				f.prev_pos = f.pos
+				f.siphon_cd = cfg.siphon_cooldown
+				for o in ships:
+					if o.hook_floater == f.id:
+						_break_hook(o)
+				_emit("siphon", {"author": -1, "target": i ^ 1, "pos": from, "to": f.pos})
+			elif d < sp.z * 1.9:
+				f.vel += (c - f.pos).normalized() * cfg.siphon_pull * (1.0 - d / (sp.z * 1.9)) * dt
+
+
 func _drift() -> void:
 	if arena.currents.is_empty():
 		return

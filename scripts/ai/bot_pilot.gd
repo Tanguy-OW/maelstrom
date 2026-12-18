@@ -305,7 +305,7 @@ func _mate_in_line(sim: Simulation, s: ShipState, aim: Vector2, dist: float) -> 
 
 
 func _blocked(sim: Simulation, a: Vector2, b: Vector2) -> bool:
-	for rock in sim.arena.rocks:
+	for rock in sim.solid_rocks:
 		var t := Geom.segment_circle_t(a, b, Vector2(rock.x, rock.y), rock.z + sim.cfg.ship_radius + 0.3)
 		if t >= 0.0 and t <= 1.0:
 			return true
@@ -528,7 +528,7 @@ func _free(sim: Simulation, s: ShipState, d: Vector2, dist: float) -> bool:
 	var a := s.pos
 	var b := s.pos + d * dist
 	var pad := sim.cfg.ship_radius + 0.45
-	for rock in sim.arena.rocks:
+	for rock in sim.solid_rocks:
 		var c := Vector2(rock.x, rock.y)
 		if c.distance_to(a) > dist + rock.z + pad:
 			continue

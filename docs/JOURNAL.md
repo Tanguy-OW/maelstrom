@@ -308,3 +308,12 @@ Il s'agit de la liste graphique du deuxième audit de GPT : mieux hiérarchiser 
 Tanguy : « les cartes sont vraiment trop petites ». Les trois cartes sont agrandies de 35 % (réglage `arena_scale` = 1,35) : la mer, les îles, les quais, les canaux, les courants et les bras du kraken. Les navires, les bittes et les ports de réparation gardent leur taille. La caméra suit déjà les navires : elle se rapproche quand ils se regroupent et ne montre la carte entière que s'ils s'éparpillent. Avec les bots (18 parties), toutes les parties vont à leur terme, avec 9 à 16 naufrages.
 
 Caméra (même jour) : elle zoomait trop quand tous les navires se regroupaient. Largeur minimale cadrée portée de 34 à 64 unités, soit environ 40 % de la largeur de la Baie.
+
+## Quatrième carte : le Lagon des Marées (18 déc.)
+
+Tanguy : « Ajoute une nouvelle carte avec des concepts originaux ». C'est un lagon tropical coupé en deux par une barre de sable, avec deux idées liées :
+- **La marée.** La mer reste haute 26 s ; pendant les 4 dernières, les hauts-fonds clignotent et une note l'annonce. Elle descend en 3 s, reste basse 16 s, puis remonte en 3 s. À marée basse, la barre centrale et quatre bancs en croissant sortent de l'eau : ce sont de vrais obstacles pour les navires, les boulets, les barils et les câbles. Il ne reste que deux passes, aux extrémités de la barre.
+- **Les siphons jumeaux.** Il y a deux paires, une violette et une menthe, et ils ne s'ouvrent qu'à marée basse. Ils aspirent ce qui passe près d'eux ; qui atteint le cœur ressort par le jumeau, de l'autre côté de la barre, avec son cap et sa vitesse. Les barils allumés passent aussi. Le grappin lâche, et il faut 3 s avant de reprendre un siphon.
+- **Le jeu que ça crée.** Mer haute, c'est le grand large : tout est ouvert. Mer basse, c'est un labyrinthe à deux passes, avec des raccourcis risqués.
+- **Les bots** évitent toujours les bancs dans leurs trajets. Ils prennent les siphons quand ils passent à côté (11 fois en 3 parties de 2 min) et ne restent jamais coincés. Sur 6 parties de 3 min, toutes vont à leur terme, avec 8 à 14 naufrages.
+- **Tests** : 8 nouveaux, 124 au total. Le décor reprend la terre tropicale de la Baie, sans les tentacules.

@@ -6,7 +6,7 @@ extends Node
 ##   --demo            quatre navires pilotés automatiquement
 ##   --capture=FICHIER capture d'écran PNG après --frames images, puis quitte
 ##   --sans-bots       personne ne prend les places libres
-##   --arena=NOM       "kraken" (par défaut), "port" ou "bassin"
+##   --arena=NOM       "kraken" (par défaut), "port", "maree" ou "bassin"
 ##   --chrono=S        durée de la manche en secondes (essais)
 ##   --mode=NOM        "ffa", "equipes", "colline", "course" ou "drapeau" : lance directement la manche, sans menu
 ##   --frames=N        nombre d'images avant la capture (300 par défaut)
@@ -271,7 +271,7 @@ func _choose_arena(id: String) -> void:
 
 ## Pour les essais (--changer-carte) : passe à la carte suivante.
 func _toggle_arena() -> void:
-	var order := ["kraken", "port", "bassin"]
+	var order := ["kraken", "port", "maree", "bassin"]
 	_choose_arena(order[(order.find(_arena_id) + 1) % order.size()])
 	hud.focus_arena()
 

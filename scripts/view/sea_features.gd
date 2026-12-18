@@ -22,6 +22,36 @@ void fragment() {
 const STREAK_TINT := Color(0.78, 0.92, 0.96)
 const LURE_GOLD := Color("ffb43a")
 const LURE_SLEEP := Color("5b2f57")
+## Siphons : chaque paire a sa couleur (ni rouge, ni bleu, ni jaune, ni vert : pas de joueur).
+const SIPHON_PAIRS := [Color("b07cff"), Color("7af0d8")]
+const SIPHON_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float open = 0.0;
+uniform float spin = 0.0;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float spiral = sin(a * 3.0 + r * 11.0 - spin);
+	float arms = smoothstep(0.1, 0.9, spiral) * (1.0 - r);
+	float core = 1.0 - smoothstep(0.0, 0.38, r);
+	vec3 col = mix(vec3(0.05, 0.32, 0.42), vec3(0.88, 0.97, 1.0), arms * 0.85);
+	col = mix(col, vec3(0.01, 0.06, 0.1), core);
+	ALBEDO = col;
+	ALPHA = (1.0 - smoothstep(0.72, 1.0, r)) * mix(0.16, 0.95, open);
+}
+"""
+const SHOAL_HINT_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float alpha = 0.2;
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	ALBEDO = vec3(0.62, 0.86, 0.8);
+	ALPHA = alpha * (1.0 - smoothstep(0.6, 1.0, r));
+}
+"""
 
 var arena: ArenaDef
 var _sim: Simulation
@@ -35,6 +65,10 @@ var _lures: Array = []
 var _moor_badges: Dictionary = {}
 ## Places tenues par l'ordinateur (pas de pastille pour elles). Renseigné par main.
 var bot_slots: Dictionary = {}
+## Bancs de sable : [dôme de sable, tache claire du haut-fond] par banc.
+var _shoals: Array = []
+## Siphons : [disque tourbillon, anneau de couleur] par siphon.
+var _siphons: Array = []
 var _time := 0.0
 
 
@@ -52,6 +86,10 @@ func setup(sim: Simulation) -> void:
 		_build_dock(Vector2(d.x, d.y), d.z)
 	for p in arena.kraken_lures:
 		_build_lure(p)
+	for sh in arena.shoals:
+		_build_shoal(sh)
+	for i in arena.siphons.size():
+		_build_siphon(arena.siphons[i], SIPHON_PAIRS[(i / 2) % SIPHON_PAIRS.size()])
 
 
 func _process(delta: float) -> void:
@@ -87,6 +125,32 @@ func _process(delta: float) -> void:
 		lring.visible = awake
 		var k2 := 1.0 + 0.08 * beat
 		lring.scale = Vector3(k2, 0.15, k2)
+	# La marée : les bancs montent avec la mer basse ; avant, le haut-fond clignote.
+	if _sim != null and not _shoals.is_empty():
+		var low := 1.0 - _sim.tide
+		var warn := _sim.tide_phase == "alerte"
+		for e in _shoals:
+			var dome: MeshInstance3D = e[0]
+			var hint: MeshInstance3D = e[1]
+			dome.position.y = lerpf(-0.75, 0.0, low)
+			var hm: ShaderMaterial = hint.material_override
+			var a := 0.22
+			if warn:
+				a = 0.3 + 0.3 * (0.5 + 0.5 * sin(_time * 9.0))
+			hm.set_shader_parameter("alpha", a * (1.0 - low))
+	# Les siphons tournent ; fermés à marée haute, on n'en voit qu'un remous pâle.
+	if _sim != null:
+		var openness := 1.0 - _sim.tide
+		for e in _siphons:
+			var disc: MeshInstance3D = e[0]
+			var sm: ShaderMaterial = disc.material_override
+			sm.set_shader_parameter("open", openness)
+			sm.set_shader_parameter("spin", _time * lerpf(1.5, 7.0, openness))
+			var ring: MeshInstance3D = e[1]
+			var rm: StandardMaterial3D = ring.material_override
+			rm.albedo_color.a = lerpf(0.25, 0.9, openness)
+			var k3 := 1.0 + 0.05 * sin(_time * 4.0) * openness
+			ring.scale = Vector3(k3, 0.15, k3)
 	# Les ports : l'anneau respire doucement, plus fort quand quelqu'un s'y répare.
 	for i in _rings.size():
 		var busy := false
@@ -185,6 +249,62 @@ func _on_quay(p: Vector2) -> bool:
 		if r.has_point(p):
 			return true
 	return false
+
+
+# --- Marée et siphons ---------------------------------------------------------
+
+## Un banc de sable : un dôme sous l'eau qui émerge à marée basse, et à marée haute une
+## tache plus claire à la surface (le haut-fond), qui clignote quand la mer va descendre.
+func _build_shoal(sh: Vector3) -> void:
+	var dome := MeshInstance3D.new()
+	dome.mesh = ToyModels.sph(1.0, 18)
+	dome.scale = Vector3(sh.z * 1.08, 0.55, sh.z * 1.08)
+	dome.material_override = DioramaModels.mat(ArenaTerrain.SAND)
+	dome.position = Vector3(sh.x, -0.75, sh.y)
+	add_child(dome)
+	# Une ceinture de sable mouillé, plus large, au ras de l'eau.
+	var wet := MeshInstance3D.new()
+	wet.mesh = ToyModels.cyl(1.0, 1.15, 0.5, 18)
+	wet.material_override = DioramaModels.mat(ArenaTerrain.WET_SAND)
+	wet.scale = Vector3(1.0, 1.0 / 0.55, 1.0)
+	wet.position.y = -0.05 / 0.55
+	dome.add_child(wet)
+	var hint := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(sh.z * 2.5, sh.z * 2.5)
+	hint.mesh = pm
+	var m := ShaderMaterial.new()
+	var sd := Shader.new()
+	sd.code = SHOAL_HINT_SHADER
+	m.shader = sd
+	hint.material_override = m
+	hint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hint.position = Vector3(sh.x, 0.06, sh.y)
+	add_child(hint)
+	_shoals.append([dome, hint])
+
+
+## Un siphon : un tourbillon (disque en spirale) cerclé de la couleur de sa paire.
+func _build_siphon(sp: Vector3, col: Color) -> void:
+	var disc := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(sp.z * 3.8, sp.z * 3.8)
+	disc.mesh = pm
+	var m := ShaderMaterial.new()
+	var sd := Shader.new()
+	sd.code = SIPHON_SHADER
+	m.shader = sd
+	disc.material_override = m
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disc.position = Vector3(sp.x, 0.07, sp.y)
+	add_child(disc)
+	var ring := MeshInstance3D.new()
+	ring.mesh = ToyModels.torus(sp.z * 1.85, sp.z * 2.0)
+	ring.material_override = Palette.flat(Color(col, 0.6))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = Vector3(sp.x, 0.08, sp.y)
+	add_child(ring)
+	_siphons.append([disc, ring])
 
 
 func _build_bollard(p: Vector2) -> void:

@@ -49,6 +49,10 @@ var current_width: Array[float] = []
 var current_speed: Array[float] = []
 ## Ports de réparation : (x, y, rayon). On y reprend de la coque, lentement.
 var docks: Array[Vector3] = []
+## Lagon des Marées : bancs de sable (x, y, rayon), obstacles à marée basse seulement.
+var shoals: Array[Vector3] = []
+## Siphons (x, y, rayon), par paires : le 2k et le 2k+1 sont jumeaux.
+var siphons: Array[Vector3] = []
 
 
 ## L'arène demandée par son nom court : "kraken" (par défaut), "port" ou "bassin".
@@ -56,6 +60,8 @@ static func by_name(id: String, cfg: GameConfig) -> ArenaDef:
 	var a: ArenaDef
 	if id == "bassin":
 		a = bassin_essai(cfg)
+	elif id == "maree":
+		a = lagon_marees(cfg)
 	elif id == "port":
 		a = port_contrebande(cfg)
 	else:
@@ -100,6 +106,10 @@ func scale_by(k: float) -> void:
 		current_width[i] *= k
 	for i in docks.size():
 		docks[i] = Vector3(docks[i].x * k, docks[i].y * k, docks[i].z)
+	for i in shoals.size():
+		shoals[i] = Vector3(shoals[i].x * k, shoals[i].y * k, shoals[i].z * k)
+	for i in siphons.size():
+		siphons[i] = Vector3(siphons[i].x * k, siphons[i].y * k, siphons[i].z)
 
 
 static func _scaled(pts: Array[Vector2], k: float) -> Array[Vector2]:
@@ -362,6 +372,66 @@ static func baie_kraken(_cfg: GameConfig) -> ArenaDef:
 ## les pâtés de maisons, des culs-de-sac où l'on se cache, des ponts sous lesquels on passe,
 ## et au milieu le Grand Bassin, seule vraie place, avec la Douane et son phare.
 ## Symétrie centrale : chaque pâté du nord a son reflet au sud.
+## Le Lagon des Marées : un lagon tropical coupé en deux par une barre de sable que la
+## marée couvre et découvre. Mer haute : tout est ouvert. Mer basse : la barre et les bancs
+## sortent de l'eau, il ne reste que deux passes aux extrémités... et deux paires de siphons
+## qui s'ouvrent, chacun relié à son jumeau de l'autre côté. Symétrie centrale.
+static func lagon_marees(_cfg: GameConfig) -> ArenaDef:
+	var a := ArenaDef.new()
+	a.name = "Lagon des Marées"
+	a.theme = "maree"
+	a.size = Vector2(96, 56)
+	# La grande barre, du nord au sud par le milieu : deux passes restent aux bouts.
+	var y := -13.5
+	while y <= 13.6:
+		a.shoals.append(Vector3(0.0, y, 2.1))
+		y += 3.0
+	# Deux bancs en croissant (et leurs reflets) qui ferment à moitié les anses.
+	for p in [Vector3(-37.5, -9.0, 1.9), Vector3(-34.5, -11.5, 1.9), Vector3(-31.5, -13.5, 1.8),
+			Vector3(-16.0, 19.0, 1.8), Vector3(-19.0, 21.0, 1.8)]:
+		a.shoals.append(p)
+		a.shoals.append(Vector3(-p.x, -p.y, p.z))
+	# Siphons jumeaux : chacun a son jumeau de l'autre côté de la barre.
+	a.siphons = [Vector3(-14.0, -9.0, 2.3), Vector3(14.0, 9.0, 2.3), Vector3(-14.0, 9.0, 2.3), Vector3(14.0, -9.0, 2.3)]
+	# Deux îles à tour (et leurs reflets), des récifs isolés.
+	a.add_rock(-27.0, 1.0, 3.3, "ilot_tour")
+	a.add_rock(-24.0, 3.6, 2.3, "ilot")
+	a.add_rock(-29.8, -1.8, 2.0, "ilot")
+	a.add_rock(-8.0, -21.0, 1.3, "recif")
+	a.add_rock(-38.0, 9.0, 1.5, "recif")
+	a.add_rock(-6.5, 4.0, 1.1, "recif")
+	# Côtes irrégulières.
+	a.add_rock(-30.0, 27.8, 2.0, "cote")
+	a.add_rock(-12.0, 27.9, 1.6, "cote")
+	a.add_rock(20.0, 27.8, 1.8, "cote")
+	a.add_rock(-47.8, 3.0, 2.0, "cote")
+	a.add_rock(-47.9, 15.0, 1.6, "cote")
+	a.add_rock(-47.8, -14.0, 1.7, "cote")
+	# Départs dans les coins, loin de la barre.
+	a.spawns = [Vector2(-42, -22), Vector2(42, 22), Vector2(42, -22), Vector2(-42, 22)]
+	a.spawn_headings = [0.0, PI, PI, 0.0]
+	a.target_spots = [Vector2(-20, -4), Vector2(20, 4), Vector2(-34, 18), Vector2(34, -18), Vector2(-6, -12), Vector2(6, 12)]
+	a.ammo_spots = [Vector2(0, -22), Vector2(0, 22), Vector2(-40, 0), Vector2(40, 0)]
+	a.pickup_spots = [Vector2(-19, -16), Vector2(19, 16), Vector2(-20, 13), Vector2(20, -13)]
+	a.weapon_spots = [Vector2(-9, -2), Vector2(9, 2), Vector2(-28, -20), Vector2(28, 20)]
+	a.hill_spots = [Vector2(0, -21), Vector2(-20, 0), Vector2(14, 15), Vector2(0, 21), Vector2(20, 0), Vector2(-14, -15)]
+	a.flag_homes = [Vector2(-42, -4), Vector2(42, 4)]
+	# Course : le tour du lagon par les deux passes, dans le sens des aiguilles d'une montre.
+	a.race_gates = [
+		PackedVector2Array([Vector2(0, -17.0), Vector2(0, -27.5)]),
+		PackedVector2Array([Vector2(33.0, -4.0), Vector2(47.5, -4.0)]),
+		PackedVector2Array([Vector2(0, 17.0), Vector2(0, 27.5)]),
+		PackedVector2Array([Vector2(-33.0, 4.0), Vector2(-47.5, 4.0)]),
+	]
+	a.race_grid = [Vector2(-5, -24.5), Vector2(-5, -20.5), Vector2(-8.5, -24.5), Vector2(-8.5, -20.5)]
+	a.race_heading = 0.0
+	# Bittes au pied des îles et près des passes ; un port dans chaque anse.
+	a.add_bollard(-23.5, -3.0)
+	a.add_bollard(-6.0, -17.5)
+	a.add_dock(-38.0, -25.0, 2.6)
+	return a
+
+
 static func port_contrebande(_cfg: GameConfig) -> ArenaDef:
 	var a := ArenaDef.new()
 	a.name = "Port de contrebande"

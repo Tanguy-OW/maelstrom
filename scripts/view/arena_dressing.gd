@@ -32,7 +32,7 @@ static func build(root: Node3D, arena: ArenaDef) -> void:
 	if arena.theme == "port":
 		PortDressing.build(root, arena)
 		return
-	if arena.theme == "kraken":
+	if arena.theme in ["kraken", "maree"]:
 		_build_kraken_land(root, arena, rng)
 	else:
 		_build_land(root, arena, rng)
@@ -173,8 +173,10 @@ static func _build_kraken_land(root: Node3D, arena: ArenaDef, rng: RandomNumberG
 	for p in [Vector2(-16.5, hh + 3.2), Vector2(27.5, hh + 3.8)]:
 		_put(root, DioramaModels.barrel(1.0), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
 	# Grands tentacules qui sortent de la terre au nord et sur les côtés (loin du jeu).
-	for g in [Vector3(-34.0, -hh - 8.0, 1.0), Vector3(-6.0, -hh - 10.0, -1.0), Vector3(30.0, -hh - 7.5, 1.0),
-			Vector3(-hw - 9.0, -4.0, -1.0), Vector3(hw + 9.0, 8.0, 1.0)]:
+	# Pas au Lagon des Marées : il n'y a pas de kraken.
+	var giants: Array = [] if arena.theme != "kraken" else [Vector3(-34.0, -hh - 8.0, 1.0), Vector3(-6.0, -hh - 10.0, -1.0), Vector3(30.0, -hh - 7.5, 1.0),
+			Vector3(-hw - 9.0, -4.0, -1.0), Vector3(hw + 9.0, 8.0, 1.0)]
+	for g in giants:
 		var sw := Sway.new()
 		sw.amount = 0.05
 		sw.speed = 0.5
@@ -248,7 +250,7 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 				_on(root, "q:Prop_Chest_Closed", p + Vector2(0.9, 0.9), 0.45, rng.randf() * TAU, 0.0)
 			else:
 				_put(root, DioramaModels.rock_cluster(r * 0.62, 100 + i, true), p, rng.randf() * TAU, ArenaTerrain.height(arena, p))
-		"recif" when arena.theme == "kraken":
+		"recif" when arena.theme in ["kraken", "maree"]:
 			_cliff(root, rng, p, r * 0.95)
 		"recif":
 			_put(root, DioramaModels.rock_cluster(r * 0.95, 200 + i), p, rng.randf() * TAU, 0.0)
@@ -261,7 +263,7 @@ static func _build_rock(root: Node3D, arena: ArenaDef, i: int, rng: RandomNumber
 			pass
 		"ventouse":
 			_put(root, DioramaModels.sucker_reef(r, 400 + i), p, rng.randf() * TAU, 0.0)
-		"cote" when arena.theme == "kraken":
+		"cote" when arena.theme in ["kraken", "maree"]:
 			if p.y > 0.0 and absf(p.x) < hw - 0.1:
 				_tree(root, rng, p + Vector2(0.0, 1.0), 1.0)
 				_shrub(root, rng, p + Vector2(1.2, 0.4), 0.8)
@@ -311,7 +313,7 @@ static func _shrub(root: Node3D, rng: RandomNumberGenerator, p: Vector2, s: floa
 
 ## Bloc de falaise fait maison : rochers chauds coiffés d'herbe.
 static func _cliff(root: Node3D, rng: RandomNumberGenerator, p: Vector2, r: float) -> void:
-	var stone := ArenaTerrain.KRAKEN_ROCK if _arena.theme == "kraken" else CLIFF
+	var stone := ArenaTerrain.KRAKEN_ROCK if _arena.theme in ["kraken", "maree"] else CLIFF
 	_put(root, DioramaModels.rock_cluster(r, rng.randi(), false, ArenaTerrain.GRASS_DARK, stone), p, rng.randf() * TAU, ArenaTerrain.height(_arena, p) - 0.3)
 
 

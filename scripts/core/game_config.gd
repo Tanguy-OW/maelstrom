@@ -196,6 +196,19 @@ extends Resource
 ## Bittes d'amarrage : sans arme d'avant, A lance une amarre sur la bitte la plus proche
 ## (à moins de moor_range) et le navire pivote autour, le temps de moor_time.
 @export var moor_range: float = 7.5
+
+## Lagon des Marées. La mer reste haute tide_high secondes (dont tide_warn d'alerte),
+## descend en tide_move, reste basse tide_low, remonte en tide_move. À marée basse les bancs
+## de sable sortent (obstacles) et les siphons s'ouvrent : on plonge dans l'un, on ressort
+## par son jumeau, de l'autre côté de la barre.
+@export var tide_high: float = 26.0
+@export var tide_warn: float = 4.0
+@export var tide_move: float = 3.0
+@export var tide_low: float = 16.0
+## Aspiration vers un siphon ouvert (unités/s² au bord de la zone d'appel).
+@export var siphon_pull: float = 5.0
+## Temps avant de pouvoir reprendre un siphon.
+@export var siphon_cooldown: float = 3.0
 @export var moor_time: float = 2.5
 ## Ports de réparation : on y reprend lentement de la coque, à condition d'y rester presque immobile.
 @export var dock_repair: float = 2.5

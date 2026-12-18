@@ -12,6 +12,7 @@ static var _cache: Dictionary = {}
 var points: Array[Vector2] = []
 var links: Array[PackedInt32Array] = []
 var _arena: ArenaDef
+var _all_rocks: Array[Vector3] = []
 var _pad: float = 1.4
 
 
@@ -26,6 +27,8 @@ static func of(arena: ArenaDef, cfg: GameConfig) -> BotNav:
 
 func _build(arena: ArenaDef, cfg: GameConfig) -> void:
 	_arena = arena
+	_all_rocks = arena.rocks.duplicate()
+	_all_rocks.append_array(arena.shoals)
 	_pad = cfg.ship_radius + 0.7
 	var half := arena.size * 0.5 - Vector2(2.0, 2.0)
 	var index := {}
@@ -48,8 +51,13 @@ func _build(arena: ArenaDef, cfg: GameConfig) -> void:
 		links[a] = l
 
 
+## Les rochers, plus les bancs de sable : la marée change, les trajets restent sûrs.
+func _rocks() -> Array[Vector3]:
+	return _all_rocks
+
+
 func _free_point(p: Vector2) -> bool:
-	for r in _arena.rocks:
+	for r in _rocks():
 		if p.distance_to(Vector2(r.x, r.y)) < r.z + _pad:
 			return false
 	for rect in _arena.islands:
@@ -63,7 +71,7 @@ func clear(a: Vector2, b: Vector2, closed: Array[Rect2] = []) -> bool:
 		var t := Geom.segment_rect_t(a, b, rect.grow(_pad - 0.3))
 		if t >= 0.0 and t <= 1.0:
 			return false
-	for r in _arena.rocks:
+	for r in _rocks():
 		var t := Geom.segment_circle_t(a, b, Vector2(r.x, r.y), r.z + _pad - 0.3)
 		if t >= 0.0 and t <= 1.0:
 			return false

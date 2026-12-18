@@ -13,3 +13,4 @@ var respawn_timer: float = 0.0
 ## Baril de poudre : dernier joueur à l'avoir touché, et mèche allumée (secondes avant l'explosion, -1 éteinte).
 var last_author: int = -1
 var fuse: float = -1.0
+var siphon_cd: float = 0.0

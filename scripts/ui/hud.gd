@@ -25,6 +25,7 @@ const MODES := ["ffa", "equipes", "colline", "course", "drapeau"]
 const ARENAS := [
 	["kraken", "Baie du Kraken", "Grand large, récifs, un kraken endormi", "res://assets/ui/carte-kraken.jpg"],
 	["port", "Port de contrebande", "Canaux étroits, ponts-levis, la Douane", "res://assets/ui/carte-port.jpg"],
+	["maree", "Lagon des Marées", "La mer descend, une barre de sable sort ; des siphons jumeaux", "res://assets/ui/carte-maree.jpg"],
 	["bassin", "Bassin d'essai", "Petit, serré : on se croise sans cesse", "res://assets/ui/carte-bassin.jpg"],
 ]
 const FEED_LIFE := 6.0
@@ -374,6 +375,17 @@ func handle_events(events: Array) -> void:
 				_pop_text(e["author"], e["pos"], "Réparation au port")
 			"kraken_lure":
 				_pop_text(e["author"], e["pos"], "Le kraken se réveille !")
+			"tide":
+				match e.get("phase", ""):
+					"alerte":
+						note("La mer va descendre : la barre de sable va sortir !", 3.5)
+					"basse":
+						note("Mer basse : les siphons sont ouverts", 3.0)
+					"monte":
+						note("La mer remonte", 2.5)
+			"siphon":
+				if e["author"] >= 0:
+					_pop_text(e["author"], e["to"], "Siphon !")
 			"kraken_lure_miss":
 				_pop_text(e["author"], e["pos"], "Personne à portée")
 			"pickup":

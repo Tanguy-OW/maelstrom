@@ -60,6 +60,8 @@ var moored: bool = false
 ## Dans un port de réparation (index, -1 dehors), et horloge des « +1 » de coque.
 var dock: int = -1
 var repair_clock: float = 0.0
+## Siphon : délai avant d'en reprendre un.
+var siphon_cd: float = 0.0
 ## Jets de feu en cours (flammes), pour l'affichage.
 var jet_left: bool = false
 var jet_right: bool = false

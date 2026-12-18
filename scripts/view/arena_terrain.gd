@@ -47,7 +47,7 @@ static func sample(arena: ArenaDef, p: Vector2) -> Array:
 	elif p.y > hh:
 		kind = "plage"
 	elif p.y < -hh:
-		kind = "falaise" if arena.theme == "kraken" else "quai"
+		kind = "falaise" if arena.theme in ["kraken", "maree"] else "quai"
 	for i in arena.islands.size():
 		var r := arena.islands[i]
 		var c := r.get_center()
@@ -68,7 +68,7 @@ static func sample(arena: ArenaDef, p: Vector2) -> Array:
 				elif rock.y > 0:
 					kind = "plage"
 				else:
-					kind = "falaise" if arena.theme == "kraken" else "quai"
+					kind = "falaise" if arena.theme in ["kraken", "maree"] else "quai"
 	return [best, kind]
 
 
@@ -94,7 +94,7 @@ static func _profile(depth: float, kind: String, p: Vector2) -> float:
 			var top := 2.2 if kind == "falaise" else 0.9
 			# Les falaises s'abaissent en approchant de la plage du sud.
 			top *= 1.0 - 0.8 * smoothstep(_hh - 8.0, _hh + 1.0, p.y)
-			if _theme == "kraken" and kind == "falaise":
+			if _theme in ["kraken", "maree"] and kind == "falaise":
 				top *= 1.5
 			return SEA_LEVEL_OFFSET + 0.2 * smoothstep(0.0, 0.35, depth) + top * smoothstep(0.35, 1.5, depth) + n * 0.5 * smoothstep(1.0, 3.0, depth)
 		"epave", "epave_poupe":
@@ -132,11 +132,11 @@ static func _color(depth: float, kind: String, h: float, slope: float, p: Vector
 
 
 static func _rock() -> Color:
-	return KRAKEN_ROCK if _theme == "kraken" else ROCK
+	return KRAKEN_ROCK if _theme in ["kraken", "maree"] else ROCK
 
 
 static func _rock_dark() -> Color:
-	return KRAKEN_ROCK_DARK if _theme == "kraken" else ROCK_DARK
+	return KRAKEN_ROCK_DARK if _theme in ["kraken", "maree"] else ROCK_DARK
 
 
 ## Construit le maillage du terrain sur la zone visible.
