@@ -48,29 +48,29 @@ Jusqu'à quatre joueurs, une manette chacun, sur un même écran : de petits nav
   - quand un navire passe derrière une maison ou sous un pont, sa silhouette colorée reste visible ;
   - son nom flotte 3 s au-dessus du mât à chaque départ.
 
-## 5. Les armes : 3 places, 15 armes
+## 5. Les armes : 2 places, 15 armes
 
-Chaque navire a trois places d'armes. Une caisse donne une arme **tirée au hasard dans sa catégorie**. Cette arme dure environ 10 coups ou 10 secondes, puis la place redevient vide. La couleur et la forme de la caisse annoncent la catégorie.
+Chaque navire porte **une arme principale** (aux flancs) et **une seule arme secondaire** (d'avant ou d'arrière). Il n'y a que deux sortes de caisses, posées sur un losange. Une caisse donne une arme **tirée au hasard dans sa catégorie**, qui remplace la précédente. Cette arme dure environ 10 coups ou 10 secondes, puis la place redevient vide. Il n'y a plus de caisse de réparation : on se répare dans les ports.
 
-- **Caisse rouge, en tonneau** (arme d'arrière, bouton B) :
+- **Caisse violette : arme secondaire**, déclenchée par un seul bouton (A, ou B), qu'elle soit d'arrière ou d'avant.
+- Les secondaires d'arrière :
   - **mines** : posées derrière soi, elles font de gros dégâts ;
   - **feu grégeois** : une traînée de flaques de feu, et on continue de brûler après les avoir traversées ;
   - **mur** : arrête les tirs venus de l'arrière, mais ralentit ;
   - **huile** : fait glisser, et s'embrase au contact du feu ;
   - **fumée** : ceux qui sont dedans visent moins bien (leurs tirs s'écartent un peu).
-- **Caisse jaune, carrée** (flancs, gâchettes) :
+- **Caisse ivoire : arme principale** (flancs, gâchettes) :
   - **javelots** : un trait rapide et précis ;
   - **lance-flammes** : un jet continu à très courte portée ;
   - **bordées** : trois boulets en éventail, faibles, à longue portée ;
   - **boulets ramés** : faibles, ils ralentissent la cible ;
   - **mortier** : un obus en cloche ; un cercle montre où il tombe.
-- **Caisse bleue, en pointe** (avant, bouton A) :
+- Les secondaires d'avant (même caisse violette, même bouton) :
   - **bélier** : une charge à gros dégâts de proue, qui abîme aussi l'attaquant ;
   - **canon de proue** : un boulet droit devant ;
   - **grappin** : le câble accroche un navire ou un baril et le tire vers soi pendant 3 s. La cible garde la barre : c'est un bras de fer. Un baril remorqué garde son élan quand on lâche le câble : on peut le lancer contre un navire. Accroché à un petit rocher, il sert de pivot pour virer serré ;
   - **soufre** : un baril lancé devant. Dans son nuage, la barre s'affole : le navire zigzague mais garde à peu près son cap ; si on lâche la barre, il tourne en rond ;
   - **appât à kraken** : il tombe, des bulles montent, puis un tentacule frappe tout le monde dans la zone.
-- **Caisse blanche à croix verte** : elle répare la coque.
 
 **Règles de combinaison** :
 - l'huile s'enflamme au contact du feu grégeois ou du lance-flammes ;
